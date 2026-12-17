@@ -1,0 +1,13 @@
+{
+  "steps": 160000,
+  "model_sha256": "6202ae8e7dbc1cffe041acebbbbeceea12b886ccf2eac06623e2561d32ecf5dd",
+  "delays_ms": [
+    8.0,
+    10.0,
+    12.0,
+    14.0,
+    16.0
+  ],
+  "actor_weight_change_l2": 0.2741140127182007,
+  "training_total_steps": 160000
+}

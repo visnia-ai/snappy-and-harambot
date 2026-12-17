@@ -1,0 +1,11 @@
+{
+  "source_run": "rollerblade_brake_20261111_2166924e",
+  "source_sha256": "bd432cf0d58603564cf36061b58e04dfed5e5acc535decacf3fdd886d88dc5ff",
+  "training_folder": "harambot_delay_20261211_provenance/trained/rollerblade_brake",
+  "selected_file": "harambot_delay_20261211_provenance/blend90/rollerblade_brake/model.zip",
+  "selected_step": 102400,
+  "model_sha256": "436c26d20bd36d4b5baca8b65243f052d60dfe993e684dfde160dc0ab8c22c06",
+  "norm_sha256": "879a71213e0214a3928bf32870b366d78bbe163818aa7b8c63240a345f177181",
+  "actor_delta_l2": 0.12711159884929657,
+  "simulation_only": true
+}

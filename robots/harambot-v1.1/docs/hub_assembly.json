@@ -1,0 +1,767 @@
+{
+  "note": "Derived from the crab's hub_assembly.json. Same Pi/bonnet, UART, UBEC and XT30 wiring. Harambot uses an external chest-mounted BNO085, a four-way I2C header and four added underside links on the bonnet. The adapter stays on the front belly, the hub on the rear shell; scene placement is schematic. No extra hub-to-adapter ground is added: use the source plan's UART ground.",
+  "nets": [
+    {
+      "id": "5V",
+      "name": "5 V (the UBEC's output)",
+      "color": "#eb873d"
+    },
+    {
+      "id": "TXD",
+      "name": "UART TXD (Pi pin 8)",
+      "color": "#4bb5ac"
+    },
+    {
+      "id": "RXD",
+      "name": "UART RXD (Pi pin 10)",
+      "color": "#a390d8"
+    },
+    {
+      "id": "3V3",
+      "name": "3.3 V (Pi pins 1, 17)",
+      "color": "#c6a042"
+    },
+    {
+      "id": "SDA",
+      "name": "I2C SDA (Pi pin 3)",
+      "color": "#429bc1"
+    },
+    {
+      "id": "SCL",
+      "name": "I2C SCL (Pi pin 5)",
+      "color": "#d4ae49"
+    },
+    {
+      "id": "BCLK",
+      "name": "I2S BCLK (GPIO18, Pi pin 12)",
+      "color": "#d46a9f"
+    },
+    {
+      "id": "LRCLK",
+      "name": "I2S LRCLK (GPIO19, Pi pin 35)",
+      "color": "#8fb84e"
+    },
+    {
+      "id": "DIN",
+      "name": "I2S data from the mics (GPIO20, Pi pin 38)",
+      "color": "#5d7fd6"
+    },
+    {
+      "id": "DOUT",
+      "name": "I2S data to the amp (GPIO21, Pi pin 40)",
+      "color": "#c75f4a"
+    },
+    {
+      "id": "SPK+",
+      "name": "Speaker +",
+      "color": "#b5546a"
+    },
+    {
+      "id": "SPK-",
+      "name": "Speaker −",
+      "color": "#6b6f78"
+    }
+  ],
+  "parts": [
+    {
+      "id": "pi",
+      "kind": "pi3a",
+      "name": "Raspberry Pi 3 A+",
+      "at": [
+        -150,
+        -28,
+        -12
+      ]
+    },
+    {
+      "id": "bonnet",
+      "kind": "perma_proto_bonnet_mini",
+      "name": "Perma Proto Bonnet Mini",
+      "on": "pi",
+      "headers": [
+        {
+          "id": "J1",
+          "name": "UBEC 5 V in",
+          "pins": [
+            "5V.1",
+            "GND.1"
+          ],
+          "toward": "-x",
+          "plug": "jr",
+          "empty": "first",
+          "note": "The UBEC's JR plug: + on the 5 V rail, - on GND, its signal way empty past the + pin. Mark the polarity on the board."
+        },
+        {
+          "id": "J2",
+          "name": "UART TX, RX",
+          "pins": [
+            "C3",
+            "C4"
+          ],
+          "toward": "+y",
+          "plug": "dupont",
+          "note": "Straight into the TXD and RXD pads (Pi pins 8 and 10): no link."
+        },
+        {
+          "id": "J3",
+          "name": "UART ground",
+          "pins": [
+            "L10"
+          ],
+          "toward": "+y",
+          "plug": "dupont",
+          "note": "In a loose hole beside J2, fed from the GND rail by a link underneath; the UART's third wire, in its own 1-way housing."
+        },
+        {
+          "id": "J4",
+          "name": "Chest IMU · 3.3 V / GND / SDA / SCL",
+          "pins": [
+            "A3.1",
+            "A4.1",
+            "A5.1",
+            "A6.1"
+          ],
+          "toward": "-y",
+          "plug": "dupont",
+          "note": "Four-way harness to the upper STEMMA QT socket on the chest IMU. VIN uses 3.3 V. Installed, this plug points up the head: the harness turns back round the board to the neck."
+        },
+        {
+          "id": "J5",
+          "name": "Optional · mics · 3.3 V / GND / BCLK / LRCLK / DIN",
+          "pins": [
+            "A9.1",
+            "A10.1",
+            "A11.1",
+            "A12.1",
+            "A13.1"
+          ],
+          "toward": "-y",
+          "plug": "dupont",
+          "note": "Not fitted. One five-way plug, its harness forking to both ears. Mics share the clocks and data line.",
+          "optional": true
+        },
+        {
+          "id": "J6",
+          "name": "Optional · amp · 5 V / GND / BCLK / LRCLK / DOUT",
+          "pins": [
+            "A15.1",
+            "A16.1",
+            "A17.1",
+            "A18.1",
+            "A19.1"
+          ],
+          "toward": "-y",
+          "plug": "dupont",
+          "note": "Not fitted. 5 V comes straight off the rail, not through the Pi's 0.4 mm trace.",
+          "optional": true
+        }
+      ],
+      "links": [
+        {
+          "id": "k1",
+          "name": "UART ground link",
+          "from": "GND.2",
+          "to": "L8",
+          "net": "-"
+        },
+        {
+          "id": "k2",
+          "name": "UART ground bridge",
+          "from": "L8",
+          "to": "L10",
+          "net": "-"
+        },
+        {
+          "id": "imu-vin",
+          "name": "IMU VIN to 3.3 V rail",
+          "from": "A3.3",
+          "to": "3V3.1",
+          "net": "3V3",
+          "under": true
+        },
+        {
+          "id": "imu-gnd",
+          "name": "IMU ground to GND rail",
+          "from": "A4.3",
+          "to": "GND.7",
+          "net": "-",
+          "under": true
+        },
+        {
+          "id": "imu-sda",
+          "name": "IMU SDA to Pi pin 3",
+          "from": "A5.2",
+          "to": "SDA",
+          "net": "SDA",
+          "under": true
+        },
+        {
+          "id": "imu-scl",
+          "name": "IMU SCL to Pi pin 5",
+          "from": "A6.2",
+          "to": "SCL",
+          "net": "SCL",
+          "under": true
+        },
+        {
+          "id": "j5-3v3",
+          "name": "J5 3V3",
+          "from": "A9.3",
+          "to": "3V3.2",
+          "net": "3V3",
+          "under": true,
+          "optional": true
+        },
+        {
+          "id": "j5-gnd",
+          "name": "J5 GND",
+          "from": "A10.3",
+          "to": "GND.11",
+          "net": "-",
+          "under": true,
+          "optional": true
+        },
+        {
+          "id": "j5-bclk",
+          "name": "J5 BCLK",
+          "from": "A11.3",
+          "to": "GPIO18",
+          "net": "BCLK",
+          "under": true,
+          "optional": true
+        },
+        {
+          "id": "j5-lrclk",
+          "name": "J5 LRCLK",
+          "from": "A12.3",
+          "to": "GPIO19",
+          "net": "LRCLK",
+          "under": true,
+          "optional": true
+        },
+        {
+          "id": "j5-din",
+          "name": "J5 DIN",
+          "from": "A13.3",
+          "to": "GPIO20",
+          "net": "DIN",
+          "under": true,
+          "optional": true
+        },
+        {
+          "id": "j6-5v",
+          "name": "J6 5V",
+          "from": "A15.3",
+          "to": "5V.8",
+          "net": "5V",
+          "under": true,
+          "optional": true
+        },
+        {
+          "id": "j6-gnd",
+          "name": "J6 GND",
+          "from": "A16.3",
+          "to": "GND.17",
+          "net": "-",
+          "under": true,
+          "optional": true
+        },
+        {
+          "id": "j6-bclk",
+          "name": "J6 BCLK",
+          "from": "A17.3",
+          "to": "A11.2",
+          "net": "BCLK",
+          "under": true,
+          "optional": true
+        },
+        {
+          "id": "j6-lrclk",
+          "name": "J6 LRCLK",
+          "from": "A18.3",
+          "to": "A12.2",
+          "net": "LRCLK",
+          "under": true,
+          "optional": true
+        },
+        {
+          "id": "j6-dout",
+          "name": "J6 DOUT",
+          "from": "A19.3",
+          "to": "GPIO21",
+          "net": "DOUT",
+          "under": true,
+          "optional": true
+        }
+      ],
+      "support": "harambot-carrier",
+      "detail": "Adafruit 3203, 65 × 30 mm, plugged onto the head Pi's 40-pin header, 11 mm above it. The existing Harambot M2 carrier retains both boards. J1 is UBEC 5 V, J2/J3 the adapter UART, J4 the external chest IMU. Strips A9–A13 and A15–A19 and the plug area below them stay empty for the optional J5 (mics) and J6 (amp); the camera uses the Pi's CSI connector and nothing here. The bonnet's own rails and isolated three-hole strips are used; nothing is soldered to the Pi's header pins."
+    },
+    {
+      "id": "adapter",
+      "kind": "waveshare_bus_servo_adapter_a",
+      "name": "Bus Servo Adapter (A)",
+      "at": [
+        -10,
+        78,
+        0
+      ],
+      "rot": 180,
+      "detail": "Waveshare Bus Servo Adapter (A), landscape on four posts inside the front belly. D/V connect to the hub; TX/RX/GND to bonnet J2/J3 (five conductors total). The source plan returns ground through UART. Jumper A, DC jack, power terminal and USB unused. Fit low-profile leads to the removed shell after fastening the IMU to the chest; verify the adapter's labelled pin order on the actual board."
+    },
+    {
+      "id": "ubec",
+      "kind": "ubec",
+      "name": "UBEC 3A",
+      "at": [
+        -75,
+        -50,
+        -3
+      ],
+      "rot": 0,
+      "detail": "Hobbywing UBEC 3A, set to 5 V. Input leads solder to the hub's B14 (−) and B16 (+), following the crab plan. Output passes through its ferrite ring to bonnet J1's 5 V/GND rails."
+    },
+    {
+      "id": "xt30",
+      "kind": "xt30",
+      "name": "XT30 pair",
+      "at": [
+        0,
+        -52,
+        -3
+      ],
+      "rot": 270
+    },
+    {
+      "id": "imu",
+      "kind": "bno085",
+      "name": "BNO085 · chest IMU",
+      "at": [
+        -88,
+        53,
+        0
+      ],
+      "detail": "Adafruit BNO085, 22.86 × 25.4 mm in its chest orientation. Four M2 fixings between the shoulder-pitch servos. Upper STEMMA QT: 3.3 V, GND, SDA, SCL to bonnet J4. Fit before the neck mount and shell; the second QT socket is unused."
+    },
+    {
+      "id": "micl",
+      "kind": "ics43434",
+      "name": "Mic L · optional",
+      "at": [
+        -178,
+        -82,
+        0
+      ],
+      "optional": true,
+      "detail": "Optional. Adafruit 6049 ICS-43434 in the left ear (the CAD has this one). SEL to GND on the board: left channel. Check the pad order on the board."
+    },
+    {
+      "id": "micr",
+      "kind": "ics43434",
+      "name": "Mic R · optional",
+      "at": [
+        -152,
+        -82,
+        0
+      ],
+      "optional": true,
+      "detail": "Optional. Adafruit 6049 ICS-43434 in the right ear. SEL to 3.3 V on the board: right channel. The CAD's right ear has no pocket yet. Check the pad order on the board."
+    },
+    {
+      "id": "amp",
+      "kind": "max98357",
+      "name": "Amp · optional",
+      "at": [
+        -122,
+        -86,
+        0
+      ],
+      "optional": true,
+      "detail": "Optional. Adafruit 3006 MAX98357, 5 V. GAIN and SD unconnected. In the head, so no I2S crosses the neck; no seat in the CAD yet. Needed to drive the speaker."
+    },
+    {
+      "id": "speaker",
+      "kind": "oval_speaker",
+      "name": "Speaker · optional",
+      "at": [
+        -94,
+        -92,
+        0
+      ],
+      "optional": true,
+      "detail": "Optional. Adafruit 3923, 8 ohm 1 W, 30 × 20 × 5 mm, on the amp's screw terminal. Limit the volume in software: the amp can exceed 1 W at 5 V. No seat in the CAD yet."
+    },
+    {
+      "id": "camera",
+      "kind": "imx708",
+      "name": "Camera · optional",
+      "at": [
+        -78,
+        -28,
+        -12
+      ],
+      "optional": true,
+      "detail": "Optional. IMX708 120 degrees on the Pi's CSI connector, nothing on the bonnet. The CAD has only a lens stand-in in the nose: check the real module against the nose."
+    },
+    {
+      "id": "r1",
+      "kind": "resistor_axial",
+      "name": "R1 · 1 kΩ in RX",
+      "at": [
+        -58,
+        46,
+        8
+      ],
+      "rot": 180,
+      "detail": "1 kΩ, 1/4 W axial, in series with the wire from the adapter's RX pin to the Pi's RXD (bonnet J2), soldered in at the adapter end and sleeved. It limits the current the adapter drives into the wire on each edge. Added 2026-12-01 against the spike train that corrupted servo replies. Measured that evening, on the bench supply, at three stages up to the fully reassembled robot: every reply corrupt before it; with it, no corrupt reply in about 160,000 (pings flat out, CPU load, IMU polled at 100 Hz, each servo alone, cables moved by hand) and no spikes on the line. Not yet measured on battery power. No pull-up on the Pi side of it (with 1 kΩ in series a 2.2 kΩ pull-up would lift a low to about 1 V); the Pi's internal pull-up is fine. If spikes ever return, the next step is 220 pF from RXD to ground at the Pi. Scene placement is schematic."
+    }
+  ],
+  "cables": [
+    {
+      "id": "c-ad-d",
+      "name": "Adapter D lead",
+      "from": "lead:Bus adapter D",
+      "to": "adapter:servo1.1",
+      "net": "D",
+      "awg": 26,
+      "detail": "From O10 into the adapter's servo socket (the hub's pin-1 data line); its plug, no solder on the adapter. Which way is D on the socket: check the board."
+    },
+    {
+      "id": "c-ad-v",
+      "name": "Adapter V lead",
+      "from": "lead:Bus adapter V",
+      "to": "adapter:servo1.2",
+      "net": "+",
+      "awg": 26,
+      "detail": "From O12: powers the adapter's own circuit only (no servo current passes through it). Its ground comes back through the UART's ground (J3): there is no G lead at the hub."
+    },
+    {
+      "id": "c-ubec-in-p",
+      "name": "UBEC input +",
+      "from": "lead:UBEC input +",
+      "to": "ubec:in+",
+      "net": "+",
+      "detail": "The UBEC's own input lead, soldered into B16 (the + rail). About 1 A at the Pi's usual draw (estimate)."
+    },
+    {
+      "id": "c-ubec-in-m",
+      "name": "UBEC input −",
+      "from": "lead:UBEC input −",
+      "to": "ubec:in-",
+      "net": "-",
+      "detail": "The UBEC's own input lead, soldered into B14 (the ground rail)."
+    },
+    {
+      "id": "c-ubec-out-p",
+      "name": "UBEC output +5 V",
+      "from": "ubec:out+",
+      "to": "bonnet:J1.1",
+      "net": "5V",
+      "ferrite": true,
+      "detail": "The UBEC's output lead through its ferrite ring; its JR plug on the bonnet's J1, onto the 5 V rail, which the bonnet's copper takes to the Pi's pins 2 and 4."
+    },
+    {
+      "id": "c-ubec-out-m",
+      "name": "UBEC output ground",
+      "from": "ubec:out-",
+      "to": "bonnet:J1.2",
+      "net": "-",
+      "detail": "The JR plug's - way, onto the bonnet's GND rail."
+    },
+    {
+      "id": "c-uart-tx",
+      "name": "UART TXD",
+      "from": "adapter:uart.1",
+      "to": "bonnet:J2.1",
+      "net": "TXD",
+      "awg": 26,
+      "detail": "Pi pin 8 (TXD) to the adapter's TX (Waveshare wires TX to TX). Dupont both ends; the order on the adapter's header is to check on the board."
+    },
+    {
+      "id": "c-uart-rx",
+      "name": "UART RXD · R1 to the Pi",
+      "from": "r1:b",
+      "to": "bonnet:J2.2",
+      "net": "RXD",
+      "awg": 26,
+      "detail": "From R1 to Pi pin 10 (RXD) at bonnet J2: the long part of the RX wire, after the resistor."
+    },
+    {
+      "id": "c-uart-g",
+      "name": "UART ground",
+      "from": "adapter:uart.3",
+      "to": "bonnet:J3.1",
+      "net": "-",
+      "awg": 26,
+      "detail": "The adapter's only ground now that the hub has no G lead for it."
+    },
+    {
+      "id": "c-pack-p",
+      "name": "Pack lead red (16 AWG)",
+      "from": "splice:splice-plus",
+      "to": "xt30:+",
+      "net": "+",
+      "awg": 16,
+      "detail": "The XT30 male pigtail's red, spliced to both + rails' tails."
+    },
+    {
+      "id": "c-pack-m",
+      "name": "Pack lead black (16 AWG)",
+      "from": "splice:splice-minus",
+      "to": "xt30:-",
+      "net": "-",
+      "awg": 16,
+      "detail": "The XT30 male pigtail's black, spliced to the - rail's tail."
+    },
+    {
+      "id": "c-batt-p",
+      "name": "To the pack +",
+      "from": "xt30:pack+",
+      "to": "free:22",
+      "net": "+",
+      "awg": 16,
+      "label": "to the pack",
+      "detail": "The pack's lead (re-terminated with an XT30 female)."
+    },
+    {
+      "id": "c-batt-m",
+      "name": "To the pack −",
+      "from": "xt30:pack-",
+      "to": "free:22",
+      "net": "-",
+      "awg": 16,
+      "detail": "The pack's lead."
+    },
+    {
+      "id": "c-uart-rx-r1",
+      "name": "UART RXD · adapter to R1",
+      "from": "adapter:uart.2",
+      "to": "r1:a",
+      "net": "RXD",
+      "awg": 26,
+      "detail": "The adapter's RX pin to R1, as short as it can be made: the resistor belongs at the adapter end."
+    },
+    {
+      "id": "c-imu-vin",
+      "name": "Chest IMU · VIN",
+      "from": "bonnet:J4.1",
+      "to": "imu:VIN",
+      "net": "3V3",
+      "detail": "One conductor of the four-wire STEMMA QT harness. Bonnet to Pi physical pin 1; VIN. Service loop through the neck; shown route is schematic."
+    },
+    {
+      "id": "c-imu-gnd",
+      "name": "Chest IMU · GND",
+      "from": "bonnet:J4.2",
+      "to": "imu:GND",
+      "net": "-",
+      "detail": "One conductor of the four-wire STEMMA QT harness. Bonnet to Pi physical pin 6; GND. Service loop through the neck; shown route is schematic."
+    },
+    {
+      "id": "c-imu-sda",
+      "name": "Chest IMU · SDA",
+      "from": "bonnet:J4.3",
+      "to": "imu:SDA",
+      "net": "SDA",
+      "detail": "One conductor of the four-wire STEMMA QT harness. Bonnet to Pi physical pin 3; SDA. Service loop through the neck; shown route is schematic."
+    },
+    {
+      "id": "c-imu-scl",
+      "name": "Chest IMU · SCL",
+      "from": "bonnet:J4.4",
+      "to": "imu:SCL",
+      "net": "SCL",
+      "detail": "One conductor of the four-wire STEMMA QT harness. Bonnet to Pi physical pin 5; SCL. Service loop through the neck; shown route is schematic."
+    },
+    {
+      "id": "c-micl-3v",
+      "name": "L ear · 3V",
+      "from": "bonnet:J5.1",
+      "to": "micl:3V",
+      "net": "3V3",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-micl-gnd",
+      "name": "L ear · GND",
+      "from": "bonnet:J5.2",
+      "to": "micl:GND",
+      "net": "-",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-micl-bclk",
+      "name": "L ear · BCLK",
+      "from": "bonnet:J5.3",
+      "to": "micl:BCLK",
+      "net": "BCLK",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-micl-ws",
+      "name": "L ear · WS",
+      "from": "bonnet:J5.4",
+      "to": "micl:WS",
+      "net": "LRCLK",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-micl-dout",
+      "name": "L ear · DOUT",
+      "from": "bonnet:J5.5",
+      "to": "micl:DOUT",
+      "net": "DIN",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-micr-3v",
+      "name": "R ear · 3V",
+      "from": "bonnet:J5.1",
+      "to": "micr:3V",
+      "net": "3V3",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-micr-gnd",
+      "name": "R ear · GND",
+      "from": "bonnet:J5.2",
+      "to": "micr:GND",
+      "net": "-",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-micr-bclk",
+      "name": "R ear · BCLK",
+      "from": "bonnet:J5.3",
+      "to": "micr:BCLK",
+      "net": "BCLK",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-micr-ws",
+      "name": "R ear · WS",
+      "from": "bonnet:J5.4",
+      "to": "micr:WS",
+      "net": "LRCLK",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-micr-dout",
+      "name": "R ear · DOUT",
+      "from": "bonnet:J5.5",
+      "to": "micr:DOUT",
+      "net": "DIN",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-micl-sel",
+      "name": "Left ear · SEL to GND",
+      "from": "micl:SEL",
+      "to": "micl:GND",
+      "net": "-",
+      "awg": 26,
+      "optional": true,
+      "detail": "On the mic board: selects the left channel."
+    },
+    {
+      "id": "c-micr-sel",
+      "name": "Right ear · SEL to 3.3 V",
+      "from": "micr:SEL",
+      "to": "micr:3V",
+      "net": "3V3",
+      "awg": 26,
+      "optional": true,
+      "detail": "On the mic board: selects the right channel."
+    },
+    {
+      "id": "c-amp-vin",
+      "name": "Amp · VIN",
+      "from": "bonnet:J6.1",
+      "to": "amp:VIN",
+      "net": "5V",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-amp-gnd",
+      "name": "Amp · GND",
+      "from": "bonnet:J6.2",
+      "to": "amp:GND",
+      "net": "-",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-amp-bclk",
+      "name": "Amp · BCLK",
+      "from": "bonnet:J6.3",
+      "to": "amp:BCLK",
+      "net": "BCLK",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-amp-lrc",
+      "name": "Amp · LRC",
+      "from": "bonnet:J6.4",
+      "to": "amp:LRC",
+      "net": "LRCLK",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-amp-din",
+      "name": "Amp · DIN",
+      "from": "bonnet:J6.5",
+      "to": "amp:DIN",
+      "net": "DOUT",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-spk-p",
+      "name": "Speaker +",
+      "from": "amp:OUT+",
+      "to": "speaker:+",
+      "net": "SPK+",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    },
+    {
+      "id": "c-spk-m",
+      "name": "Speaker −",
+      "from": "amp:OUT-",
+      "to": "speaker:-",
+      "net": "SPK-",
+      "awg": 26,
+      "optional": true,
+      "detail": "Optional, not fitted. Stays in the head; route schematic."
+    }
+  ]
+}

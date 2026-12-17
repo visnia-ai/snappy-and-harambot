@@ -1,0 +1,12 @@
+{
+  "task": "somersault",
+  "source": "somersault_refit_171026_20261214",
+  "source_sha256": "fc8aed55dcd14bcd6909895c10b7f7dcbbe5db7728ce077d5c59fa3b89b383ee",
+  "checkpoint": "g43",
+  "model_sha256": "3a0f47821a843d47e05fb826c2b3d69cce1b32181c178d077fb0636e48898d61",
+  "gait_clock": false,
+  "simulation_only": true,
+  "method": "Cross-entropy optimization of actor output weights in a hidden-feature basis",
+  "actor_delta_l2": 0.17352844774723053,
+  "report": "../roll_four_20261214/RESULTS.md"
+}

@@ -1,0 +1,48 @@
+[project]
+name = "mico-mujoco"
+version = "0.1.0"
+description = "MuJoCo model of the Harambot monkey robot (Feetech HD-1910-C001) and PPO walking training"
+license = "MIT"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "mujoco>=3.2",
+    "gymnasium>=1.0",
+    "stable-baselines3>=2.4",
+    "torch>=2.5",
+    "numpy>=1.26",
+    "tensorboard>=2.17",
+]
+
+[dependency-groups]
+cad = [
+    "onshape-to-robot>=1.8.3",
+]
+dev = ["pytest>=8"]
+gpu = [
+    # brax 0.14 calls jax.device_put_replicated, which jax 0.10 removed
+    "brax>=0.12",
+    "jax>=0.5,<0.10 ; sys_platform != 'linux'",
+    "jax[cuda12]>=0.5,<0.10 ; sys_platform == 'linux'",
+    "mujoco-mjx[warp]>=3.2",  # MuJoCo Warp backend (mjx impl="warp"), pins its warp-lang
+]
+studio = [
+    "robot-studio",  # ../../../studio, with mico/studio_adapter.py as the robot
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mico"]
+
+[tool.uv.sources]
+robot-studio = { path = "../../../studio", editable = true }
+
+[tool.studio]
+robot = "mico.studio_adapter:MicoRobot"
+name = "Harambot v1.1"  # in Robot Studio's robot menu
+port = 8769  # this robot's studio; other robots use other ports so they can run side by side
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

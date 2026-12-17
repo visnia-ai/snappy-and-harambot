@@ -1,0 +1,40 @@
+{
+ "read": "2026-12-07 15:27, https://cart.jlcpcb.com/quote, anonymous session",
+ "file": "fab/servo-driver-gerbers.zip",
+ "sha256": "396bca59a4d6e4c8775b89429c32465cf5f3c88ba3860fc87ea0d1fb100f8376",
+ "head": "ok",
+ "dfmResultCode": "RES_OK",
+ "gerberResult": 0,
+ "needAgreeShrinkHole": false,
+ "needAgreeSplitHole": false,
+ "edatoolName": "EDA_T_KICAD",
+ "file_counts": 14,
+ "layers": 4,
+ "length_mm": 52.8,
+ "width_mm": 52.0,
+ "minLineWidth_mm": 0.25,
+ "minLineDist_mm": 0.2,
+ "min_line_spacing_from": "pad2pad",
+ "drill_files": [
+  {
+   "file_name": "servo-driver-NPTH.drl",
+   "min_dia": 2.70002,
+   "holes_count": 3
+  },
+  {
+   "file_name": "servo-driver-PTH.drl",
+   "min_dia": 0.3000248,
+   "holes_count": 147
+  }
+ ],
+ "holes_total": 150,
+ "min_ring_mm": 0.1495,
+ "slots_total": 0,
+ "smd_pads": {
+  "bottom": 0,
+  "top": 143
+ },
+ "hole_pads": 35,
+ "tht2smd_mm": 1.051,
+ "fly_test_points": 220
+}

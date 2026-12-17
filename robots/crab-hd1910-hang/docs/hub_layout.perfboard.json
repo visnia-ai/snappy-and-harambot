@@ -1,0 +1,954 @@
+{
+ "version": 1,
+ "name": "Crab hub · 6 ports",
+ "notes": "Layout of 2026-10-29 (the planner screenshots of 15:15), transcribed hole by hole. The adapter's three leads (D at N6, V at N11, G at M14, 2026-10-30: its ground on its DC- screw terminal, V on DC+, D alone on its servo socket) leave at the front, toward row O; the UBEC's at the back (- at B15, joined to the - rail at B14; + at B17), toward row A. The D rails are joined by the insulated jumper K6-K22 on the top. The + rails (columns 11 and 17) and the - rail (14) run on past row A in their insulation to splices with the pack lead's 16 AWG pair (the user's other option, an 18 AWG + join on the board and one tail, is open). The planner draws the leads as jumpers to rows S and A (it had no other way); here they are leads. The jumpers along rows G, H and I cross the standoff screws at H8 and H20 (open: more slack or a reroute). Fixed by the CAD (robots/crab-hd1910-hang/cad/crab_hd1910.py): the hub piece rows A-O x columns 1-27 (28 x 52 mm, cut through the hole centres), the M2.5 standoffs at H8 and H20. Row O faces the crab's front, column 1 its left. Open this file in the planner, edit and save over it: the 3D view's extra fields (names, awg, tails, splices) stay.",
+ "status": "Layout of 29 Oct, 15:15 · rails' tails spliced to the pack lead (the on-board + join is the other option)",
+ "sides": {
+  "top": "Top · faces the top plate",
+  "bottom": "Underside · faces the bottom plate, on two standoffs"
+ },
+ "edges": {
+  "r0": "back · row A",
+  "r1": "front · row O"
+ },
+ "board": {
+  "label": "PY-6*8CM 2.0MM",
+  "cols": 33,
+  "rows": 26,
+  "pitch": 2.0,
+  "w": 80,
+  "h": 60
+ },
+ "pieces": [
+  {
+   "id": "hub",
+   "name": "hub",
+   "c0": 1,
+   "c1": 27,
+   "r0": 1,
+   "r1": 15
+  },
+  {
+   "id": "offcut",
+   "name": "offcut",
+   "c0": 27,
+   "c1": 33,
+   "r0": 1,
+   "r1": 15
+  }
+ ],
+ "nets": [
+  {
+   "id": "D",
+   "name": "D data",
+   "color": "#9b6bdf"
+  },
+  {
+   "id": "+",
+   "name": "+ 7.4 V",
+   "color": "#e0393e"
+  },
+  {
+   "id": "-",
+   "name": "− ground",
+   "color": "#1b1b1b"
+  }
+ ],
+ "items": [
+  {
+   "id": "h01",
+   "type": "part",
+   "kind": "hdr3ra",
+   "side": "top",
+   "at": [
+    25,
+    2
+   ],
+   "rot": 90,
+   "label": "RR",
+   "name": "Right rear leg · 3 servos",
+   "pinNets": [
+    "D",
+    "+",
+    "-"
+   ]
+  },
+  {
+   "id": "h02",
+   "type": "part",
+   "kind": "hdr3ra",
+   "side": "top",
+   "at": [
+    25,
+    7
+   ],
+   "rot": 90,
+   "label": "RM",
+   "name": "Right middle leg · 3 servos",
+   "pinNets": [
+    "D",
+    "+",
+    "-"
+   ]
+  },
+  {
+   "id": "h03",
+   "type": "part",
+   "kind": "hdr3ra",
+   "side": "top",
+   "at": [
+    25,
+    12
+   ],
+   "rot": 90,
+   "label": "RF",
+   "name": "Right arm · 5 servos",
+   "pinNets": [
+    "D",
+    "+",
+    "-"
+   ]
+  },
+  {
+   "id": "h04",
+   "type": "part",
+   "kind": "hdr3ra",
+   "side": "top",
+   "at": [
+    3,
+    4
+   ],
+   "rot": 270,
+   "label": "LR",
+   "name": "Left rear leg · 3 servos",
+   "pinNets": [
+    "D",
+    "+",
+    "-"
+   ]
+  },
+  {
+   "id": "h05",
+   "type": "part",
+   "kind": "hdr3ra",
+   "side": "top",
+   "at": [
+    3,
+    9
+   ],
+   "rot": 270,
+   "label": "LM",
+   "name": "Left middle leg · 3 servos",
+   "pinNets": [
+    "D",
+    "+",
+    "-"
+   ]
+  },
+  {
+   "id": "h06",
+   "type": "part",
+   "kind": "hdr3ra",
+   "side": "top",
+   "at": [
+    3,
+    14
+   ],
+   "rot": 270,
+   "label": "LF",
+   "name": "Left arm · 5 servos",
+   "pinNets": [
+    "D",
+    "+",
+    "-"
+   ]
+  },
+  {
+   "id": "s07",
+   "type": "drill",
+   "at": [
+    8,
+    8
+   ],
+   "dia": 3.0,
+   "keepBottom": 2.9,
+   "keepTop": 2.25,
+   "label": "standoff"
+  },
+  {
+   "id": "s08",
+   "type": "drill",
+   "at": [
+    20,
+    8
+   ],
+   "dia": 3.0,
+   "keepBottom": 2.9,
+   "keepTop": 2.25,
+   "label": "standoff"
+  },
+  {
+   "id": "c09",
+   "type": "part",
+   "kind": "cap_lying",
+   "side": "top",
+   "at": [
+    17,
+    11
+   ],
+   "rot": 180,
+   "label": "C1",
+   "name": "1000 µF 16 V, lying",
+   "pinNets": [
+    "+",
+    "-"
+   ]
+  },
+  {
+   "id": "w10",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "+",
+   "pts": [
+    [
+     4,
+     13
+    ],
+    [
+     11,
+     13
+    ]
+   ]
+  },
+  {
+   "id": "w11",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "-",
+   "pts": [
+    [
+     4,
+     12
+    ],
+    [
+     14,
+     12
+    ]
+   ]
+  },
+  {
+   "id": "w12",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "+",
+   "pts": [
+    [
+     4,
+     8
+    ],
+    [
+     11,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "w13",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "-",
+   "pts": [
+    [
+     4,
+     7
+    ],
+    [
+     14,
+     7
+    ]
+   ]
+  },
+  {
+   "id": "w14",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "+",
+   "pts": [
+    [
+     4,
+     3
+    ],
+    [
+     11,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "w15",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "-",
+   "pts": [
+    [
+     4,
+     2
+    ],
+    [
+     14,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "w16",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "-",
+   "pts": [
+    [
+     24,
+     14
+    ],
+    [
+     14,
+     14
+    ]
+   ]
+  },
+  {
+   "id": "w17",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "+",
+   "pts": [
+    [
+     24,
+     13
+    ],
+    [
+     17,
+     13
+    ]
+   ]
+  },
+  {
+   "id": "w18",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "-",
+   "pts": [
+    [
+     24,
+     9
+    ],
+    [
+     14,
+     9
+    ]
+   ]
+  },
+  {
+   "id": "w19",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "+",
+   "pts": [
+    [
+     24,
+     8
+    ],
+    [
+     17,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "w20",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "-",
+   "pts": [
+    [
+     24,
+     4
+    ],
+    [
+     14,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "w21",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "+",
+   "pts": [
+    [
+     24,
+     3
+    ],
+    [
+     17,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "w22",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "D",
+   "pts": [
+    [
+     6,
+     14
+    ],
+    [
+     6,
+     2
+    ]
+   ],
+   "awg": 26
+  },
+  {
+   "id": "w23",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "D",
+   "pts": [
+    [
+     22,
+     14
+    ],
+    [
+     22,
+     2
+    ]
+   ],
+   "awg": 26
+  },
+  {
+   "id": "w24",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "D",
+   "pts": [
+    [
+     3,
+     14
+    ],
+    [
+     6,
+     14
+    ]
+   ],
+   "awg": 26
+  },
+  {
+   "id": "w25",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "D",
+   "pts": [
+    [
+     3,
+     9
+    ],
+    [
+     6,
+     9
+    ]
+   ],
+   "awg": 26
+  },
+  {
+   "id": "w26",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "D",
+   "pts": [
+    [
+     3,
+     4
+    ],
+    [
+     6,
+     4
+    ]
+   ],
+   "awg": 26
+  },
+  {
+   "id": "w27",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "D",
+   "pts": [
+    [
+     25,
+     12
+    ],
+    [
+     22,
+     12
+    ]
+   ],
+   "awg": 26
+  },
+  {
+   "id": "w28",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "D",
+   "pts": [
+    [
+     25,
+     7
+    ],
+    [
+     22,
+     7
+    ]
+   ],
+   "awg": 26
+  },
+  {
+   "id": "w29",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "D",
+   "pts": [
+    [
+     25,
+     2
+    ],
+    [
+     22,
+     2
+    ]
+   ],
+   "awg": 26
+  },
+  {
+   "id": "w30",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "+",
+   "pts": [
+    [
+     11,
+     14
+    ],
+    [
+     11,
+     2
+    ]
+   ],
+   "awg": 18,
+   "tail": {
+    "to": "splice-plus"
+   }
+  },
+  {
+   "id": "w31",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "+",
+   "pts": [
+    [
+     17,
+     14
+    ],
+    [
+     17,
+     2
+    ]
+   ],
+   "awg": 18,
+   "tail": {
+    "to": "splice-plus"
+   }
+  },
+  {
+   "id": "w32",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "-",
+   "pts": [
+    [
+     14,
+     14
+    ],
+    [
+     14,
+     2
+    ]
+   ],
+   "awg": 18,
+   "tail": {
+    "to": "splice-minus"
+   }
+  },
+  {
+   "id": "w33",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "+",
+   "pts": [
+    [
+     3,
+     13
+    ],
+    [
+     4,
+     13
+    ]
+   ]
+  },
+  {
+   "id": "w34",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "-",
+   "pts": [
+    [
+     3,
+     12
+    ],
+    [
+     4,
+     12
+    ]
+   ]
+  },
+  {
+   "id": "w35",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "+",
+   "pts": [
+    [
+     3,
+     8
+    ],
+    [
+     4,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "w36",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "-",
+   "pts": [
+    [
+     3,
+     7
+    ],
+    [
+     4,
+     7
+    ]
+   ]
+  },
+  {
+   "id": "w37",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "+",
+   "pts": [
+    [
+     3,
+     3
+    ],
+    [
+     4,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "w38",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "-",
+   "pts": [
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "w39",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "-",
+   "pts": [
+    [
+     25,
+     14
+    ],
+    [
+     24,
+     14
+    ]
+   ]
+  },
+  {
+   "id": "w40",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "+",
+   "pts": [
+    [
+     25,
+     13
+    ],
+    [
+     24,
+     13
+    ]
+   ]
+  },
+  {
+   "id": "w41",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "-",
+   "pts": [
+    [
+     25,
+     9
+    ],
+    [
+     24,
+     9
+    ]
+   ]
+  },
+  {
+   "id": "w42",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "+",
+   "pts": [
+    [
+     25,
+     8
+    ],
+    [
+     24,
+     8
+    ]
+   ]
+  },
+  {
+   "id": "w43",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "-",
+   "pts": [
+    [
+     25,
+     4
+    ],
+    [
+     24,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "w44",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "+",
+   "pts": [
+    [
+     25,
+     3
+    ],
+    [
+     24,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "w46",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "-",
+   "pts": [
+    [
+     15,
+     11
+    ],
+    [
+     14,
+     11
+    ]
+   ]
+  },
+  {
+   "id": "w50",
+   "type": "wire",
+   "side": "top",
+   "bare": false,
+   "net": "D",
+   "pts": [
+    [
+     6,
+     11
+    ],
+    [
+     22,
+     11
+    ]
+   ]
+  },
+  {
+   "id": "w51",
+   "type": "wire",
+   "side": "bottom",
+   "bare": true,
+   "net": "-",
+   "pts": [
+    [
+     14,
+     2
+    ],
+    [
+     15,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "l47",
+   "type": "lead",
+   "side": "top",
+   "at": [
+    6,
+    14
+   ],
+   "dir": 1,
+   "net": "D",
+   "name": "Bus adapter D"
+  },
+  {
+   "id": "l48",
+   "type": "lead",
+   "side": "top",
+   "at": [
+    11,
+    14
+   ],
+   "dir": 1,
+   "net": "+",
+   "name": "Bus adapter V"
+  },
+  {
+   "id": "l54",
+   "type": "lead",
+   "side": "top",
+   "at": [
+    14,
+    13
+   ],
+   "dir": 1,
+   "net": "-",
+   "name": "Bus adapter G"
+  },
+  {
+   "id": "l52",
+   "type": "lead",
+   "side": "top",
+   "at": [
+    15,
+    2
+   ],
+   "dir": 3,
+   "net": "-",
+   "name": "UBEC input −"
+  },
+  {
+   "id": "l53",
+   "type": "lead",
+   "side": "top",
+   "at": [
+    17,
+    2
+   ],
+   "dir": 3,
+   "net": "+",
+   "name": "UBEC input +"
+  }
+ ],
+ "splices": [
+  {
+   "id": "splice-plus",
+   "net": "+",
+   "name": "+ splice: both + rails' tails and the pack lead's red (16 AWG)",
+   "at": [
+    12.5,
+    -5
+   ]
+  },
+  {
+   "id": "splice-minus",
+   "net": "-",
+   "name": "− splice: the − rail's tail and the pack lead's black (16 AWG)",
+   "at": [
+    15.5,
+    -8
+   ]
+  }
+ ]
+}

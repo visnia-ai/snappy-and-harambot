@@ -1,0 +1,65 @@
+# A barrel roll from standing, tracking a motion known to work in this sim (2026-10-21): backflip-ref's settings with
+# the robot's [references.barrel_roll] instead (for crab-hd1910-hang: robots/crab-hd1910-hang/analysis/flip_search.py
+# "barrel roll" 30, then flip_replay.py "barrel roll" 30 --reference barrel_roll). The reference is the staged scripted
+# controller's roll in robogym's own physics and servo model: stand 0.5 s, then over a side onto the back, over the
+# other side and stand; the turn takes 3.2 s (5.7 s in all), the body flung round at up to ~8 rad/s, within ~35 deg of
+# the roll's plane, the servos peaking at 1.3x stall in the replay. No slow roll exists for the scripted controller
+# (the search found none under 5 rad/s); this one is fast. The earlier barrel-roll tasks (barrel-roll, -wide, -free)
+# never turned the crab over: their reference could not, and a standing start set the reference clock to its end.
+#
+# As backflip-ref: the actions move each joint around the reference's own angle (act_on_reference, 0.06 s ahead), so a
+# zero policy plays the roll open-loop; a standing start begins the reference at t = 0 (home_at_start); episodes end
+# when the body strays from the reference after a short grace. Check the run with your own rollouts from standing
+# (upside down, then standing): the evaluation's "standing" success alone counts standing still.
+name = "barrel-roll-ref"
+episode_s = 6.2
+
+[start]
+states = { home = 0.6, reference = 0.4 }
+joint_noise = 0.05
+reference_noise = 0.05
+
+[reference]
+name = "barrel_roll"
+act_on_reference = true
+home_at_start = true
+lead_s = 0.06
+grace_s = 0.5
+max_height_error = 0.6        # heights
+max_gravity_error = 1.0       # squared distance of unit gravity vectors (60 deg apart)
+
+[action]
+scale = 0.5                   # +-1.5 rad around the reference's angle
+clip = 3.0
+filter = 0.3                  # as the scripted controller's
+
+[rewards]
+track_pose = 1.0
+track_height = 1.0
+track_orientation = 2.0
+torque = -0.05
+action_rate = -0.1
+joint_vel = -0.002
+heat = -0.5
+fell = -5.0                   # strayed from the reference
+
+[params]
+track_pose_sigma = 0.3        # rad^2 per joint
+track_height_sigma = 0.1
+track_gravity_sigma = 0.3
+heat_s = 3.0
+heat_margin = 0.8
+
+[termination]                 # only straying from the reference ends an episode
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]
+seconds = 6.2
+hold_s = 0.4
+
+[[evaluate.case]]
+label = "from standing"
+start = "home"
+worlds = 16
+success = "standing"

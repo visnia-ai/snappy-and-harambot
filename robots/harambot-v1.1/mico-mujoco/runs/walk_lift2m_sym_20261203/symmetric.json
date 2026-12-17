@@ -1,0 +1,5 @@
+{
+ "source": "walk_lift_cpu_20261203/ckpt_1999968_steps.zip",
+ "policy": "mico.symmetric_policy.SymmetricPolicy",
+ "note": "deterministic action = mean of the action and the mirrored action for the mirrored observation"
+}

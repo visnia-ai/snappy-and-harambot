@@ -1,0 +1,11 @@
+{
+  "source_run": "rollerblade_arc_20261120_54a0c8ba",
+  "source_sha256": "40f32b3e17d78c8fb42dc3cff95d31a800f8030ace90856cf8f78d57f4b0640f",
+  "training_folder": "harambot_delay_20261211_provenance/trained/rollerblade_arc",
+  "selected_file": "harambot_delay_20261211_provenance/blend90/rollerblade_arc/model.zip",
+  "selected_step": 102400,
+  "model_sha256": "cd3f032f3022402fcd8ec321f177098d26b03c5f9eb4ea6a29ca9b4af5fe7394",
+  "norm_sha256": "c2e299bd3817d7adac66acc28d2e4352d6b409e8d5fcc9d7ef54da555f4d1b0f",
+  "actor_delta_l2": 0.12223103642463684,
+  "simulation_only": true
+}

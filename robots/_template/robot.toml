@@ -1,0 +1,24 @@
+# Registers this robot with the repository's tools: Robot Studio's robot menu (studio/studio/robot.py) and its gym manifest.
+id = "<name>"
+name = "<Name>"
+frame = { forward = "+x", left = "+y", up = "+z" }   # the repository default
+
+[gym]
+manifest = "gym/robots/<name>.toml"
+
+[studio]
+adapter = "robogym"                  # any robot robogym trains (gym/robogym/studio_adapter.py); "design" (with
+                                     # mjcf = "out/mjcf/<name>.xml") for a design without a gym manifest yet
+port = 8780                          # a port no other robot.toml uses (`python -m studio --robot <name>` takes it)
+parts = "out/studio"                 # .venv/bin/python -m tools.export_parts robots/<name>
+checks = "out/checks"                # where checks.run writes report.json (the Checks tab)
+joint_groups = { legs = ["*"] }      # fnmatch patterns over joint names
+
+[build]                              # the Build tab (all optional)
+docs = ["README.md", "spec.md", "docs/*.md"]
+# bom = "out/bom.json"               # a priced BOM in crab-bot's cad/bom.py format, and the script that writes it
+# bom_script = "cad/bom.py"
+
+# How its generated outputs (out/) are rebuilt: the repository's Python runs each step in this folder (or `cwd`).
+[[build.cad]]
+run = "cad/<name>.py"

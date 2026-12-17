@@ -1,0 +1,68 @@
+# The HD-1910 crab with hanging leg hips and a crab-shaped shell (a copy of crab-hd1910, 2026-10-20) in the
+# repository's tools (Robot Studio's robot menu; see studio/studio/robot.py): its assembly, checks, build sheet, electronics (electronics.json beside this file), training and policies, through robogym's adapter
+# (gym/robogym/studio_adapter.py). Studio reloads the assembly when a build rewrites the MJCF or the exported parts.
+id = "crab-hd1910-hang"
+name = "Snappy v1"                       # "crab-hd1910-hang" in code, folders and gym ids (the user, 2026-11-04)
+frame = { forward = "+x", left = "+y", up = "+z" }
+
+[gym]
+manifest = "gym/robots/crab-hd1910-hang.toml"    # reads out/ in place: the MJCF, the standing pose, the coloured meshes
+also = ["gym/bundles/crab-hd1910-hang/*.toml"]   # the frozen copy GPU runs train from (robogym bundle crab-hd1910-hang)
+
+[studio]
+adapter = "robogym"
+port = 8784
+parts = "out/studio"                 # .venv/bin/python -m tools.export_parts robots/crab-hd1910-hang
+checks = "out/checks"                # .venv/bin/python -m checks.run robots/crab-hd1910-hang
+joint_groups = { legs = ["?[MR]_J[012]_joint"], arms = ["?F_J[0-4]_joint"] }
+
+# skills mode in Policies (the user, 2026-10-21: drive the crab across policies, as Mico's): label = task, keys z x c v
+# g n m h in this order; each skill shows once it has a run. The rough-ground walk stays out: its world has the terrain,
+# the others' are flat, so a handover between them would change the ground under the crab.
+# The walks, the dance and the swing are fine-tuned to start in the other posture as well (claws down or up), so a
+# switch between them needs no bridge (studio_adapter._trained_from); the claws-up ones stand wide (2026-10-21: the
+# centre of mass 69 mm behind the middle feet at rest, 19 before). 2026-10-22, the overnight queue: the walks are the
+# smoother -smooth2 fine-tunes (claws down with the fingers locked; at or under the dance's joint speeds), the dance
+# crab-dance-wide2 (the rear feet down more). A switch raising the claws first eases the legs into the claws-up stance,
+# one lowering them puts the claws down first (studio_adapter PRE_POSE): the body's tilt walk -> claws up 3-6 deg (19-21
+# without), -> dance 9, -> swing 3-6, back to the walk 6-7.5.
+# The backflip, the barrel roll and the salute track scripted motions (analysis/flip_search.py, salute.py) from the
+# walk's standing pose, each 16 of 16 worlds in training's evaluation; a switch starts its motion at once. The backflip
+# is one continuous flip (backflip2-ref, 2026-10-22: upright again 1.7 s after it starts, no pause mid-flip, peak spin
+# 6.3 rad/s, 16 of 16 landing on every foot; the slow one balanced on its tail ~1.2 s); the get-up the calmer fine-tune
+# (getup-calm: from its back peak roll/pitch 6.7 rad/s, 8.6 before; 16 of 16 from every start). The barrel roll leans
+# over its first shoulder without the hold (barrel-roll2-ref, 2026-10-22, the user: "the pause in the first bent over
+# the shoulder position needs to be shorter": still for ~0.1 s there, 0.4 before; standing again 0.3 s sooner, 16 of 16).
+# The salute is the user's (2026-10-22: claw to the brow, a short hold, out forward, back; 2.4 s of movement; the arm
+# within 3 deg of it). The jump tracks a scripted jump (analysis/jump_search.py): 32 of 32 randomised worlds clear the floor by 56 mm
+# (median) for 0.16 s and land standing; it turns ~20 deg in heading.
+# The grasp (2026-11-03, gym/docs/grasp.md): from the claws-up stance, choosing it is the first command (the right arm
+# out and the claw open); its keys 1 and 2 repeat the offer and give the grip, after which it walks with the item. The
+# take (grasp-seek): the crab reaches for an item held ahead of it, where the camera sees it, shuts on it and walks.
+# 2026-11-14, for the showcase film (analysis/showcase.py): follow walks forward after a spot on the floor that leads it
+# (follow-target; the live drive's {type: "target"} moves the spot; Studio has no control for it yet, so by key it
+# walks up to a spot 4 heights ahead and stands a height short of it). A pirouette (gym/tasks/pirouette.toml) was a
+# skill here for a few hours; the user the same day: it reads as plain rotation, not good enough to show.
+# 2026-12-15: these are the policies prepared for the robot: the long-stride walk, and the dance and swing trained with the
+# robot's late sensor readings ([sensing]) at 7.4 V. A new policy copied to the Pi is named here the same day, and its
+# run folder is let into git (gym/.gitignore). [studio]'s keys end at the next [table]: keep skills and bridge above it.
+skills = { walk = "walk-stride13", "claws up" = "walk-claws-up-smooth2", dance = "crab-dance-late2", swing = "arms-up-swing-late2", "get up" = "getup-calm", backflip = "backflip2-ref", "barrel roll" = "barrel-roll2-ref", salute = "salute2-ref", jump = "jump-ref", grasp = "grasp-carry", take = "grasp-seek", follow = "follow-target" }
+# a switch the policies have not learned (into the get-up by key, from the claws up): raising, the middle hips at once
+# while the left claw rises, then the right; lowering, the left claw, the right, then the hips (no policy; measured
+# 2026-10-21: 11 and 22 deg of body tilt, against 37 hips-first and 30 lowering both claws slowly)
+bridge = { first = ["LF_*"], second = ["RF_*"], together = ["?M_J0_joint"] }
+
+# Robot Studio's Hardware tab (2026-12-11): runtime/studio_probe.py, run on the Pi over SSH every 2 s, reads the
+# runtime's /state (servos, IMU) and never opens the UART or I2C itself, so a running policy is not disturbed. The
+# Pi's address is each person's own: ~/.config/robotics/hardware.toml, [crab-hd1910-hang] ssh = "user@host"
+[hardware_status]
+probe = "runtime/studio_probe.py"
+shutdown = true
+
+[build]
+docs = ["README.md", "docs/*.md"]
+
+# How its generated outputs (out/: STEP, meshes, MJCF, tree.json) are rebuilt: each step runs the repository's
+# Python with these arguments, in this folder, in order (tools/integration_test.py).
+[[build.cad]]
+run = "cad/crab_hd1910.py"

@@ -1,0 +1,21 @@
+{
+  "task": "run",
+  "source": "run_resilient_20261212",
+  "source_sha256": "fbb2ad2469cf5f48000b92aa4a2f065f34f9799029dffde4b462b4c3d3c87554",
+  "model_sha256": "5679ed33c1a34e603bbc23121fd903528f0b33895380bce70ea70adeac87d95a",
+  "method": "scripts/distill_smooth.py",
+  "round": 3,
+  "rounds": 4,
+  "suite_trials": 40,
+  "stress_trials": 60,
+  "cutoff_hz": 7.0,
+  "epochs": 6,
+  "learning_rate": 0.0002,
+  "observations": 231891,
+  "levels": "fitted,mild,stress",
+  "bad_weight": 1.0,
+  "lean_bias_deg": 2.0,
+  "speed_gain": 1.0,
+  "actor_delta_l2": 6.520266532897949,
+  "simulation_only": true
+}

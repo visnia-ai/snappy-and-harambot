@@ -1,0 +1,7 @@
+xcuserdata/
+*.xcuserstate
+DerivedData/
+*.xcodeproj/project.xcworkspace/
+
+# Apple's depth model for obstacle avoidance (49.8 MB): ./fetch_depth_model.sh
+Harambot/DepthAnythingV2SmallF16.mlpackage/

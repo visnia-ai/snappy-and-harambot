@@ -1,0 +1,511 @@
+{
+  "summary": "A 2S Li-ion pack with its own protection board, at the back of the body, feeds the servo hub through an XT30 (no fuse); the hub powers the 22 bus servos on six chains and the 5 V regulator for the Pi. The Pi 3 A+ drives the bus through the servo adapter. Its proto bonnet carries the IMU and the amp, soldered on. The eyes, camera and microphones sit in the face and the speaker in the dome. Everything is in one body: only the servo chains cross a joint. The same set as Harambot's (parts/ELECTRONICS.md).",
+  "notes": [
+    "Charge with the pack unplugged from the robot: its 8.4 V 2 A charger into the pack's DC socket. Unplugging the pack is the off switch.",
+    "The pack's protection board cuts off at about 5.8 V; software parks the robot and shuts down first, at 6.6 V (3.3 V per cell), read from the servos.",
+    "Set the regulator's jumper to 5 V before connecting the Pi.",
+    "Give every servo a unique ID before assembly: one at a time, adapter on USB with its jumper on B.",
+    "Check polarity with a multimeter before connecting the Pi and the servos."
+  ],
+  "perfboard": {"layout": "docs/hub_layout.perfboard.json", "assembly": "docs/hub_assembly.json"},
+  "bench": {
+    "file": "out/wiring_bench/bench.json",
+    "build": ".venv/bin/python robots/crab-hd1910-hang/cad/wiring_bench.py"
+  },
+  "components": [
+    {
+      "id": "charger",
+      "label": "Charger, 8.4 V 2 A",
+      "detail": "In the pack's kit; plugs into the pack's DC 5.5 x 2.5 mm socket",
+      "where": "Off the robot",
+      "kind": "power",
+      "parts": [
+        "battery"
+      ]
+    },
+    {
+      "id": "battery",
+      "label": "2S Li-ion pack",
+      "detail": "Hiwonder 7.4 V 2200 mAh 10C, two 18650 cells with a protection board; its SM-2P plug swapped for an XT30",
+      "where": "Body",
+      "kind": "power",
+      "parts": [
+        "battery"
+      ]
+    },
+    {
+      "id": "hub",
+      "label": "Servo hub",
+      "detail": "Home-made: six 2.0 mm sockets in parallel, + rail from the pack, 1000 µF across",
+      "where": "Body",
+      "kind": "control",
+      "parts": [
+        "sockets",
+        "hub_board",
+        "xt30",
+        "cap",
+        "wire"
+      ]
+    },
+    {
+      "id": "regulator",
+      "label": "5 V regulator",
+      "detail": "Hobbywing UBEC 3A, jumper on 5 V",
+      "where": "Body",
+      "kind": "power",
+      "parts": [
+        "ubec"
+      ]
+    },
+    {
+      "id": "adapter",
+      "label": "Servo bus adapter",
+      "detail": "Waveshare (A), jumper on A; its lead's D, V, G soldered to the hub",
+      "where": "Body",
+      "kind": "control",
+      "parts": [
+        "adapter"
+      ]
+    },
+    {
+      "id": "pi",
+      "label": "Raspberry Pi 3 Model A+",
+      "detail": "Runs the policy; its proto bonnet carries the wiring",
+      "where": "Body",
+      "kind": "control",
+      "parts": [
+        "pi",
+        "bonnet",
+        "rah",
+        "standoffs"
+      ]
+    },
+    {
+      "id": "leg_lm",
+      "label": "Left middle leg",
+      "detail": "Yaw, hip, knee",
+      "where": "Left middle leg",
+      "kind": "actuator",
+      "qty": 3,
+      "parts": [
+        "servo",
+        "servo_cable"
+      ]
+    },
+    {
+      "id": "leg_lr",
+      "label": "Left rear leg",
+      "detail": "Yaw, hip, knee",
+      "where": "Left rear leg",
+      "kind": "actuator",
+      "qty": 3,
+      "parts": [
+        "servo",
+        "servo_cable"
+      ]
+    },
+    {
+      "id": "leg_rm",
+      "label": "Right middle leg",
+      "detail": "Yaw, hip, knee",
+      "where": "Right middle leg",
+      "kind": "actuator",
+      "qty": 3,
+      "parts": [
+        "servo",
+        "servo_cable"
+      ]
+    },
+    {
+      "id": "leg_rr",
+      "label": "Right rear leg",
+      "detail": "Yaw, hip, knee",
+      "where": "Right rear leg",
+      "kind": "actuator",
+      "qty": 3,
+      "parts": [
+        "servo",
+        "servo_cable"
+      ]
+    },
+    {
+      "id": "arm_l",
+      "label": "Left arm",
+      "detail": "Three joints and a two-joint claw",
+      "where": "Left arm",
+      "kind": "actuator",
+      "qty": 5,
+      "parts": [
+        "servo",
+        "servo_cable"
+      ]
+    },
+    {
+      "id": "arm_r",
+      "label": "Right arm",
+      "detail": "Three joints and a two-joint claw",
+      "where": "Right arm",
+      "kind": "actuator",
+      "qty": 5,
+      "parts": [
+        "servo",
+        "servo_cable"
+      ]
+    },
+    {
+      "id": "imu",
+      "label": "IMU BNO085",
+      "detail": "Soldered onto the bonnet",
+      "where": "Body (on the bonnet)",
+      "kind": "sensor",
+      "parts": [
+        "imu"
+      ]
+    },
+    {
+      "id": "camera",
+      "label": "Camera",
+      "detail": "Camera Module 3 Wide; its own 200 mm cable fits the Pi 3 A+",
+      "where": "Face",
+      "kind": "sensor",
+      "parts": [
+        "camera"
+      ]
+    },
+    {
+      "id": "eyes",
+      "label": "Eye screens",
+      "detail": "Waveshare 0.71in DualEye: two 18 mm screens",
+      "where": "Face",
+      "kind": "display",
+      "parts": [
+        "eyes"
+      ]
+    },
+    {
+      "id": "mic",
+      "label": "Microphones",
+      "detail": "ICS-43434, I2S; left and right",
+      "where": "Face",
+      "kind": "audio",
+      "qty": 2,
+      "parts": [
+        "mic"
+      ]
+    },
+    {
+      "id": "amp",
+      "label": "Audio amp",
+      "detail": "MAX98357, I2S; soldered onto the bonnet",
+      "where": "Body (on the bonnet)",
+      "kind": "audio",
+      "parts": [
+        "amp"
+      ]
+    },
+    {
+      "id": "speaker",
+      "label": "Speaker",
+      "detail": "20 mm, 8 ohm, behind a grille",
+      "where": "Dome",
+      "kind": "audio",
+      "parts": [
+        "speaker"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "charger",
+      "to": "battery",
+      "kind": "charge",
+      "label": "DC socket, robot unplugged"
+    },
+    {
+      "from": "battery",
+      "to": "hub",
+      "kind": "battery",
+      "label": "7.4 V, the pack's lead (SM-2P, or XT30 if re-terminated)"
+    },
+    {
+      "from": "hub",
+      "to": "regulator",
+      "kind": "battery",
+      "label": "7.4 V from the rails"
+    },
+    {
+      "from": "regulator",
+      "to": "pi",
+      "kind": "power5v",
+      "label": "5 V to pins 4 / 6"
+    },
+    {
+      "from": "hub",
+      "to": "adapter",
+      "kind": "bus",
+      "label": "lead D, V, G (V powers the adapter only)"
+    },
+    {
+      "from": "adapter",
+      "to": "pi",
+      "kind": "data",
+      "label": "serial: TX 8, RX 10, GND 14"
+    },
+    {
+      "from": "hub",
+      "to": "leg_lm",
+      "kind": "bus",
+      "label": "daisy chain"
+    },
+    {
+      "from": "hub",
+      "to": "leg_lr",
+      "kind": "bus",
+      "label": "daisy chain"
+    },
+    {
+      "from": "hub",
+      "to": "leg_rm",
+      "kind": "bus",
+      "label": "daisy chain"
+    },
+    {
+      "from": "hub",
+      "to": "leg_rr",
+      "kind": "bus",
+      "label": "daisy chain"
+    },
+    {
+      "from": "hub",
+      "to": "arm_l",
+      "kind": "bus",
+      "label": "daisy chain"
+    },
+    {
+      "from": "hub",
+      "to": "arm_r",
+      "kind": "bus",
+      "label": "daisy chain"
+    },
+    {
+      "from": "pi",
+      "to": "imu",
+      "kind": "data",
+      "label": "I2C: pins 3 / 5"
+    },
+    {
+      "from": "pi",
+      "to": "camera",
+      "kind": "data",
+      "label": "CSI ribbon"
+    },
+    {
+      "from": "pi",
+      "to": "eyes",
+      "kind": "data",
+      "label": "SPI0 + 5 GPIO, 11 wires"
+    },
+    {
+      "from": "pi",
+      "to": "mic",
+      "kind": "data",
+      "label": "I2S: BCLK 12, LRCLK 35, data 38"
+    },
+    {
+      "from": "pi",
+      "to": "amp",
+      "kind": "data",
+      "label": "I2S + 5 V: DIN 40"
+    },
+    {
+      "from": "amp",
+      "to": "speaker",
+      "kind": "audio",
+      "label": "speaker wires"
+    }
+  ],
+  "delivery_checked": "2026-10-16, to Luxembourg, ordering that day",
+  "parts": [
+    {
+      "id": "servo",
+      "item": "Feetech HD-1910-C001 servo (22 + 2 spare), variant \"HD1910\"",
+      "qty": 24,
+      "price": 19.22,
+      "shop": "AliExpress",
+      "url": "https://www.aliexpress.com/item/1005013204932961.html",
+      "delivery": "24 Oct - 3 Nov (+€5.61 shipping)"
+    },
+    {
+      "id": "servo_cable",
+      "item": "Feetech AMP2.0-3P servo cable, 150 mm: in each servo's box (none sold separately found)",
+      "qty": 24,
+      "price": null,
+      "shop": "",
+      "url": null,
+      "optional": true,
+      "delivery": "with the servos"
+    },
+    {
+      "id": "battery",
+      "item": "Hiwonder 7.4 V 2200 mAh 10C 2S kit: 2S1P 18650 with protection board, SM-2P plug, DC charging socket, 8.4 V 2 A charger (69.5 x 37 x 19 mm, 105 g)",
+      "qty": 1,
+      "price": 26.25,
+      "shop": "OpenELAB",
+      "url": "https://openelab.io/products/hiwonder-7-4v-2200mah-10c",
+      "delivery": "3-5 business days by FedEx from its Munich warehouse, EUR 7.95 under EUR 100 (the listing, 2026-10-19; Luxembourg not confirmed)"
+    },
+    {
+      "id": "sockets",
+      "item": "TE 292253-3 servo socket, 2.0 mm, right angle",
+      "qty": 10,
+      "price": 0.33,
+      "shop": "DigiKey",
+      "url": "https://www.digikey.fr/fr/products/detail/te-connectivity-amp-connectors/292253-3/1855245",
+      "delivery": "not stated (shipped by WEC, a DigiKey marketplace seller)"
+    },
+    {
+      "id": "hub_board",
+      "item": "Prototype board 6 x 8 cm, 2.0 mm pitch",
+      "qty": 1,
+      "price": 6.11,
+      "shop": "AliExpress",
+      "url": "https://www.aliexpress.com/item/1005004758099684.html",
+      "delivery": "23-29 Oct"
+    },
+    {
+      "id": "xt30",
+      "item": "XT30 pigtails, 2 pairs, 16 AWG (hub input, the bench lead, and the pack's lead if re-terminated)",
+      "qty": 1,
+      "price": 8.04,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B07CZDQT4T",
+      "delivery": "Tue 20 Oct"
+    },
+    {
+      "id": "cap",
+      "item": "1000 µF 16 V low-ESR capacitor, 10 pack",
+      "qty": 1,
+      "price": 1.38,
+      "shop": "AliExpress",
+      "url": "https://www.aliexpress.com/item/1005003012636265.html",
+      "delivery": "22-27 Oct"
+    },
+    {
+      "id": "wire",
+      "item": "18 AWG silicone wire, red and black",
+      "qty": 1,
+      "price": 2.43,
+      "shop": "AliExpress",
+      "url": "https://www.aliexpress.com/item/1005008472286088.html",
+      "delivery": "22-28 Oct"
+    },
+    {
+      "id": "ubec",
+      "item": "Hobbywing UBEC 3A (5 V / 6 V by jumper)",
+      "qty": 1,
+      "price": 15.69,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0C4PF4RPT",
+      "delivery": "Tue 20 Oct"
+    },
+    {
+      "id": "adapter",
+      "item": "Waveshare Bus Servo Adapter (A) (Amazon: €20.98)",
+      "qty": 1,
+      "price": 7.16,
+      "shop": "AliExpress",
+      "url": "https://www.aliexpress.com/item/1005012794471621.html",
+      "delivery": "22-27 Oct"
+    },
+    {
+      "id": "pi",
+      "item": "Raspberry Pi 3 Model A+",
+      "qty": 1,
+      "price": 26.9,
+      "shop": "BerryBase",
+      "url": "https://www.berrybase.de/raspberry-pi-3-modell-a",
+      "delivery": "out of stock on 2026-10-19 at BerryBase and at Kubii (EUR 28.50); no restock date given"
+    },
+    {
+      "id": "bonnet",
+      "item": "Adafruit Perma Proto Bonnet Mini kit",
+      "qty": 1,
+      "price": 4.5,
+      "shop": "BerryBase",
+      "url": "https://www.berrybase.de/adafruit-perma-proto-bonnet-mini-kit",
+      "delivery": "about 20-22 Oct (estimate: BerryBase quotes 1-3 days in Germany)"
+    },
+    {
+      "id": "rah",
+      "item": "Right-angle male pin header, 1 x 40, 2.54 mm (pack of 18)",
+      "qty": 1,
+      "price": 7.76,
+      "shop": "Amazon.de",
+      "url": "https://www.amazon.de/dp/B01MZE0XGZ",
+      "delivery": "next day with Prime (checked 2026-10-30)"
+    },
+    {
+      "id": "standoffs",
+      "item": "M2.5 brass standoff kit (120 pieces)",
+      "qty": 1,
+      "price": 12.9,
+      "shop": "BerryBase",
+      "url": "https://www.berrybase.de/120-teiliges-messing-abstandshalter-sortiment-in-kunststoffbox-groesse-m2-5",
+      "delivery": "about 20-22 Oct (estimate: BerryBase quotes 1-3 days in Germany)"
+    },
+    {
+      "id": "imu",
+      "item": "Adafruit BNO085 IMU (4754)",
+      "qty": 1,
+      "price": 27.45,
+      "shop": "BerryBase",
+      "url": "https://www.berrybase.de/adafruit-9-dof-orientation-imu-fusion-breakout-bno085-bno080",
+      "delivery": "about 20-22 Oct (estimate: BerryBase quotes 1-3 days in Germany)"
+    },
+    {
+      "id": "mic",
+      "item": "Adafruit ICS-43434 I2S microphone (6049)",
+      "qty": 2,
+      "price": 13.07,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0DYKCZ5J8",
+      "delivery": "Thu 22 Oct"
+    },
+    {
+      "id": "amp",
+      "item": "MAX98357A I2S amp, 3 pack",
+      "qty": 1,
+      "price": 9.86,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0F21T7Q3P",
+      "delivery": "Tue 20 Oct"
+    },
+    {
+      "id": "speaker",
+      "item": "Speaker, 20 mm 8 ohm, 2 pack (pick the 20 mm option)",
+      "qty": 1,
+      "price": 3.39,
+      "shop": "AliExpress",
+      "url": "https://www.aliexpress.com/item/1005009203335281.html",
+      "delivery": "23-29 Oct"
+    },
+    {
+      "id": "eyes",
+      "item": "Waveshare 0.71in DualEye LCD",
+      "qty": 1,
+      "price": 9.28,
+      "shop": "AliExpress",
+      "url": "https://www.aliexpress.com/item/1005008479724373.html",
+      "delivery": "22-27 Oct"
+    },
+    {
+      "id": "camera",
+      "item": "Raspberry Pi Camera Module 3 Wide",
+      "qty": 1,
+      "price": 39.9,
+      "shop": "BerryBase",
+      "url": "https://www.berrybase.de/raspberry-pi-camera-module-3-wide-12mp",
+      "delivery": "about 20-22 Oct (estimate: BerryBase quotes 1-3 days in Germany)"
+    }
+  ]
+}

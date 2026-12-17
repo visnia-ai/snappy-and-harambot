@@ -1,0 +1,186 @@
+{
+  "imu": {
+    "confirmed": true,
+    "to_torso": [
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        -1
+      ],
+      [
+        -1,
+        0,
+        0
+      ]
+    ]
+  },
+  "note": "servo_offset: written to each servo's position offset register (31), measured with the joint in the CAD's zero pose, so the servo reads 2048 there; steps: any further correction for software (0)",
+  "offsets": {
+    "10": {
+      "deg": 13.8,
+      "joint": "right hip roll",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": 157,
+      "sign": -1,
+      "steps": 0
+    },
+    "11": {
+      "deg": 21.27,
+      "joint": "right hip pitch",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": 242,
+      "sign": -1,
+      "steps": 0
+    },
+    "12": {
+      "deg": -6.86,
+      "joint": "right knee",
+      "measured": "2026-12-02 19:32",
+      "method": "trimmed by eye +14.0 deg, legs straight up, against the left leg",
+      "servo_offset": -78,
+      "sign": -1,
+      "steps": 0
+    },
+    "13": {
+      "deg": -2.55,
+      "joint": "right ankle",
+      "measured": "2026-12-02 19:32",
+      "method": "trimmed by eye -21.5 deg, legs straight up, against the left leg",
+      "servo_offset": -29,
+      "sign": -1,
+      "steps": 0
+    },
+    "14": {
+      "deg": -92.37,
+      "joint": "right hip yaw",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": -1051,
+      "sign": -1,
+      "steps": 0
+    },
+    "20": {
+      "deg": 155.74,
+      "joint": "left hip roll",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": 1772,
+      "sign": -1,
+      "steps": 0
+    },
+    "21": {
+      "deg": -68.99,
+      "joint": "left hip pitch",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": -785,
+      "sign": -1,
+      "steps": 0
+    },
+    "22": {
+      "deg": 175.17,
+      "joint": "left knee",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": 1993,
+      "sign": -1,
+      "steps": 0
+    },
+    "23": {
+      "deg": 152.31,
+      "joint": "left ankle",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": 1733,
+      "sign": -1,
+      "steps": 0
+    },
+    "24": {
+      "deg": -114.61,
+      "joint": "left hip yaw",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": -1304,
+      "sign": -1,
+      "steps": 0
+    },
+    "30": {
+      "deg": 38.85,
+      "joint": "right shoulder pitch",
+      "measured": "2026-12-01 22:16",
+      "restored": "2026-12-01 20:38",
+      "servo_offset": 442,
+      "sign": -1,
+      "steps": 0
+    },
+    "31": {
+      "deg": -5.01,
+      "joint": "right shoulder roll",
+      "measured": "2026-12-01 22:16",
+      "restored": "2026-12-01 20:38",
+      "servo_offset": -57,
+      "sign": -1,
+      "steps": 0
+    },
+    "32": {
+      "deg": -157.68,
+      "joint": "right elbow",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": -1794,
+      "sign": 1,
+      "steps": 0
+    },
+    "40": {
+      "deg": -103.01,
+      "joint": "left shoulder pitch",
+      "measured": "2026-12-01 21:58",
+      "restored": "2026-12-01 20:38",
+      "servo_offset": -1172,
+      "sign": -1,
+      "steps": 0
+    },
+    "41": {
+      "deg": -141.42,
+      "joint": "left shoulder roll",
+      "measured": "2026-12-01 20:42",
+      "restored": "2026-12-01 20:38",
+      "servo_offset": -1609,
+      "sign": -1,
+      "steps": 0
+    },
+    "42": {
+      "deg": -170.42,
+      "joint": "left elbow",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": -1939,
+      "sign": -1,
+      "steps": 0
+    },
+    "50": {
+      "deg": -103.71,
+      "joint": "neck yaw",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": -1180,
+      "sign": -1,
+      "sign_confirmed": "2026-12-01 guided hand test, two tries each",
+      "steps": 0
+    },
+    "51": {
+      "deg": -6.24,
+      "joint": "neck pitch",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": -71,
+      "sign": -1,
+      "sign_confirmed": "2026-12-01 guided hand test, two tries each",
+      "steps": 0
+    },
+    "52": {
+      "deg": -108.81,
+      "joint": "neck roll",
+      "measured": "2026-12-01 20:42",
+      "servo_offset": -1238,
+      "sign": -1,
+      "sign_confirmed": "2026-12-01 guided hand test, two tries each",
+      "steps": 0
+    }
+  }
+}

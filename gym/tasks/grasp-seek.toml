@@ -1,0 +1,209 @@
+# grasp-carry with the crab taking the item itself, seen by its camera (crab-hd1910-hang, 2026-11-03; gym/docs/grasp.md).
+# One command: "take" (stage 0: the right arm out as grasp-carry's offer, the claw open). As the arm comes out, a person
+# holds the item still ahead of the crab, anywhere in a box 18-23 cm ahead of the body's centre, 3-7.5 cm to its right and 9-13 cm up,
+# level, across the robot, turned up to 20 deg. The face's camera (a Raspberry Pi Camera Module 3 Wide, 76 mm ahead of
+# the centre, looking 20 deg up) reports where the item is ([camera]: 10 times a second, 0.1 s late, 4 mm of noise and
+# 3% of the distance along the line of sight, 10% of sightings lost, only inside the 102 x 67 deg field of view; not
+# occluded by the claw: an assumption): privileged positions with that noise, as a first step before a rendered
+# camera and a detector. The policy brings the open jaws round it and shuts them itself; once both jaws have held it
+# 0.3 s the person lets go, and once they have held it 0.6 s the crab goes on to carry it (stage 1, as grasp-carry's
+# grip from its shutting key on: on the robot, the finger stalled short of shut under load that long).
+# Both arms' J0-J3 are held to the reference (style), the right one's reaching for the item ([stages.reach]).
+# Meant as a fine-tune of a grasp-carry run (its inputs are this task's first 79).
+name = "grasp-seek"
+episode_s = 16.0
+
+[home]                        # pose B and the wide stance, as walk-claws-up-smooth2
+"LF_J0_joint" = -0.5236
+"LF_J1_joint" = -2.8798
+"LF_J2_joint" = -1.2741
+"LF_J3_joint" = -0.5411
+"RF_J0_joint" = 0.5236
+"RF_J1_joint" = -2.8798
+"RF_J2_joint" = 1.2741
+"RF_J3_joint" = 0.5411
+"LM_J0_joint" = -0.45
+"RM_J0_joint" = 0.45
+"LM_J1_joint" = 0.4
+"RM_J1_joint" = -0.4
+"LM_J2_joint" = -1.469
+"RM_J2_joint" = 1.469
+
+[poses.offer]                 # the right arm out forward, the claw open (gym/docs/grasp.md: how these were found)
+"RF_J0_joint" = 1.510
+"RF_J1_joint" = -3.1416
+"RF_J2_joint" = 1.219
+"RF_J3_joint" = -1.200
+"RF_J4_joint" = 0.6           # the right claw opens at positive angles: 37 mm between the strips
+[poses.offer_shut]
+"RF_J0_joint" = 1.510
+"RF_J1_joint" = -3.1416
+"RF_J2_joint" = 1.219
+"RF_J3_joint" = -1.200
+"RF_J4_joint" = 0.0           # shut: on the item, the finger stops short of it, and the policy sets the squeeze
+[poses.carry]                 # the claw raised ahead of the right of the face, the item pointing up and outward
+"RF_J0_joint" = 1.088
+"RF_J1_joint" = -2.479
+"RF_J2_joint" = 0.811
+"RF_J3_joint" = 0.253
+"RF_J4_joint" = 0.0
+
+[stages]
+names = ["take", "carry"]
+track = ["?F_J[0-3]_joint"]   # both arms held to the reference, the right one's reaching ([stages.reach]); free of it,
+                              # the policy left the reference where the reference alone takes the item (the box's upper
+                              # corners: crab-hang2-grasp-seek-reach-timed-s0 took 1 of 24 there, the reference 23)
+place_s = [0.8, 1.4]          # the item held ahead from this long after the command, as the arm comes out (from 0 s
+                              # the arm's sweep to the offer pose knocks it in the person's soft hold)
+walk_s = 2.8                  # walking commands from this long into carrying
+after_grip = { from = 0, stage = 1, s = 0.6 }   # carry once both jaws have held it this long
+scripted = ["take"]           # the take is the reference's alone (the reach, the reflex), the policy's actions zero:
+                              # every fine-tune that acted there took the item less often than none (gym/docs/grasp.md)
+take_within_s = 5.0           # training: not taken this long after it is held out ends the episode as failed (fell);
+                              # without it, standing about paid about as well as taking it (crab-hang2-grasp-seek-reach-s0,
+                              # -reach-here-s0: grip and held falling from iteration 25 on, the takes below the reference's)
+# the grasp reflex: the claw's reference shuts once the camera puts the item within 1.5 cm of the grip point (the claw's
+# place from the joints' encoders, as the robot would know it), over 0.25 s, and opens again if no grip came in 1 s; the
+# policy reaches. (Without it, crab-hang2-grasp-seek-s0 hovered 2.6 cm off with the claw open for 300 iterations:
+# shutting from the open reference takes -2 units of finger action, eight times its exploration noise.)
+reflex = { stage = 0, close_within = 0.015, close_s = 0.25, retry_s = 1.0 }
+[stages.reach]                # the take stage's reference reaches for the item the camera sees (robogym/reach.py): the
+# right arm's J0-J3 from a table solved over this grid (m, base frame: the item's box with a margin, and 3 cm short of
+# it for the approach; the box's 48 grid points reached within 2.3 mm (median), 7 mm (90 %), 14 mm at worst; the
+# approach points 3 cm short within 20 mm (median), the arm held near the offer pose's turn of the claw), the camera's
+# sightings smoothed (each 0.3 of the way); first 3 cm short of the item (toward the robot, so the open jaws come round
+# it from behind) for 0.8 s, then onto it over 0.6 s, no joint faster than 1.5 rad/s. (Before it, the policy had to
+# find the reach as a residual: crab-hang2-grasp-seek-v2-s0 took the item in 15 of 72 tries.)
+stage = 0
+joints = ["RF_J0_joint", "RF_J1_joint", "RF_J2_joint", "RF_J3_joint"]
+from_pose = "offer"
+grid = { lo = [0.14, -0.09, -0.0155], hi = [0.25, -0.015, 0.0445], shape = [8, 6, 6] }
+turn_weight = 0.02            # m per unit of the claw's turn away from the offer pose's
+approach = [-0.03, 0.0, 0.0]
+approach_s = 0.6
+hold_s = 0.2
+in_s = 0.6
+speed = 1.5
+filter = 0.3
+sightings = 2
+[stages.keys]
+take = [{ at = 1.0, pose = "offer" }]
+# carrying: held where the reach (and the reflex's shut claw) left it, then to the carry pose (going back by the offer pose
+# first, as grasp-carry's keys do, moved the arm up to 0.3 rad in 0.35 s with the item in a grip taken anywhere on it)
+carry = [{ at = 0.5, pose = "here" }, { at = 1.6, pose = "carry" }]
+
+[item]
+palm = "RF_palm_link"
+finger = "RF_finger_link"
+finger_joint = "RF_J4_joint"
+mass = 0.025                  # kg: a plastic toy knife (an estimate)
+friction = 0.3
+boxes = [{ half = [0.042, 0.010, 0.007], pos = [0.0, 0.0, 0.0] },       # the handle (box 0: the jaws close on it)
+         { half = [0.048, 0.011, 0.0015], pos = [0.090, 0.0, 0.0] }]    # the blade, along the handle's +x
+hand_solref = [0.02, 1.0]
+[item.hand]
+mode = "in_front"
+front = { x = [0.18, 0.23], y = [-0.075, -0.03], z = [0.09, 0.13], yaw_deg = 20.0 }   # m: robot frame, z above the floor
+grip_hold_s = 0.3             # the hand lets go once both jaws have pressed on it this long
+
+[camera]
+pos = [0.076, 0.0, 0.012]     # m, base frame: the lens, flush with the face (CAD: face point u 0, v 16 mm)
+pitch_deg = 20.0              # the face leans back 20 deg
+fov_deg = [102.0, 67.0]       # Raspberry Pi's figures for the Camera Module 3 Wide
+rate_hz = 10.0                # a detector on the Pi 3 A+ (an estimate)
+latency_s = 0.1
+noise_m = 0.004
+noise_share = 0.03
+dropout = 0.1
+[item.jaws]
+palm_parts = ["palm_shell", "grip_strip", "claw_pad", "J4_servo"]
+finger_parts = ["finger_jaw", "grip_strip", "finger_cap"]
+strip = "grip_strip"
+start = { palm = 0.058, finger = 0.023 }
+slab = 0.006
+friction = { grip_strip = 0.8, claw_pad = 0.8, finger_cap = 0.8 }
+default_friction = 0.35
+
+[commands]
+forward = [-1.5, 2.0]
+sideways = [-1.0, 1.0]
+turn = [-1.0, 1.0]            # rad/s
+standing_share = 0.2
+focus_share = 0.4
+resample_s = [4.0, 8.0]
+
+[action.bounds]               # the arm roll (J1) within +-180 deg, as walk-claws-up-wide
+"?F_J1_joint" = [-3.1416, 3.1416]
+
+[rewards]
+progress = 1.0
+track_velocity = 0.75
+track_turn = 2.0
+air_time = 1.0
+pose = 1.0
+alive = 0.1
+tilt = -3.0
+bounce = -0.2
+wobble = -0.1
+height = -1.0
+torque = -0.1
+over_rated = -0.3
+heat = -1.0
+joint_speed = -0.5
+action_rate = -0.25
+joint_vel = -0.01
+joint_acc = -5.0e-5
+joint_limit = -5.0
+slip = -0.15
+posture = -0.3
+fell = -10.0
+still_joints = -1.0
+still_base = -2.0
+still_feet = -1.5
+still_action = -10.0
+lifted_contact = -2.0
+lifted_height = 0.5
+style = 1.0                   # the left arm on the stage's reference
+grip_open = 0.0               # (the reference holds it open; paid, it kept the claw open: seek-s0)
+reach_item = 2.0              # the grip point to the item, until the hand lets go
+grip = 2.0
+item_held = 2.0
+finger_load = -0.2
+item_drop = -20.0
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+air_time_s = 0.12
+clock_hz = 2.0
+pose_moving_rad = 0.5
+pose_standing_rad = 0.15
+gait_feet = ["*_foot"]
+lifted_feet = ["*_claw_pad"]
+lift_height = 0.4
+still_joints = ["?[MR]_J*"]   # the legs (the arms move on their reference while it stands)
+style_sigma = 0.03            # rad^2, mean over the tracked joints
+open_rad = 0.5
+grip_force = 0.3              # N on each jaw
+grip_after_s = 0.3
+hold_sigma = 0.02             # m
+reach_sigma = 0.03            # m
+reach_near_sigma = 0.01       # m
+drop_distance = 0.05          # m from the claw's grip point: dropped
+
+[contacts]
+arms = ["subtree:LF_shoulder_link", "subtree:RF_shoulder_link"]
+
+[termination]
+max_tilt_deg = 60.0
+min_height = 0.4
+floor_contact = ["arms"]
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5
+
+[evaluate_grasp]              # robogym/evaluate.py: evaluate_grasp
+seconds = 20.0
+worlds_per = 9                # per walking command: the item at the centre and the 8 corners of [item.hand] front
+walk_from_s = 6.0             # walking recorded from here (plus the settling time); no grip command

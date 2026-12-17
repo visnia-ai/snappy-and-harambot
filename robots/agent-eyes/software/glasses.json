@@ -1,0 +1,4 @@
+{
+  "orient": "vflip",
+  "note": "Measured 2026-11-16 on the first printed frame (camera in its temporary position): a 720p still of the laptop screen reads correctly after a top-to-bottom flip. Redo when the camera is remounted: take /capture?res=720p of some text and pick the option of --orient that makes it readable."
+}

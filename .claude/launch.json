@@ -1,0 +1,101 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "studio-all",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "exec .venv/bin/python -m studio --robot crab-mini --no-browser --port 8777"
+      ],
+      "port": 8777
+    },
+    {
+      "name": "studio-harambot-v1.1",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd \"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo ./.git)\")\" && exec .venv/bin/python -m studio --robot harambot-v1.1 --no-browser --port 8769"
+      ],
+      "port": 8769,
+      "autoPort": false
+    },
+    {
+      "name": "studio-crab-mini",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "exec .venv/bin/python -m studio --robot crab-mini --no-browser --port 8771"
+      ],
+      "port": 8771
+    },
+    {
+      "name": "crab-hd1910-hang-assembly",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "exec .venv/bin/python -m http.server 8791 --bind 127.0.0.1 --directory robots/crab-hd1910-hang/out/assembly"
+      ],
+      "port": 8791
+    },
+    {
+      "name": "robogym-dashboard",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd gym && exec ../.venv/bin/robogym serve --host 127.0.0.1 --port 8100"
+      ],
+      "port": 8100
+    },
+    {
+      "name": "studio-crab-hd1910-hang",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "exec .venv/bin/python -m studio --robot crab-hd1910-hang --no-browser --port 8779"
+      ],
+      "port": 8779
+    },
+    {
+      "name": "perfboard-planner",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "exec .venv/bin/python -m http.server 8793 --bind 127.0.0.1 --directory tools"
+      ],
+      "port": 8793
+    },
+    {
+      "name": "agent-eyes-assembly",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "exec python3 -m http.server 8793 --bind 127.0.0.1 --directory robots/agent-eyes/out/assembly"
+      ],
+      "port": 8793
+    },
+    {
+      "name": "studio-agent-eyes",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "exec .venv/bin/python -m studio --robot agent-eyes --no-browser --port 8790"
+      ],
+      "port": 8790
+    },
+    {
+      "name": "snappy-assembly-pages",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8795",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "robots/crab-hd1910-hang/out/assembly"
+      ],
+      "port": 8795
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# crab-mini standing with its claws leaned forward instead of upright on their tips.
+#
+# Same model file as crab-mini; only the standing angles of the two arms differ. The palm
+# sits 49 degrees below horizontal instead of 68, which is close to as flat as this arm
+# goes with its tip pad on the floor and a quarter of every joint's range still in hand.
+# The policy is centred on this pose but free to leave it.
+name = "crab-mini-clawsdown"
+mjcf = "../../robots/crab-bot/out_mini/mjcf/crab_bot.xml"
+base_body = "base_link"
+imu_site = "imu"
+self_collision = true   # limbs collide with each other and the floor (the design file collides only its feet)
+visuals = "../../robots/crab-bot/out_mini/glb"     # the design's coloured parts, for clips only
+feet = ["class:foot"]
+home = { file = "../../robots/crab-bot/out_mini/tree.json", key = "home" }
+
+[home_override]   # rad; tip pad 155 mm ahead of the body centre, 40 mm out
+LF_J0_joint = -0.932
+LF_J1_joint = -0.851
+LF_J2_joint = -0.313
+LF_J3_joint = -0.906
+RF_J0_joint = 0.932
+RF_J1_joint = -0.851
+RF_J2_joint = 0.313
+RF_J3_joint = 0.906
+
+[servo]   # Feetech STS3032-C036 at 6 V
+rated_nm = 0.147
+stall_nm = 0.441
+noload_rad_s = 11.64
+
+[control]
+sim_dt = 0.005
+decimation = 4
+action_scale = 0.3
+action_filter = 0.3

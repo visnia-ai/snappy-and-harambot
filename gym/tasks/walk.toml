@@ -1,0 +1,42 @@
+# Walk at a commanded velocity, as the Microduck's main task does.
+# Speeds are in standing heights per second, so the same file fits any size of robot.
+name = "walk"
+episode_s = 20.0
+
+[commands]
+forward = [-1.0, 2.0]
+sideways = [-1.0, 1.0]
+turn = [-1.0, 1.0]            # rad/s
+standing_share = 0.1          # share of commands that are "stand still"
+resample_s = [4.0, 8.0]
+
+[rewards]
+progress = 1.0
+track_velocity = 0.75
+track_turn = 0.4
+air_time = 1.0
+alive = 0.1
+tilt = -1.0
+bounce = -0.2
+wobble = -0.02
+height = -1.0
+torque = -0.1
+over_rated = -0.3
+joint_speed = -0.5
+action_rate = -0.05
+joint_limit = -0.5
+slip = -0.05
+posture = -0.3
+fell = -10.0
+
+[params]
+air_time_s = 0.12             # a step shorter than this earns nothing
+clock_hz = 2.0                # gait clock in the observation; 0 leaves it out, as on the Microduck
+
+[termination]
+max_tilt_deg = 60.0
+min_height = 0.4              # share of standing height
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5              # heights per second, sideways shove

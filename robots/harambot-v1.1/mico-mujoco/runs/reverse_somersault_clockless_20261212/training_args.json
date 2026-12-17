@@ -1,0 +1,38 @@
+{
+  "task": "reverse_somersault",
+  "source": "reverse_somersault_stable_20261212",
+  "source_sha256": "98e2bd8254f321527e0956e41652c153a2adfd0bde13116ecf1c63ad3ec10981",
+  "model_sha256": "a469410a3e995a8315db8161dce60180ce0d2710b4d81a9f47d3d1f786959bd0",
+  "actor_delta_after_mask_l2": 1.248260498046875,
+  "gait_clock": false,
+  "method": "fitted trajectory distillation",
+  "epochs": 24,
+  "observations": 6020,
+  "learning_rate": 0.00013,
+  "smoothing": 0.68,
+  "seed": 48940,
+  "train_action_rmse": 0.00492421630769968,
+  "simulation_only": true,
+  "delay_ms": [
+    8,
+    10,
+    12,
+    14,
+    16
+  ],
+  "terrains": [
+    "flat",
+    "obstacles",
+    "rough",
+    "soft"
+  ],
+  "seeds": [
+    710342,
+    710343,
+    710344,
+    710345,
+    710346
+  ],
+  "episodes": 20,
+  "trace_sha256": "de92b51576dbdd847dc04c7be295d381b118a677333bf85c5a95d50a93f93a8a"
+}

@@ -1,0 +1,19 @@
+# Hold the standing pose and take shoves without falling.
+name = "stand"
+episode_s = 15.0
+
+[rewards]
+alive = 1.0
+tilt = -2.0
+bounce = -0.5
+wobble = -0.05
+height = -2.0
+torque = -0.2
+over_rated = -1.0
+action_rate = -0.05
+posture = -1.0
+fell = -10.0
+
+[disturb]
+push_every_s = [2.0, 5.0]
+push_speed = 3.0

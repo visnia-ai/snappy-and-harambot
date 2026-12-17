@@ -1,0 +1,62 @@
+{
+ "what": "The source files of Snappy v1 that this model's build of 2026-11-10 read (the checks' build cache recorded them), each as it was then: a later reader can tell whether their Snappy is the one this model was built and checked against. Files changed since their last commit were another session's work in progress.",
+ "repository_head_when_built": "17fae74",
+ "files": {
+  "robots/crab-hd1910-hang/analysis/bonnet_plan.py": {
+   "sha256": "30f5313e23960d1688a8a1868e7128c6399d3b022149a5c9ee429845568d6a90",
+   "git": "changed since its last commit"
+  },
+  "robots/crab-hd1910-hang/analysis/export_print_parts.py": {
+   "sha256": "0a7b60a82e9de74912da9b26261e1d9e5d3a7f3c748fbedb14515a5265bebd9a",
+   "git": "changed since its last commit"
+  },
+  "robots/crab-hd1910-hang/cad/__pycache__/model_sources.cpython-312.pyc": {
+   "sha256": "e578526530806020793dac6d3b33708babca0654643ebc922181b1343ee891e4",
+   "git": "as committed"
+  },
+  "robots/crab-hd1910-hang/cad/arclength.py": {
+   "sha256": "4d2e99d0f0e3caf82e8a88790ae82281785546ed21cacfc4945ea2f955212603",
+   "git": "not in git"
+  },
+  "robots/crab-hd1910-hang/cad/cadcache.py": {
+   "sha256": "a970351010e0401d3240f2d2f4492ab6f7421d164b97aa8a749b7586faadf261",
+   "git": "changed since its last commit"
+  },
+  "robots/crab-hd1910-hang/cad/crab_hd1910.py": {
+   "sha256": "11b902da6b69e2b5dc423fa7337f77740b3f074806f7f68130f15e633b54c657",
+   "git": "changed since its last commit"
+  },
+  "robots/crab-hd1910-hang/cad/glb_materials.py": {
+   "sha256": "2ae1eb1f732310c1f6955a6287ee7cf80d105449a6dc546517ccf56b5add981e",
+   "git": "not in git"
+  },
+  "robots/crab-hd1910-hang/cad/hardware.py": {
+   "sha256": "346e74ab47e59c9dbd0540c0c80dfc4cb2123e8debc2f9a3fee8cdd519dd2754",
+   "git": "changed since its last commit"
+  },
+  "robots/crab-hd1910-hang/cad/hd_spec.py": {
+   "sha256": "603e8b389f708b915cf8d128ed49e1295dce716135c7c7b25558e35df4292cf6",
+   "git": "changed since its last commit"
+  },
+  "robots/crab-hd1910-hang/cad/model_sources.py": {
+   "sha256": "c188e456151ecc7ad4a983fdbe311cb343c4697ce432ee0bb49efe7ae301b58e",
+   "git": "changed since its last commit"
+  },
+  "robots/crab-hd1910-hang/cad/opcache.py": {
+   "sha256": "d49242e0f544e1a8f142ee349d6a2d13a326c6827a661c5cf7175dc77abea43d",
+   "git": "not in git"
+  },
+  "robots/crab-hd1910-hang/cad/rounding.py": {
+   "sha256": "f0e33ee0bfd14810ef61aefd3e585fff849ed6bddaa0dd983210af42253d576b",
+   "git": "changed since its last commit"
+  },
+  "robots/crab-hd1910-hang/checks_config.py": {
+   "sha256": "fbedbb98c398d023defb0b53fc86d113d7ca19714e32f5f8b45bb0d940f5a021",
+   "git": "changed since its last commit"
+  },
+  "robots/snappy-v1-board/cad/snappy_board.py": {
+   "sha256": "c9a9409493bfd16c06b8649d0c356a5d84ca618fa9926b6a50a7985a918b492d",
+   "git": "as committed"
+  }
+ }
+}

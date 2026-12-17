@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-15",
+  "authorization": "User explicitly approved this datasheet download (4.9 MB, from GitHub) in this session",
+  "document": "Feetech Product Specification (产品规格书), model HD-1910-C001, edition A/0, dated 2026-09-07, 8 pages",
+  "source": "Third-party mirror of Feetech's PDF: fanhao375/microduck-replica (GitHub); feetechrc.com product page links no PDF",
+  "page": "https://www.feetechrc.com/510257",
+  "repository_path": "tools/FeeTech_HD1910M_Servo/HD-1910-C001串型规格书20260907.pdf",
+  "repository_commit": "c3803987993564dca482358863e624249b03e086",
+  "repository_note": "Per that commit's message, the repository holds the official A/0 copy bearing Feetech's company phone number in place of a salesperson's contact details, with the same specification content (not verified against a copy from Feetech)",
+  "file": "HD-1910-C001-datasheet-A0-20260907.pdf",
+  "bytes": 4888402,
+  "sha256": "aafd3b6a03f4902f74164bf49091d88c01418b12ddf7d5f8118cbc763f03f9a9",
+  "verification": "Read in full 2026-10-15. Page 5 drawing matches the feetechrc.com product page drawing (34 x 20 x 23 mm, 29 mm over both discs, Ø16 discs, Ø1.6 holes at 30 x 16); page 6 horn and rear disc match the page's second drawing; the 4.8 V column matches the web page.",
+  "kept_in_repository": "no, since 2026-12-16 (no licence to pass it on); fetch it from the source above"
+}

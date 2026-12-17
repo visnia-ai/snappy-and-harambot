@@ -1,0 +1,38 @@
+{
+  "task": "pushup",
+  "source": "pushup_resilient_20261212",
+  "source_sha256": "396c527216c14c8aed6567c61736a6d8c778305f2fa84eaec677d59fd26b4bd2",
+  "model_sha256": "6070afa250a26175e42a4b785f708fcfcc45632427f95b7e404b5ad013acf52e",
+  "actor_delta_after_mask_l2": 0.9149616360664368,
+  "gait_clock": false,
+  "method": "fitted trajectory distillation",
+  "epochs": 16,
+  "observations": 8620,
+  "learning_rate": 0.00013,
+  "smoothing": 0.18,
+  "seed": 48940,
+  "train_action_rmse": 0.0019352074014022946,
+  "simulation_only": true,
+  "delay_ms": [
+    8,
+    10,
+    12,
+    14,
+    16
+  ],
+  "terrains": [
+    "flat",
+    "obstacles",
+    "rough",
+    "soft"
+  ],
+  "seeds": [
+    710342,
+    710343,
+    710344,
+    710345,
+    710346
+  ],
+  "episodes": 20,
+  "trace_sha256": "961c013cb36f496c99ea911a2f8f9c247b86c61d95f4a1bd810859af6cc04c3c"
+}

@@ -1,0 +1,18 @@
+{
+  "walk": "walk_lift2m_sym_20261203",
+  "posture": "posture_jerk_20a_20261212",
+  "getup": "getup_clockless_20261212",
+  "recovery": "recovery_clockless_20261212",
+  "run": "run_smooth_20261213",
+  "knuckle_walk": "knuckle_walk_fitted_delay_20261211",
+  "pushup": "pushup_clockless_20261212",
+  "somersault": "somersault_clockless_20261212",
+  "reverse_somersault": "reverse_somersault_clockless_20261212",
+  "dance": "dance_clockless_20261212",
+  "kick": "kick_clockless_20261212",
+  "chest_beat": "chest_beat_clockless_20261212",
+  "rollerblade_normal": "rollerblade_normal_fitted_delay_20261211",
+  "rollerblade_arc": "rollerblade_arc_fitted_delay_20261211",
+  "rollerblade_fast": "rollerblade_fast_fitted_delay_20261211",
+  "rollerblade_brake": "rollerblade_brake_fitted_delay_20261211"
+}

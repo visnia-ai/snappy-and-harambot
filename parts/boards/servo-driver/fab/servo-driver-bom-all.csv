@@ -1,0 +1,38 @@
+Designators,Qty,Value,Maker's part,Footprint,LCSC,Fitted by
+C1,1,22n,,C_0603_1608Metric,C21122,the fab's line (top side)
+C10 C11 C15,3,1u 50V,,C_0805_2012Metric,C28323,the fab's line (top side)
+C17 C18 C19 C22,4,22u 25V,,C_1210_3225Metric,C52306,the fab's line (top side)
+C2 C14,2,220n,,C_0603_1608Metric,C21120,the fab's line (top side)
+C3 C4 C5,3,270u 16V,Panasonic 16SVPF270M,CP_Elec_8x6.9,C136278,the fab's line (top side)
+C6 C12 C13,3,10u 50V,,C_1206_3216Metric,C13585,the fab's line (top side)
+C7 C9 C16,3,100n,,C_0603_1608Metric,C14663,the fab's line (top side)
+D1,1,SMBJ9.0A,MDD SMBJ9.0A,D_SMB,C173542,the fab's line (top side)
+D2,1,ESD5Z5V,WILLSEMI ESD5Z5V-2/TR,D_SOD-523,C239590,the fab's line (top side)
+D3,1,B5819WS,B5819WS,D_SOD-323,C64886,the fab's line (top side)
+D4,1,green,KENTO KT-0805G,LED_0805_2012Metric,C2297,the fab's line (top side)
+F1 F2 F3 F4 F5 F6,6,3A 16V polyfuse,BSMD1206L-300-16V,Fuse_1206_BSMD,C53199079,the fab's line (top side)
+J1,1,Pack (16 AWG pads),"wire pads: the pack's XT30 pigtail (16 AWG), + to pad 1 (square)",WirePads_1x02_P8.00mm_D2.0mm,,hand
+J10,1,Servo chain 1,TE 292253-3,TE_292253-3_1x03_P2.00mm_Horizontal,,hand
+J11,1,Servo chain 2,TE 292253-3,TE_292253-3_1x03_P2.00mm_Horizontal,,hand
+J12,1,Servo chain 3,TE 292253-3,TE_292253-3_1x03_P2.00mm_Horizontal,,hand
+J13,1,Servo chain 4,TE 292253-3,TE_292253-3_1x03_P2.00mm_Horizontal,,hand
+J14,1,Servo chain 5,TE 292253-3,TE_292253-3_1x03_P2.00mm_Horizontal,,hand
+J15,1,Servo chain 6,TE 292253-3,TE_292253-3_1x03_P2.00mm_Horizontal,,hand
+J2,1,Power switch (JST XH),JST B2B-XH-A,JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012,"the fab, by hand (through-hole)"
+J3,1,Pi harness (JST XH),JST B8B-XH-A,JST_XH_B8B-XH-A_1x08_P2.50mm_Vertical,C157972,"the fab, by hand (through-hole)"
+J5,1,"Aux out (switched pack, pads)",wire pads: optional switched-pack output (20-22 AWG),WirePads_1x02_P4.00mm_D1.3mm,,hand
+L1,1,6.8u,cjiang FXL0650-6R8-M,L_Changjiang_FXL0650,C475530,the fab's line (top side)
+Q1 Q2 Q3,3,AO4447A,AOS AO4447A,SOIC-8_3.9x4.9mm_P1.27mm,C125867,the fab's line (top side)
+Q4 Q5 Q6,3,MMBT3906,hongjiacheng MMBT3906,SOT-23,C7420354,the fab's line (top side)
+R1,1,220k,,R_0603_1608Metric,C22961,the fab's line (top side)
+R11,1,82k,,R_0603_1608Metric,C23254,the fab's line (top side)
+R16,1,1k,,R_0603_1608Metric,C21190,the fab's line (top side)
+R2 R14,2,47k,,R_0603_1608Metric,C25819,the fab's line (top side)
+R3 R4 R6 R7 R13,5,10k,,R_0603_1608Metric,C25804,the fab's line (top side)
+R5 R12,2,20k,,R_0603_1608Metric,C4184,the fab's line (top side)
+R8,1,10,,R_0603_1608Metric,C22859,the fab's line (top side)
+R9,1,4.7k,,R_0603_1608Metric,C23162,the fab's line (top side)
+U1,1,SN74LVC1G126DBV,SN74LVC1G126DBVR,SOT-23-5,C7834,the fab's line (top side)
+U2,1,SN74LVC1G125DBV,SN74LVC1G125DBVR,SOT-23-5,C23654,the fab's line (top side)
+U3,1,LMR33630ADDAR,LMR33630ADDAR,Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias,C841384,the fab's line (top side)
+U4,1,XC6206P332MR,Torex XC6206P332MR-G,SOT-23-3,C5446,the fab's line (top side)

@@ -1,0 +1,98 @@
+# Crab HD-1910 with hanging leg hips (robots/crab-hd1910-hang), read straight from the design's generated files:
+# regenerate the design (python robots/crab-hd1910-hang/cad/crab_hd1910.py) and the gym sees the new one.
+name = "crab-hd1910-hang"
+mjcf = "../../robots/crab-hd1910-hang/out/mjcf/crab_hd1910.xml"
+base_body = "base_link"
+imu_site = "imu"
+self_collision = true   # limbs collide with each other and the floor (the design file collides only its feet)
+visuals = "../../robots/crab-hd1910-hang/out/glb"     # the design's coloured parts, for clips only
+feet = ["class:foot"]      # the legs' TPU toes and the claws' pads
+home = { file = "../../robots/crab-hd1910-hang/out/tree.json", key = "home" }
+
+[servo]   # Feetech HD-1910-C001 at 6 V (robots/crab-bot/docs/servo_hd1910.md: Feetech's datasheet and 6 V curve)
+rated_nm = 0.294
+stall_nm = 1.177       # the 6 V curve's 12 kg cm
+noload_rad_s = 9.6     # 92 rpm at 6 V
+# Joints driven by BAM's measured model of the HD-1910 (robogym/bam.py): firmware P law, motor back-EMF and
+# load-dependent, directional gearbox friction. Our own bench fit, m5, since 2026-11-27 (Feetech's m6 before; the
+# servo_calibration guide, B5): at 6 V its stall comes to 1.14 N m, near the datasheet's 1.18.
+model = "bam"
+bam = "hd1910/m5-bench"
+vin = 6.0
+vin_range = [5.7, 6.2]              # the servo rail under load (an estimate)
+kp_scale_range = [0.9, 1.1]
+friction_scale_range = [0.8, 1.25]
+
+[control]
+sim_dt = 0.005
+decimation = 4        # 50 Hz policy, as on the Mini
+action_scale = 0.3    # rad of joint target per unit of action
+# Each control step moves the commanded pose this share of the way to what the policy
+# asks: a low-pass at roughly 3 Hz, which the real controller must apply too.
+action_filter = 0.3
+
+[references.roll]   # a barrel roll: stand, tuck, a full turn about x, untuck, stand (6 s; robots/crab-hd1910-hang/analysis/roll_reference.py)
+file = "../../robots/crab-hd1910-hang/out/roll_reference.npz"
+make = "../.venv/bin/python ../robots/crab-hd1910-hang/analysis/roll_reference.py"
+
+
+[references.backflip]   # a slow backflip, found by a scripted search in robogym's sim (2026-10-21): stand, nose up on
+# the claws, over the tail onto the back, over the head, stand; 7.1 s, the spin under ~5 rad/s
+# (robots/crab-hd1910-hang/analysis/flip_search.py backflip 30 30 4, then flip_replay.py)
+file = "../../robots/crab-hd1910-hang/out/backflip_reference.npz"
+make = "../.venv/bin/python ../robots/crab-hd1910-hang/analysis/flip_replay.py backflip 30 4 --reference backflip"
+
+[references.barrel_roll]   # a fast, flung barrel roll, found by the same scripted search (2026-10-21): stand, roll
+# over a side onto the back and over the other side, stand; 3.2 s of turning (5.3 s in all), the spin peaking ~8 rad/s
+# (robots/crab-hd1910-hang/analysis/flip_search.py "barrel roll" 30, then flip_replay.py); no slow roll was found
+file = "../../robots/crab-hd1910-hang/out/barrel_roll_reference.npz"
+make = "../.venv/bin/python ../robots/crab-hd1910-hang/analysis/flip_replay.py \"barrel roll\" 30 --reference barrel_roll"
+
+
+[references.salute]   # an army salute standing in the claws-down stance (2026-10-21, the user: "claw to face then extend
+# forward"): the right claw up to the brow, held 1 s, straight forward, held 1 s, back down; 6.0 s, the other joints at
+# home, played through robogym's sim (peak tilt 0.5 deg, no clash on the path; robots/crab-hd1910-hang/analysis/salute.py)
+file = "../../robots/crab-hd1910-hang/out/salute_reference.npz"
+make = "../.venv/bin/python ../robots/crab-hd1910-hang/analysis/salute.py"
+
+[references.jump]   # a vertical jump, found by a scripted search in robogym's sim (2026-10-21): stand 0.5 s, push off,
+# 0.20 s with nothing touching the floor (the centre of mass leaving at 0.64 m/s), land crouched, stand; 4.6 s
+# (robots/crab-hd1910-hang/analysis/jump_search.py vertical 80, then jump_replay.py)
+file = "../../robots/crab-hd1910-hang/out/jump_reference.npz"
+make = "../.venv/bin/python ../robots/crab-hd1910-hang/analysis/jump_replay.py vertical --reference jump"
+
+[references.climb6]   # climbing a 6 cm step, by a scripted, sensor-triggered crawl in robogym's sim (2026-10-22): the claws
+# feel the riser and its height, the claws onto the top, the body raised, the legs crawl up pair by pair; 58.6 s,
+# recorded where it happens on climb-ref-6's terrain (the robot from x -0.25, y -2.0, facing +x: [reference] in_place)
+# (robots/crab-hd1910-hang/analysis/climb_search.py, then climb_replay.py 60 --reference climb6)
+file = "../../robots/crab-hd1910-hang/out/climb6_reference.npz"
+make = "../.venv/bin/python ../robots/crab-hd1910-hang/analysis/climb_replay.py 60 --reference climb6"
+
+[references.climb9]   # climbing a 9 cm step, the same crawl with each stage's settings from a stage-wise search
+# (2026-10-22): claws onto the top in 4 s, the body over the edge at 25 s, the middle and rear legs up, standing on the
+# top at 35.3 s; 35.8 s, recorded where it happens on climb-ref-9's terrain (from x -0.25, y -2.0, facing +x)
+# (robots/crab-hd1910-hang/analysis/climb_search.py search 90, then climb_replay.py 90 --staged x --reference climb9)
+file = "../../robots/crab-hd1910-hang/out/climb9_reference.npz"
+make = "../.venv/bin/python ../robots/crab-hd1910-hang/analysis/climb_replay.py 90 --staged x --reference climb9"
+
+[references.salute2]   # the salute in the user's poses (2026-10-22, set in Studio on the left arm, mirrored to the right):
+# the claw to the brow (J0..J3 +32, -160, +35, +110 deg), a short hold, out forward (+32, -119, +57, 0), back; 3.3 s
+# (0.5 s standing first; the motion 2.4 s), no clash on the path, peak tilt 0.2 deg
+# (robots/crab-hd1910-hang/analysis/salute.py --user)
+file = "../../robots/crab-hd1910-hang/out/salute2_reference.npz"
+make = "../.venv/bin/python ../robots/crab-hd1910-hang/analysis/salute.py --user"
+
+[references.backflip2]   # one continuous backflip (2026-10-22, the user: "movements this smooth but one continuous
+# flip, without pausing"): the scripted search with each quarter turn rewarded for ending early (hurry 40), the spin
+# held under 6 rad/s, the servos nominal; over in 2.1 s (quarters at 0.58, 0.98, 1.30, 2.14 s), peak spin 6.4 rad/s,
+# 15 deg off the flip's plane at most, standing after; 4.7 s with 0.5 s standing first and 2 s after
+# (robots/crab-hd1910-hang/analysis/flip_search.py backflip 30 30 6 40, then flip_replay.py)
+file = "../../robots/crab-hd1910-hang/out/backflip2_reference.npz"
+make = "../.venv/bin/python ../robots/crab-hd1910-hang/analysis/flip_replay.py backflip 30 6 --reference backflip2 40"
+
+[references.barrel_roll2]   # barrel_roll with its first lean held shorter (2026-10-22, the user: "the barrel roll looks
+# almost perfect as is, just the pause in the first bent over the shoulder position needs to be shorter"): 0.3 s of the
+# 0.5 s held at a 41 deg roll (1.15-1.45 s) cut out, everything else as barrel_roll; 5.5 s
+# (robots/crab-hd1910-hang/analysis/trim_reference.py barrel_roll barrel_roll2 1.15 1.45)
+file = "../../robots/crab-hd1910-hang/out/barrel_roll2_reference.npz"
+make = "../.venv/bin/python ../robots/crab-hd1910-hang/analysis/trim_reference.py barrel_roll barrel_roll2 1.15 1.45"

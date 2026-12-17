@@ -1,0 +1,16 @@
+{
+  "name": "walk_lift_cpu_20261203",
+  "resume": "runs/walk_runstop_flat70_20261120_54a0c8ba",
+  "total_steps": 20000000.0,
+  "n_workers": 8,
+  "envs_per_worker": 6,
+  "learning_rate": 5e-05,
+  "std": 0.15,
+  "critic_updates": 4,
+  "clearance_weight": 1.5,
+  "drift_weight": 0.2,
+  "run_starts": 0.7,
+  "seed": 0,
+  "trainer": "finetune_walk_cpu.py",
+  "reward_scaling": 0.015
+}

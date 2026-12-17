@@ -1,0 +1,76 @@
+# OS, editors, environments, caches
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.tox/
+.nox/
+*.egg-info/
+.env
+node_modules/
+*.FCBak
+*.bak
+*.bak-*
+
+# Generated builds and coverage reports
+build/
+dist/
+htmlcov/
+coverage/
+
+# Generated from the CAD: rebuild, never commit (decided 2026-10-15)
+robots/*/out/
+robots/*/out_*/
+#   but for the policy bundle Harambot v1.1's robot.toml names (hardware_status.bundle): copied from the Pi 2026-12-16
+!robots/harambot-v1.1/out_robot_walk_lift2m_sym/
+robots/harambot-v1.1/out_robot_walk_lift2m_sym/policies/*.before-*
+robots/*/viewer/dist*/
+robots/*/vendor/cache/
+robots/*/concepts/out/
+robots/*/*.pkl
+robots/*/concepts/*.pkl
+#   Harambot v1.1 (robots/harambot-v1.1): its exports, rebuilt as its CLAUDE.md says
+robots/harambot-v1.1/checks/out/
+robots/harambot-v1.1/checks/.cache/
+robots/harambot-v1.1/.cache/
+robots/harambot-v1.1/mico-mujoco/cad/meshes/
+robots/harambot-v1.1/mico-mujoco/cad/parts.bin
+robots/harambot-v1.1/mico-mujoco/cad/parts.json
+robots/harambot-v1.1/mico-mujoco/cad/freecad_export.json
+robots/harambot-v1.1/mico-mujoco/mico/assets/
+
+# Generated outputs in legacy robot folders
+/monkey/checks/out/
+/harambot-v1.1/checks/out/
+/monkey/mico-mujoco/cad/meshes/
+/monkey/mico-mujoco/mico/assets/
+
+# Training output and frozen design copies (large; kept on disk)
+#   (gym/runs/: gym/.gitignore, which lets in the policies Robot Studio plays)
+gym/bundles/
+#   (the runs Studio plays are let back in by robots/harambot-v1.1/mico-mujoco/.gitignore)
+robots/harambot-v1.1/mico-mujoco/runs/*
+robots/harambot-v1.1/mico-mujoco/runs_*.log
+robots/harambot-v1.1/mico-mujoco/MUJOCO_LOG.TXT
+robots/harambot-v1.1/mico-mujoco/**/*.gif
+/monkey/mico-mujoco/runs/
+studio*.log
+
+# Studio: web build output
+studio/web/dist/
+MUJOCO_LOG.TXT
+
+# Repository-level generated reports (tools/integration_test.py)
+/out/
+
+# Old local runs of the removed mico-v2, and the Bambu Studio slicer's result file
+/mico-v2/
+/result.json
+
+# A checkout's own rules for agents
+CLAUDE.local.md

@@ -1,0 +1,59 @@
+{
+  "original": "reverse_somersault_stable_20261212",
+  "campaign": "phase_free_20261212_provenance",
+  "source": "smooth/reverse_somersault_e24",
+  "gait_clock": false,
+  "model_sha256": "a469410a3e995a8315db8161dce60180ce0d2710b4d81a9f47d3d1f786959bd0",
+  "simulation_only": true,
+  "report": "../phase_free_20261212_provenance/RESULTS.md",
+  "matched": {
+    "reverse_somersault": {
+      "baseline": {
+        "n": 120,
+        "falls": 0,
+        "done": 120,
+        "quiet": 120,
+        "joint": 0,
+        "command": 1,
+        "passed": 119,
+        "motion_deg": 0.211,
+        "command_deg": 0.852,
+        "median_j": 86.97,
+        "peak_a": 15.96
+      },
+      "candidate": {
+        "n": 120,
+        "falls": 0,
+        "done": 120,
+        "quiet": 120,
+        "joint": 0,
+        "command": 0,
+        "passed": 120,
+        "motion_deg": 0.111,
+        "command_deg": 0.535,
+        "median_j": 84.26,
+        "peak_a": 16.45
+      },
+      "paired_completions": 120,
+      "median_energy_on_pairs_j": [
+        86.975,
+        84.256
+      ]
+    }
+  },
+  "fresh": {
+    "reverse_somersault": {
+      "n": 40,
+      "falls": 0,
+      "done": 40,
+      "quiet": 40,
+      "joint": 0,
+      "command": 0,
+      "passed": 40,
+      "motion_deg": 0.096,
+      "command_deg": 0.543,
+      "median_j": 82.76,
+      "peak_a": 16.37
+    }
+  }
+}

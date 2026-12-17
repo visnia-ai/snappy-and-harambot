@@ -1,0 +1,81 @@
+# Reach for a small box with one claw and close on it, standing still: a first step toward pick-and-place.
+#
+# A 2 cm cube (10 g) is put on the floor ahead of the robot and to one side at the start of every episode
+# ([object], robogym/scene.py); its position from the base, in the base's frame, is an input. The claw on that side
+# has to bring its grasp point (between its jaws, about 1 cm off the fixed jaw near the tips) to the box, open, and
+# close on it: `reach` pays for the nearest claw's distance, `pinch` for a finger pressing with the box between the
+# jaws, `lift_object` for lifting it so held. The legs stay put (posture over the legs only, the standing terms).
+# The arms move up to 2.4 rad from home (0.6 rad per unit): reaching the box takes 1.6-1.9 rad at the shoulder.
+#
+# Trained in three stages. Stage 1 (crab-hd1910-reach-grasp-stage1-s0, 500 iterations) reached to 2.5-2.8 cm and
+# "pinched" in 38-63% of worlds, but its pinches were the closed jaw tips pressed on the box's side (the test then
+# allowed 2.5 cm from the grasp point: a box against the tips is 2 cm away), and its arms ran at 120-143% of their
+# rating. Stage 2 (crab-hd1910-reach-grasp-stage2-s0, 750 more) required the box between the jaws (pinch_distance
+# 1.2 cm), paid for reaching out to a few centimetres (reach_near 3 cm) and doubled heat: it reached to 2.5 cm within
+# its rating, with the jaws shut, and never pinched: the grasp point is inside the closed claw, so the box can only
+# get there with the finger open. Stage 3 (crab-hd1910-reach-grasp-s0) adds `claw_open`: the nearest claw's finger
+# opened, as far as that claw is near the box and not yet pinching.
+#
+# Sizes are the HD-1910 crab's: its claws rest on their pads at x = 17 cm, y = +-10 cm; a grasp point can come down
+# to the box's height out to x = 23 cm and y = 20 cm (crab-hd1910, sampled), so the box goes at x 10-20 cm, y 13-19
+# cm, clear of the resting claw.
+name = "reach-grasp"
+episode_s = 6.0
+
+[object]
+half = [0.01, 0.01, 0.01]     # m: a 2 cm cube
+mass = 0.01                   # kg
+friction = 1.0
+x = [0.10, 0.20]              # m ahead of the base (robot frame)
+y = [0.13, 0.19]              # m to the left or the right, drawn per episode
+palms = ["LF_palm_link", "RF_palm_link"]
+fingers = ["LF_finger_link", "RF_finger_link"]
+# between the jaws, palm frame: the fixed jaw's inner face is at z = -1 mm, the closed finger's at +1 mm, the tips
+# at y = 10.8 cm; 1 cm (half the box) above the fixed jaw, 1.3 cm back from the tips
+grasp = [[-0.0165, 0.095, 0.009], [-0.0165, -0.095, 0.009]]
+
+[action]
+scale = 0.3                   # legs
+groups = [{ joints = ["*F_J*"], scale = 0.6 }]     # arms
+filter = 0.5
+
+[rewards]                     # a first try with walk-v4-still's standing weights (still_base -2, still_feet -1.5,
+reach = 2.0                   # heat -1) learned only to keep still: still_base cost 1.4-9.8 a step against 0.23 for
+pinch = 2.0                   # reaching, and nothing reached in 150 iterations
+lift_object = 4.0
+claw_open = 1.0               # stage 3
+alive = 0.1
+tilt = -3.0
+height = -1.0
+still_base = -0.2             # the body may sway a little while an arm swings out
+still_feet = -0.5
+posture = -1.0
+torque = -0.1
+heat = -2.0                   # stage 1: -0.5
+action_rate = -0.05
+joint_limit = -1.0
+fell = -10.0
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+gait_feet = ["*_foot"]        # the legs' toes stay down; the claws are free
+posture_joints = ["?[MR]_J*"] # the legs stay at home
+reach_far = 0.1               # m
+reach_near = 0.03             # m (stage 1: 0.02)
+pinch_force = 0.05            # N on the finger
+pinch_distance = 0.012        # m from the grasp point to the box's centre: the box between the jaws (stage 1: 0.025)
+lift_target = 0.03            # m
+finger_joints = ["LF_J4_joint", "RF_J4_joint"]   # each claw's finger, in palms order (0 = closed)
+open_near = 0.05              # m
+open_rad = 0.5                # rad: open enough for the 2 cm box (the tips 2.5 cm apart at 0.4 rad)
+
+[termination]
+max_tilt_deg = 60.0
+min_height = 0.4
+
+[evaluate_reach]              # robogym/evaluate.py: evaluate_reach
+seconds = 6.0
+worlds = 32                   # box positions on a grid over [object] x and y, both sides
+hold_s = 0.5                  # a grasp: pinched with the box lifted 1.5 cm or more, this long
+lift_m = 0.015

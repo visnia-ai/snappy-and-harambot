@@ -1,0 +1,102 @@
+# NOT IN USE (the user, 2026-11-14, on seeing it in the film: "doesn't look more than just rotation, the policy isn't
+# good enough to showcase"). Kept for its result; taken out of Snappy's skills and the film.
+#
+# A pirouette: spinning on the spot with the claws up (2026-11-14, the user, for the showcase film: "a fast spin in
+# place with claws up, as a dance finisher").
+#
+# walk-claws-up-smooth2 (pose B, the wide stance, its starts from either posture) with turning commands only, up to
+# 2.5 rad/s either way (the walk's top: 1 rad/s), no forward or sideways command. The prices on movement itself are
+# halved (action_rate -0.12, joint_vel -0.005, joint_speed -0.25): a spin three times the walk's is fast movement by
+# design. Meant as a fine-tune of crab-hang2-walk-claws-up-smooth2-s0. How fast it can really turn is the question:
+# read the evaluation's tracking at the top command, not the command.
+#
+# crab-hang2-pirouette-s0 (600 iterations at +-3 rad/s, focus_share 0.4, exploration noise held at the source's 0.25):
+# turned left at 1.5 rad/s (50 % of the command) and right not at all (1 %), no falls, the worst servo 103 % of its
+# rating. crab-hang2-pirouette-v2-s0: +-2.5 rad/s, focus_share 0.6, from the same source with the noise opened to 0.6
+# and narrowed again (--init-std 0.6; the log shows it stayed at 0.25, the resumed trainer's), 1000 iterations, 98 M
+# steps, 15.8 min: 1.8 rad/s both ways (73 % and 72 % of the command; a full turn in 3.5 s), no falls in 48 runs of 10 s,
+# the worst servo RM_J2 at 98 % of its rating (RMS).
+name = "pirouette"
+episode_s = 20.0
+
+[start]                       # (transitions: where a skill switch hands the robot over)
+states = { home = 0.6, robot_home = 0.4 }
+joint_noise = 0.08
+
+[home]                        # pose B and the wide stance, as walk-claws-up-wide
+"LF_J0_joint" = -0.5236
+"LF_J1_joint" = -2.8798
+"LF_J2_joint" = -1.2741
+"LF_J3_joint" = -0.5411
+"RF_J0_joint" = 0.5236
+"RF_J1_joint" = -2.8798
+"RF_J2_joint" = 1.2741
+"RF_J3_joint" = 0.5411
+"LM_J0_joint" = -0.45
+"RM_J0_joint" = 0.45
+"LM_J1_joint" = 0.4
+"RM_J1_joint" = -0.4
+"LM_J2_joint" = -1.469
+"RM_J2_joint" = 1.469
+
+[commands]                    # turning on the spot only
+turn = [-2.5, 2.5]            # rad/s (the walk's: 1.0; the first run's: 3.0)
+standing_share = 0.2
+focus_share = 0.6
+resample_s = [3.0, 6.0]
+
+[action.bounds]               # the arm roll (J1) within +-180 deg, as walk-claws-up-wide
+"?F_J1_joint" = [-3.1416, 3.1416]
+
+[rewards]
+progress = 1.0
+track_velocity = 0.75
+track_turn = 2.0
+air_time = 1.0
+pose = 1.0
+alive = 0.1
+tilt = -3.0
+bounce = -0.2
+wobble = -0.1
+height = -1.0
+torque = -0.1
+over_rated = -0.3
+heat = -1.0
+joint_speed = -0.25           # walk-claws-up-smooth2: -0.5
+action_rate = -0.12           # walk-claws-up-smooth2: -0.25
+joint_vel = -0.005            # walk-claws-up-smooth2: -0.01
+joint_acc = -5.0e-5
+joint_limit = -5.0
+slip = -0.15
+posture = -0.3
+fell = -10.0
+still_joints = -1.0
+still_base = -2.0
+still_feet = -1.5
+still_action = -10.0
+lifted_contact = -2.0
+lifted_height = 0.5
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+air_time_s = 0.12
+clock_hz = 2.0
+pose_moving_rad = 0.5
+pose_standing_rad = 0.15
+gait_feet = ["*_foot"]
+lifted_feet = ["*_claw_pad"]
+lift_height = 0.4
+
+[contacts]
+arms = ["subtree:LF_shoulder_link", "subtree:RF_shoulder_link"]
+
+[termination]
+floor_contact_grace_s = 1.5
+max_tilt_deg = 60.0
+min_height = 0.4
+floor_contact = ["arms"]
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5

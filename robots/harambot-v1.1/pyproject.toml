@@ -1,0 +1,13 @@
+[project]
+name = "mico-cad"
+version = "0.1.0"
+description = "Harambot's parametric CAD (mico_robot.py), its checks and exports, on plain OpenCascade (OCP)"
+license = "MIT"
+requires-python = ">=3.11,<3.13"  # cadquery-ocp 7.8 (OCCT 7.8, as FreeCAD 1.1) needs vtk 9.3, no 3.13 wheels
+dependencies = [
+    "cadquery-ocp>=7.8,<7.9",
+    "numpy",
+]
+
+[tool.uv]
+package = false

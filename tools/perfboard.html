@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfboard Planner</title>
+<style>
+:root {
+  --bg: #f4f5f7; --panel: #ffffff; --ink: #1d2330; --muted: #5b6474; --line: #d9dde4; --accent: #1f7ae0;
+  --err: #d0312d; --warn: #c98200; --ok: #1d8a4a; --btn: #eef0f4; --btn-on: #1f7ae0; --btn-on-ink: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15181e; --panel: #1d2129; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2d333d; --accent: #5aa2ff;
+    --err: #ff6b66; --warn: #f0b53a; --ok: #4cc47f; --btn: #262b35; --btn-on: #3d7fe0; --btn-on-ink: #fff;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 15px; margin: 0 10px 0 0; }
+header input.name { font-weight: 600; width: 220px; }
+button, select, input, textarea { font: inherit; color: var(--ink); }
+button { background: var(--btn); border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.on { background: var(--btn-on); color: var(--btn-on-ink); border-color: var(--btn-on); }
+input, select, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; }
+.sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+main { flex: 1; display: flex; min-height: 0; }
+aside { width: 250px; flex: none; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 8px 10px; }
+aside.right { width: 330px; border-right: 0; border-left: 1px solid var(--line); }
+aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+aside h2:first-child { margin-top: 2px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tools button { text-align: left; }
+.tools kbd, .help kbd { font: 11px ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; float: right; }
+.nets .net { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 5px; cursor: pointer; }
+.nets .net.on { outline: 2px solid var(--accent); }
+.nets .sw { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #0006; flex: none; }
+.nets .net input[type=text] { width: 70px; }
+.nets .net input[type=color] { width: 22px; height: 20px; padding: 0; border: 0; background: none; }
+.nets .cnt { color: var(--muted); font-size: 11px; margin-left: auto; }
+section.views { flex: 1; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; padding: 10px; }
+.view { flex: 1 1 440px; min-width: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px 8px; }
+.view h3 { margin: 0 0 4px; font-size: 12px; display: flex; justify-content: space-between; color: var(--muted); }
+.view h3 b { color: var(--ink); }
+.view svg { width: 100%; height: auto; display: block; user-select: none; touch-action: none; }
+.view.hidden { display: none; }
+footer { padding: 4px 10px; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); display: flex; gap: 16px; min-height: 26px; }
+footer b { color: var(--ink); }
+.prob { padding: 4px 6px; border-radius: 5px; margin-bottom: 3px; border-left: 3px solid var(--muted); background: var(--bg); cursor: default; }
+.prob.error { border-color: var(--err); }
+.prob.warn { border-color: var(--warn); }
+.prob.info { border-color: var(--muted); color: var(--muted); }
+.prob:hover { outline: 1px solid var(--accent); }
+.summary { font-weight: 600; margin-bottom: 6px; }
+.summary.good { color: var(--ok); }
+.summary.bad { color: var(--err); }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+td, th { padding: 2px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+th { color: var(--muted); font-weight: 500; }
+.props label { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 6px; margin-bottom: 4px; }
+.props input, .props select { width: 100%; }
+.muted { color: var(--muted); }
+.help { color: var(--muted); font-size: 12px; }
+.help div { margin-bottom: 2px; }
+textarea { width: 100%; min-height: 70px; resize: vertical; }
+details summary { cursor: pointer; color: var(--muted); }
+@media print {
+  header, aside, footer { display: none !important; }
+  section.views { overflow: visible; }
+  .view { break-inside: avoid; border: 0; }
+  .view.hidden { display: block; }
+}
+@media (max-width: 900px) {
+  main { flex-direction: column; }
+  aside, aside.right { width: auto; border: 0; border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Perfboard Planner</h1>
+  <input class="name" id="docName" title="Design name">
+  <select id="preset" title="Start a new design from a preset">
+    <option value="">New from…</option>
+    <option value="blank">Blank PY-6*8CM 2.0MM board</option>
+    <option value="crabhub">crab-hd1910-hang hub: fixed parts only</option>
+  </select>
+  <button id="btnOpen" title="Open a .perfboard.json file">Open</button>
+  <button id="btnSave" title="Save the design as a .perfboard.json file">Save</button>
+  <button id="btnPng" title="Export both sides as a PNG picture">PNG</button>
+  <button id="btnSvg" title="Export both sides as an SVG picture">SVG</button>
+  <button id="btnPrint" title="Print both sides">Print</button>
+  <span class="sep"></span>
+  <button id="btnUndo" title="Undo (Cmd/Ctrl+Z)">Undo</button>
+  <button id="btnRedo" title="Redo (Shift+Cmd/Ctrl+Z)">Redo</button>
+  <span class="sep"></span>
+  <span class="muted">Show</span>
+  <button data-view="both" class="on">Both sides</button>
+  <button data-view="top">Top</button>
+  <button data-view="bottom">Underside</button>
+  <label class="muted"><input type="checkbox" id="optGhost" checked> other side faint</label>
+  <label class="muted"><input type="checkbox" id="optMirror" checked> underside mirrored</label>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+</header>
+<main>
+  <aside class="left">
+    <h2>Tool</h2>
+    <div class="tools" id="tools">
+      <button data-tool="select">Select / move <kbd>V</kbd></button>
+      <button data-tool="bare">Bare track / bridge <kbd>B</kbd></button>
+      <button data-tool="wire">Insulated jumper <kbd>J</kbd></button>
+      <button data-tool="part">Part <kbd>P</kbd></button>
+      <button data-tool="lead">Off-board lead <kbd>L</kbd></button>
+      <button data-tool="drill">Drill / standoff <kbd>D</kbd></button>
+      <button data-tool="text">Text <kbd>T</kbd></button>
+      <button data-tool="piece">Cut-out piece <kbd>C</kbd></button>
+    </div>
+    <div id="toolOpts"></div>
+    <h2>Net (colour) <span class="muted" style="text-transform:none;letter-spacing:0">keys 1–9</span></h2>
+    <div class="nets" id="nets"></div>
+    <button id="btnAddNet" style="margin-top:4px">+ net</button>
+    <h2>How to</h2>
+    <div class="help">
+      <div><b>Tracks and jumpers:</b> click hole after hole; click the last hole again (or double-click, or Enter) to finish. Right-click takes the last point back; Esc cancels.</div>
+      <div><b>Side:</b> you draw on the side of the picture you click in: TOP or UNDERSIDE.</div>
+      <div><b>Bare track</b> touches every hole it runs over. An <b>insulated jumper</b> joins its two ends only; on the top its ends go through the holes and are soldered underneath.</div>
+      <div><b>Parts and leads:</b> <kbd>R</kbd> turns them (before placing, or when selected).</div>
+      <div><b>Select:</b> click; drag to move; <kbd>Del</kbd> deletes; <kbd>F</kbd> moves it to the other side.</div>
+      <div><b>Click a net</b> to make it the drawing colour; double-click to show only that net.</div>
+      <div>Holes are named as the board prints them: row letter, then column number (H8). The board assumes plated-through holes.</div>
+    </div>
+  </aside>
+  <section class="views" id="views">
+    <div class="view" id="v-top"><h3><span><b>TOP</b> (component side) · printed side up, row A toward you</span><span id="sz-top"></span></h3><svg id="svg-top"><g class="lb"></g><g class="li"></g><g class="lo"></g></svg></div>
+    <div class="view" id="v-bottom"><h3><span><b>UNDERSIDE</b> (solder side) · <span id="flipNote"></span></span><span></span></h3><svg id="svg-bottom"><g class="lb"></g><g class="li"></g><g class="lo"></g></svg></div>
+  </section>
+  <aside class="right">
+    <h2>Checks</h2>
+    <div id="checks"></div>
+    <h2>Selected</h2>
+    <div class="props" id="props"><span class="muted">Nothing selected.</span></div>
+    <h2>Wires to cut</h2>
+    <div id="wires"></div>
+    <h2>Board and pieces</h2>
+    <div id="board"></div>
+    <h2>Notes</h2>
+    <textarea id="notes" placeholder="Notes saved with the design"></textarea>
+  </aside>
+</main>
+<footer><span id="stHole">–</span><span id="stHint"></span></footer>
+
+<script>
+"use strict";
+// ---------- library ----------
+const PARTS = {
+  hdr3ra: { name: "Header 3-pin right-angle, 2.0 mm (TE 292253-3)", pins: [[0, 0, "1"], [1, 0, "2"], [2, 0, "3"]],
+            body: { rect: [-1.9, 5.9, -7.1, 1.7] }, mate: [2.0, -7.1], nets: ["D", "+", "-"],
+            note: "tails 2 mm apart; body 7.1 mm ahead of the tails and 1.7 behind; plug side marked by the arrow" },
+  hdr3: { name: "Header 3-pin straight, 2.0 mm", pins: [[0, 0, "1"], [1, 0, "2"], [2, 0, "3"]], body: { rect: [-1.0, 5.0, -1.0, 1.0] }, nets: ["D", "+", "-"] },
+  hdr2: { name: "Header 2-pin straight, 2.0 mm", pins: [[0, 0, "1"], [1, 0, "2"]], body: { rect: [-1.0, 3.0, -1.0, 1.0] }, nets: ["+", "-"] },
+  cap_lying: { name: "Capacitor 8 x 16, lying (legs 4 mm)", pins: [[0, 0, "+"], [2, 0, "−"]], body: { rect: [-2.0, 6.0, 1.5, 17.1] }, nets: ["+", "-"],
+               note: "lying flat; its can covers the holes under it on the top" },
+  cap_stand: { name: "Capacitor 8 x 16, standing (legs 4 mm)", pins: [[0, 0, "+"], [2, 0, "−"]], body: { circle: [2.0, 0, 4.0] }, nets: ["+", "-"] },
+  pad1: { name: "Single pin / test point", pins: [[0, 0, "1"]], body: null, nets: [null] },
+};
+const NET_COLORS = ["#9b6bdf", "#e0393e", "#1b1b1b", "#f28c28", "#2a9df4", "#2fb36b", "#e055b5", "#8a8f99", "#c9b400"];
+const PAD_R = 0.7, DRILL_R = 0.45, PICK = 1.0;
+
+// ---------- state ----------
+const S = { doc: null, view: "both", ghost: true, mirror: true, tool: "select", net: "+", partKind: "hdr3ra", rot: 0,
+            leadName: "", leadDir: 4, sel: null, draft: null, hover: null, drag: null, pieceDraft: null, only: null, hiHoles: null,
+            undo: [], redo: [], an: null };
+const VIEWS = [{ side: "top", svg: null }, { side: "bottom", svg: null }];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const key = (c, r) => c + "," + r;
+const rowName = r => { let s = ""; while (r > 0) { const m = (r - 1) % 26; s = String.fromCharCode(65 + m) + s; r = Math.floor((r - 1) / 26); } return s; };
+const holeName = (c, r) => rowName(r) + c;
+function parseHole(s) {
+  const m = /^\s*([A-Za-z]+)\s*(\d+)\s*$/.exec(s || ""); if (!m) return null;
+  let r = 0; for (const ch of m[1].toUpperCase()) r = r * 26 + (ch.charCodeAt(0) - 64);
+  return [parseInt(m[2], 10), r];
+}
+
+// ---------- presets ----------
+function blankDoc() {
+  return { version: 1, name: "Untitled board", notes: "", board: { label: "PY-6*8CM 2.0MM", cols: 33, rows: 26, pitch: 2.0, w: 80, h: 60 },
+           pieces: [], nets: [{ id: "D", name: "D data", color: NET_COLORS[0] }, { id: "+", name: "+ 7.4 V", color: NET_COLORS[1] },
+                               { id: "-", name: "− ground", color: NET_COLORS[2] }], items: [] };
+}
+function crabHub() {
+  const d = blankDoc();
+  d.name = "crab-hd1910-hang hub";
+  d.notes = "Fixed by the CAD (robots/crab-hd1910-hang/cad/crab_hd1910.py): the hub piece rows A–O x columns 1–27 (28 x 52 mm), "
+    + "the two M2.5 standoffs drilled 3.0 mm at H8 and H20 (hex underneath, screw head on top), the six headers' tails in "
+    + "columns 23 (right side, plugs facing column 27) and 5 (left side, facing column 1), at rows B–D, G–I and L–N. "
+    + "Pin 1 is data, 2 is +, 3 is −. The capacitor is free to move. In the robot the battery's XT30 lead and the bus adapter's "
+    + "lead come down at the back edge (row A side); the 5 V regulator sits in front (row O side). Column 27 to 33 is the "
+    + "calibration offcut.";
+  d.pieces = [{ id: uid(), name: "hub", c0: 1, c1: 27, r0: 1, r1: 15 }, { id: uid(), name: "offcut", c0: 27, c1: 33, r0: 1, r1: 15 }];
+  const hdr = (c, r, rot, label) => ({ id: uid(), type: "part", kind: "hdr3ra", side: "top", at: [c, r], rot, label, pinNets: ["D", "+", "-"] });
+  d.items.push(hdr(23, 2, 90, "RR"), hdr(23, 7, 90, "RM"), hdr(23, 12, 90, "RF"),
+               hdr(5, 4, 270, "LR"), hdr(5, 9, 270, "LM"), hdr(5, 14, 270, "LF"));
+  d.items.push({ id: uid(), type: "drill", at: [8, 8], dia: 3.0, keepBottom: 2.9, keepTop: 2.25, label: "standoff" },
+               { id: uid(), type: "drill", at: [20, 8], dia: 3.0, keepBottom: 2.9, keepTop: 2.25, label: "standoff" });
+  d.items.push({ id: uid(), type: "part", kind: "cap_lying", side: "top", at: [17, 14], rot: 180, label: "C1", pinNets: ["+", "-"] });
+  return d;
+}
+
+// ---------- geometry ----------
+const B = () => S.doc.board;
+const Wmm = () => (B().cols - 1) * B().pitch, Hmm = () => (B().rows - 1) * B().pitch;
+const MX = () => Math.max(4, (B().w - Wmm()) / 2), MY = () => Math.max(4, (B().h - Hmm()) / 2);
+const toMM = (c, r) => [(c - 1) * B().pitch, (r - 1) * B().pitch];
+function rot(u, v, a) { a = ((a % 360) + 360) % 360; return a === 90 ? [-v, u] : a === 180 ? [-u, -v] : a === 270 ? [v, -u] : [u, v]; }
+function unrot(u, v, a) { return rot(u, v, 360 - a); }
+function scr(view, X, Y) { return [view.mirror ? Wmm() - X : X, Hmm() - Y]; }
+function pts2(view, list) { return list.map(([X, Y]) => scr(view, X, Y).map(n => n.toFixed(2)).join(",")).join(" "); }
+function partPins(it) { const d = PARTS[it.kind]; return d.pins.map(([u, v, lab], i) => { const [du, dv] = rot(u, v, it.rot); return { c: it.at[0] + du, r: it.at[1] + dv, lab, i }; }); }
+function bodyBox(it) {   // body as an axis-aligned box in board mm (bodies only turn in 90 degree steps)
+  const d = PARTS[it.kind]; if (!d.body) return null;
+  const [ox, oy] = toMM(it.at[0], it.at[1]); const p = B().pitch;
+  let cs;
+  if (d.body.rect) { const [x0, x1, y0, y1] = d.body.rect; cs = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; }
+  else { const [cx, cy, R] = d.body.circle; cs = [[cx - R, cy - R], [cx + R, cy + R]]; }
+  const t = cs.map(([x, y]) => rot(x, y, it.rot)).map(([x, y]) => [ox + x, oy + y]);
+  const xs = t.map(q => q[0]), ys = t.map(q => q[1]);
+  const box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  if (d.body.circle) { const [cx, cy, R] = d.body.circle; const [a, b] = rot(cx, cy, it.rot); box.circle = [ox + a, oy + b, R]; }
+  return box;
+}
+function inBody(box, X, Y, m = 0) {
+  if (!box) return false;
+  if (box.circle) { const [cx, cy, R] = box.circle; return Math.hypot(X - cx, Y - cy) < R + m; }
+  return X > box[0] - m && X < box[1] + m && Y > box[2] - m && Y < box[3] + m;
+}
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; }
+function pathHoles(pts) {
+  const out = [], seen = new Set();
+  const add = (c, r) => { const k = key(c, r); if (!seen.has(k)) { seen.add(k); out.push([c, r]); } };
+  for (let i = 0; i < pts.length; i++) {
+    if (i === 0) { add(...pts[0]); continue; }
+    const [c0, r0] = pts[i - 1], [c1, r1] = pts[i]; const g = gcd(c1 - c0, r1 - r0) || 1;
+    for (let k = 1; k <= g; k++) add(c0 + (c1 - c0) * k / g, r0 + (r1 - r0) * k / g);
+  }
+  return out;
+}
+function wireLen(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L * B().pitch; }
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy; let t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0;
+  t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+function polyDist(X, Y, pts) { let m = 1e9; const mm = pts.map(p => toMM(...p)); for (let i = 0; i < mm.length; i++) m = Math.min(m, i ? segDist(X, Y, ...mm[i - 1], ...mm[i]) : Math.hypot(X - mm[0][0], Y - mm[0][1])); return m; }
+const LEAD_DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]];   // along the board four ways, or 4: straight off its face
+const DIR_NAMES = ["→ toward higher columns", "↑ toward later rows (Z)", "← toward column 1", "↓ toward row A", "⊙ straight up off the face (from above)"];
+function leadEnd(it) { const [X, Y] = toMM(...it.at); const [dx, dy] = LEAD_DIRS[it.dir || 0]; return [X + dx * 7, Y + dy * 7]; }
+function netOf(id) { return S.doc.nets.find(n => n.id === id); }
+function netColor(id) { const n = netOf(id); return n ? n.color : "#8a8f99"; }
+function netName(id) { const n = netOf(id); return n ? n.name : (id == null ? "no net" : id); }
+function insidePieces(c, r) {
+  const P = S.doc.pieces; if (!P.length) return "in";
+  let edge = false;
+  for (const p of P) {
+    if (c > p.c0 && c < p.c1 && r > p.r0 && r < p.r1) return "in";
+    if (c >= p.c0 && c <= p.c1 && r >= p.r0 && r <= p.r1) edge = true;
+  }
+  return edge ? "edge" : "out";
+}
+
+// ---------- analysis ----------
+function analyze() {
+  const doc = S.doc, probs = [];
+  const P = (sev, msg, holes = [], item = null) => probs.push({ sev, msg, holes, item });
+  const contacts = [];   // {c, r, it, net, through, side, pin}
+  for (const it of doc.items) {
+    if (it.type === "wire") {
+      const hs = it.bare ? pathHoles(it.pts) : [it.pts[0], it.pts[it.pts.length - 1]];
+      for (const [c, r] of hs) contacts.push({ c, r, it, net: it.net, through: !it.bare && it.side === "top", side: it.side });
+    } else if (it.type === "part") {
+      for (const p of partPins(it)) contacts.push({ c: p.c, r: p.r, it, net: (it.pinNets || [])[p.i] ?? null, through: true, side: it.side, pin: p });
+    } else if (it.type === "lead") {
+      contacts.push({ c: it.at[0], r: it.at[1], it, net: it.net, through: it.side === "top", side: it.side });
+    }
+  }
+  // union-find over holes
+  const parent = new Map();
+  const find = k => { while (parent.get(k) !== k) { parent.set(k, parent.get(parent.get(k))); k = parent.get(k); } return k; };
+  const union = (a, b) => { a = find(a); b = find(b); if (a !== b) parent.set(a, b); };
+  for (const ct of contacts) { const k = key(ct.c, ct.r); if (!parent.has(k)) parent.set(k, k); }
+  const byItem = new Map();
+  for (const ct of contacts) { if (ct.it.type === "part") continue; const k = key(ct.c, ct.r); if (byItem.has(ct.it.id)) union(byItem.get(ct.it.id), k); else byItem.set(ct.it.id, k); }
+  const groups = new Map(), atHole = new Map();
+  for (const ct of contacts) {
+    const k = key(ct.c, ct.r), g = find(k);
+    if (!groups.has(g)) groups.set(g, { nets: new Set(), contacts: [], holes: new Set() });
+    const G = groups.get(g); G.contacts.push(ct); G.holes.add(k); if (ct.net != null) G.nets.add(ct.net);
+    if (!atHole.has(k)) atHole.set(k, []); atHole.get(k).push(ct);
+  }
+  const holeOf = k => k.split(",").map(Number);
+  // shorts
+  for (const G of groups.values()) {
+    if (G.nets.size < 2) continue;
+    const where = [...G.holes].filter(k => new Set(atHole.get(k).map(c => c.net).filter(n => n != null)).size > 1).map(holeOf);
+    P("error", `SHORT: ${[...G.nets].map(netName).join(" and ")} are joined` + (where.length ? ` at ${where.map(h => holeName(...h)).join(", ")}` : ""),
+      where.length ? where : [...G.holes].map(holeOf));
+  }
+  // opens
+  for (const n of doc.nets) {
+    const gs = [...groups.values()].filter(G => G.nets.has(n.id));
+    if (gs.length > 1) {
+      const reps = gs.map(G => holeOf([...G.holes][0]));
+      P("error", `${n.name} is in ${gs.length} separate pieces (one hole of each: ${reps.map(h => holeName(...h)).join(", ")})`, reps);
+    }
+  }
+  // pins not wired, one line per part
+  const loose = new Map();
+  for (const G of groups.values()) {
+    if (G.contacts.length === 1 && G.contacts[0].pin && G.contacts[0].net != null) {
+      const ct = G.contacts[0]; if (!loose.has(ct.it)) loose.set(ct.it, []); loose.get(ct.it).push(ct);
+    }
+  }
+  for (const [it, cts] of loose) P("warn", `${it.label || PARTS[it.kind].name}: pin${cts.length > 1 ? "s" : ""} ${cts.map(ct => `${ct.pin.lab} (${netName(ct.net)}, ${holeName(ct.c, ct.r)})`).join(", ")} not wired`, cts.map(ct => [ct.c, ct.r]), it);
+  // outside the pieces, or on a cut line
+  for (const ct of contacts) {
+    const w = insidePieces(ct.c, ct.r);
+    if (w !== "in") P("error", `${holeName(ct.c, ct.r)} is ${w === "edge" ? "on a cut line (the knife cuts that hole in half)" : "outside every piece"}`, [[ct.c, ct.r]], ct.it);
+  }
+  // holes off the board
+  for (const ct of contacts) if (ct.c < 1 || ct.r < 1 || ct.c > B().cols || ct.r > B().rows) P("error", `a point is off the grid`, [], ct.it);
+  // through-hole leads under a part's body on the top; bodies overlapping
+  const tops = doc.items.filter(i => i.type === "part" && i.side === "top" && PARTS[i.kind].body);
+  for (const ct of contacts) {
+    if (!(ct.through || ct.side === "top")) continue;
+    const [X, Y] = toMM(ct.c, ct.r);
+    for (const p of tops) if (p !== ct.it && inBody(bodyBox(p), X, Y, -0.2)) {
+      // a wire can go in first and the lying capacitor rest on it; a header or another part's pin cannot
+      if (p.kind.startsWith("cap") && ct.it.type !== "part")
+        P("warn", `${holeName(ct.c, ct.r)} is under ${p.label || PARTS[p.kind].name}: solder this wire before ${p.label || "the part"} goes on, which then rests on it (tie or tape it down)`, [[ct.c, ct.r]], ct.it);
+      else P("error", `${holeName(ct.c, ct.r)} is under ${p.label || PARTS[p.kind].name}'s body on the top: nothing can go in from the top there`, [[ct.c, ct.r]], ct.it);
+    }
+  }
+  for (let i = 0; i < doc.items.length; i++) for (let j = i + 1; j < doc.items.length; j++) {
+    const a = doc.items[i], b = doc.items[j];
+    if (a.type !== "part" || b.type !== "part" || a.side !== b.side) continue;
+    const A = bodyBox(a), Bx = bodyBox(b); if (!A || !Bx) continue;
+    if (A[0] < Bx[1] - 0.05 && Bx[0] < A[1] - 0.05 && A[2] < Bx[3] - 0.05 && Bx[2] < A[3] - 0.05)
+      P("error", `${a.label || a.kind} and ${b.label || b.kind} overlap`, [a.at, b.at], a);
+  }
+  for (const p of doc.items.filter(i => i.type === "part" && PARTS[i.kind].body && doc.pieces.length)) {
+    const bx = bodyBox(p), pins = partPins(p), pc = doc.pieces.find(q => pins.every(t => t.c >= q.c0 && t.c <= q.c1 && t.r >= q.r0 && t.r <= q.r1));
+    if (!pc) continue;
+    const [x0, y0] = toMM(pc.c0, pc.r0), [x1, y1] = toMM(pc.c1, pc.r1), over = Math.max(x0 - bx[0], bx[1] - x1, y0 - bx[2], bx[3] - y1);
+    if (over > 0.05) P("warn", `${p.label || PARTS[p.kind].name}'s body overhangs the ${pc.name}'s edge by ${over.toFixed(1)} mm`, pins.map(t => [t.c, t.r]), p);
+  }
+  for (const ct of contacts) {
+    if (!(ct.through && ct.side === "top") || ct.pin) continue;
+    const [X, Y] = toMM(ct.c, ct.r);
+    for (const p of tops) {
+      const bx = bodyBox(p); let g;
+      if (bx.circle) g = Math.hypot(X - bx.circle[0], Y - bx.circle[1]) - bx.circle[2];
+      else g = Math.hypot(Math.max(bx[0] - X, 0, X - bx[1]), Math.max(bx[2] - Y, 0, Y - bx[3]));
+      if (g < 1.0 && !inBody(bx, X, Y, -0.2)) P("warn", `the wire end at ${holeName(ct.c, ct.r)} is ${g.toFixed(1)} mm from ${p.label || PARTS[p.kind].name}'s body: its insulation will press on it (the next hole out is easier)`, [[ct.c, ct.r]], ct.it);
+    }
+  }
+  // keep-outs round drills
+  for (const d of doc.items.filter(i => i.type === "drill")) {
+    const [cx, cy] = toMM(...d.at);
+    for (const ct of contacts) {
+      const dist = Math.hypot(...toMM(ct.c, ct.r).map((v, k) => v - [cx, cy][k]));
+      if (dist < d.dia / 2 + 0.3) { P("error", `${holeName(ct.c, ct.r)} is drilled away by the ${d.dia} mm hole at ${holeName(...d.at)}`, [[ct.c, ct.r]], ct.it); continue; }
+      // every contact has its solder joint underneath; top-only items also meet the top keep-out
+      if (d.keepBottom && dist - PAD_R < d.keepBottom) P("error", `the joint at ${holeName(ct.c, ct.r)} is under the ${d.label || "drill"}'s underside keep-out at ${holeName(...d.at)} (${(dist - PAD_R).toFixed(1)} mm, needs ${d.keepBottom})`, [[ct.c, ct.r]], ct.it);
+      else if (ct.side === "top" && d.keepTop && dist - PAD_R < d.keepTop) P("error", `${holeName(ct.c, ct.r)} is under the ${d.label || "drill"}'s top keep-out at ${holeName(...d.at)}`, [[ct.c, ct.r]], ct.it);
+    }
+    for (const w of doc.items.filter(i => i.type === "wire")) {
+      const keep = w.side === "bottom" ? d.keepBottom : d.keepTop; if (!keep) continue;
+      const g = polyDist(cx, cy, w.pts) - (w.bare ? 0.5 : 0.8);
+      if (g < keep) P("error", `a ${w.bare ? "bare track" : "jumper"} (${netName(w.net)}) passes within the ${d.label || "drill"}'s ${w.side === "bottom" ? "underside" : "top"} keep-out at ${holeName(...d.at)}: ` +
+        (w.side === "bottom" ? "the standoff's hex sits there" : "the screw goes in after the soldering and its head would pinch the wire (route round it, or leave slack to lift it over)"), [d.at], w);
+    }
+    for (const p of tops) { const bx = bodyBox(p); if (d.keepTop && cx > bx[0] - d.keepTop && cx < bx[1] + d.keepTop && cy > bx[2] - d.keepTop && cy < bx[3] + d.keepTop) P("error", `${p.label || p.kind}'s body is over the ${d.label || "drill"} at ${holeName(...d.at)}`, [d.at], p); }
+  }
+  // two wire ends or pins through one hole
+  for (const [k, cts] of atHole) {
+    const th = cts.filter(c => c.through);
+    if (th.length > 1) P("warn", `${holeName(...holeOf(k))} takes ${th.length} leads through one hole (a pin and a wire, or two wires): rarely fits; land one on the pad instead`, [holeOf(k)], th[1].it);
+  }
+  // copper of different nets in neighbouring holes (the joints are all underneath)
+  const cu = new Map();
+  for (const ct of contacts) { const k = key(ct.c, ct.r); if (!cu.has(k)) cu.set(k, []); cu.get(k).push(ct); }
+  // grouped by the pair of nets: side-by-side bare runs are warnings, single pads (a pin's neighbour) notes
+  const pairs = new Map(), isRun = ct => ct.it.type === "wire" && ct.it.bare && !ct.pin;
+  for (const [k, cts] of cu) {
+    const [c, r] = holeOf(k);
+    for (const [dc, dr] of [[1, 0], [0, 1]]) {
+      const nb = cu.get(key(c + dc, r + dr)); if (!nb) continue;
+      const seen = new Set();
+      for (const a of cts) for (const b of nb) {
+        if (a.net == null || b.net == null || a.net === b.net || a.it === b.it) continue;   // pins of one part sit at their pitch anyway
+        const pk = [a.net, b.net].sort().join("|"), run = isRun(a) && isRun(b);
+        if (seen.has(pk + run)) continue; seen.add(pk + run);
+        if (!pairs.has(pk)) pairs.set(pk, { nets: [a.net, b.net], runs: [], pads: [] });
+        pairs.get(pk)[run ? "runs" : "pads"].push([[c, r], [c + dc, r + dr]]);
+      }
+    }
+  }
+  const span = list => list.slice(0, 4).map(([a, b]) => `${holeName(...a)}–${holeName(...b)}`).join(", ") + (list.length > 4 ? ", …" : "");
+  for (const { nets, runs, pads } of pairs.values()) {
+    const nm = nets.map(netName).join(" and ");
+    if (runs.length) P(runs.length >= 2 ? "warn" : "info", `${nm} bare tracks run side by side, 2.0 mm apart, at ${runs.length} hole pair${runs.length > 1 ? "s" : ""} (${span(runs)}): every joint there is a short waiting to happen`, runs.flat());
+    if (pads.length) P("info", `${nm} copper in neighbouring holes at ${pads.length} place${pads.length > 1 ? "s" : ""} (${span(pads)}): keep those joints small`, pads.flat());
+  }
+  // insulated wires lying over other nets' bare copper on the same side
+  for (const w of doc.items.filter(i => i.type === "wire" && !i.bare)) {
+    const over = pathHoles(w.pts).slice(1, -1).filter(([c, r]) => (cu.get(key(c, r)) || []).some(ct => ct.net !== w.net && ct.it.side === w.side && ct.it.type === "wire" && ct.it.bare));
+    if (over.length) P("info", `a ${netName(w.net)} jumper lies over bare ${[...new Set(over.flatMap(([c, r]) => cu.get(key(c, r)).map(ct => netName(ct.net))))].join(", ")} copper at ${over.map(h => holeName(...h)).join(", ")} (insulation only between them)`, over, w);
+  }
+  const order = { error: 0, warn: 1, info: 2 };
+  probs.sort((a, b) => order[a.sev] - order[b.sev]);
+  return { probs, groups, contacts };
+}
+
+// ---------- drawing ----------
+function boardSVG(view) {
+  const W = Wmm(), H = Hmm(), mx = MX(), my = MY(), b = B(), p = b.pitch;
+  let s = "";
+  s += `<rect x="${-mx}" y="${-my}" width="${W + 2 * mx}" height="${H + 2 * my}" rx="1.2" fill="${view.side === "top" ? "#2f6d3f" : "#2a6239"}" stroke="#163a22" stroke-width="0.4"/>`;
+  // outside the pieces: dimmed
+  if (S.doc.pieces.length) {
+    let d = `M${-mx},${-my}h${W + 2 * mx}v${H + 2 * my}h${-(W + 2 * mx)}z`;
+    for (const pc of S.doc.pieces) { const [a, c] = [scr(view, ...toMM(pc.c0, pc.r0)), scr(view, ...toMM(pc.c1, pc.r1))]; const x0 = Math.min(a[0], c[0]), x1 = Math.max(a[0], c[0]), y0 = Math.min(a[1], c[1]), y1 = Math.max(a[1], c[1]); d += `M${x0},${y0}H${x1}V${y1}H${x0}z`; }
+    s += `<path d="${d}" fill="#000" fill-opacity="0.42" fill-rule="evenodd"/>`;
+  }
+  // holes
+  let holes = "";
+  for (let r = 1; r <= b.rows; r++) for (let c = 1; c <= b.cols; c++) {
+    const [x, y] = scr(view, ...toMM(c, r)); const w = insidePieces(c, r);
+    const op = w === "in" ? 1 : w === "edge" ? 0.55 : 0.35;
+    holes += `<g opacity="${op}"><circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${PAD_R}" fill="#c9a43a"/><circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${DRILL_R}" fill="#0f2416"/></g>`;
+  }
+  s += holes;
+  // cut lines
+  for (const pc of S.doc.pieces) {
+    const a = scr(view, ...toMM(pc.c0, pc.r0)), c = scr(view, ...toMM(pc.c1, pc.r1));
+    const x0 = Math.min(a[0], c[0]), x1 = Math.max(a[0], c[0]), y0 = Math.min(a[1], c[1]), y1 = Math.max(a[1], c[1]);
+    s += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="#ffe066" stroke-width="0.35" stroke-dasharray="1.2 0.8"/>`;
+    s += `<text x="${(x0 + x1) / 2}" y="${y1 + 0.2}" dy="-0.5" font-size="1.5" text-anchor="middle" fill="#ffe066" opacity="0.9" style="paint-order:stroke" stroke="#163a22" stroke-width="0.4">${esc(pc.name)}</text>`;
+  }
+  // printed labels
+  const fs = 1.15, lab = (x, y, t, anchor = "middle") => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${fs}" text-anchor="${anchor}" dominant-baseline="central" fill="#e9f3ea">${t}</text>`;
+  for (let c = 1; c <= b.cols; c++) { const [x] = scr(view, ...toMM(c, 1)); s += lab(x, H + my * 0.55, c) + lab(x, -my * 0.55, c); }
+  for (let r = 1; r <= b.rows; r++) { const [, y] = scr(view, ...toMM(1, r)); s += lab(-mx * 0.55, y, rowName(r)) + lab(W + mx * 0.55, y, rowName(r)); }
+  return s;
+}
+
+function itemSVG(view, it, mode) {   // mode: "on" (this side), "ghost" (other side)
+  const op = mode === "ghost" ? 0.22 : (S.only && !itemHasNet(it, S.only) ? 0.15 : 1);
+  let s = "";
+  if (it.type === "wire") {
+    const P = pts2(view, it.pts.map(q => toMM(...q))), col = netColor(it.net);
+    if (it.bare) {
+      s += `<polyline points="${P}" fill="none" stroke="#4d5157" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>`;
+      s += `<polyline points="${P}" fill="none" stroke="#dfe3e8" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      s += `<polyline points="${P}" fill="none" stroke="${col}" stroke-width="0.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    } else {
+      s += `<polyline points="${P}" fill="none" stroke="#f4f4f4" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>`;
+      s += `<polyline points="${P}" fill="none" stroke="${col}" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"/>`;
+      for (const q of [it.pts[0], it.pts[it.pts.length - 1]]) { const [x, y] = scr(view, ...toMM(...q)); s += `<circle cx="${x}" cy="${y}" r="0.42" fill="#dfe3e8" stroke="#4d5157" stroke-width="0.12"/>`; }
+    }
+  } else if (it.type === "part") {
+    const d = PARTS[it.kind], bx = bodyBox(it);
+    if (bx && (it.side === view.side || mode === "ghost")) {
+      if (bx.circle) { const [x, y] = scr(view, bx.circle[0], bx.circle[1]); s += `<circle cx="${x}" cy="${y}" r="${bx.circle[2]}" fill="#1d3f7a" fill-opacity="0.85" stroke="#9fb8e6" stroke-width="0.25"/>`; }
+      else {
+        const a = scr(view, bx[0], bx[2]), c = scr(view, bx[1], bx[3]);
+        const fill = it.kind.startsWith("cap") ? "#1d3f7a" : "#eeeeea";
+        s += `<rect x="${Math.min(a[0], c[0])}" y="${Math.min(a[1], c[1])}" width="${Math.abs(c[0] - a[0])}" height="${Math.abs(c[1] - a[1])}" rx="0.4" fill="${fill}" fill-opacity="${it.side === view.side ? 0.82 : 0.5}" stroke="#555" stroke-width="0.2"/>`;
+      }
+      if (d.mate) {   // arrow toward the plug side
+        const [ox, oy] = toMM(...it.at), [mx_, my_] = rot(d.mate[0], d.mate[1], it.rot), [ux, uy] = rot(0, -1, it.rot);
+        const tip = [ox + mx_ + ux * 1.6, oy + my_ + uy * 1.6], back = [ox + mx_ - ux * 1.2, oy + my_ - uy * 1.2];
+        const [px, py] = [-uy, ux];
+        s += `<polygon points="${pts2(view, [tip, [back[0] + px * 1.2, back[1] + py * 1.2], [back[0] - px * 1.2, back[1] - py * 1.2]])}" fill="#ffd34d" stroke="#5a4a00" stroke-width="0.12"/>`;
+      }
+      if (it.label) {
+        const [cx, cy] = scr(view, (bx[0] + bx[1]) / 2, (bx[2] + bx[3]) / 2);
+        s += `<text x="${cx}" y="${cy}" font-size="1.6" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="${it.kind.startsWith("cap") ? "#fff" : "#222"}">${esc(it.label)}</text>`;
+      }
+    }
+    for (const p of partPins(it)) {
+      const [x, y] = scr(view, ...toMM(p.c, p.r)), net = (it.pinNets || [])[p.i], col = net != null ? netColor(net) : "#999";
+      s += p.i === 0 ? `<rect x="${x - 0.62}" y="${y - 0.62}" width="1.24" height="1.24" fill="#bfc4ca" stroke="${col}" stroke-width="0.35"/>`
+                     : `<circle cx="${x}" cy="${y}" r="0.62" fill="#bfc4ca" stroke="${col}" stroke-width="0.35"/>`;
+      s += `<text x="${x}" y="${y}" font-size="0.85" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#111">${esc(p.lab)}</text>`;
+    }
+  } else if (it.type === "lead" && it.dir === 4) {
+    const [x, y] = scr(view, ...toMM(...it.at)), col = netColor(it.net);
+    s += `<circle cx="${x}" cy="${y}" r="1.25" fill="${col}" stroke="#f4f4f4" stroke-width="0.35"/><circle cx="${x}" cy="${y}" r="0.42" fill="#dfe3e8"/>`;
+    s += `<text x="${x + 1.6}" y="${y - 1.5}" font-size="1.35" dominant-baseline="central" fill="#fff" style="paint-order:stroke" stroke="#163a22" stroke-width="0.45">${esc(it.name || "lead")} ⊙</text>`;
+  } else if (it.type === "lead") {
+    const a = toMM(...it.at), e = leadEnd(it), col = netColor(it.net);
+    const P = pts2(view, [a, e]);
+    s += `<polyline points="${P}" stroke="#f4f4f4" stroke-width="1.6" stroke-linecap="round"/><polyline points="${P}" stroke="${col}" stroke-width="1.2" stroke-linecap="round"/>`;
+    const [x, y] = scr(view, ...a); s += `<circle cx="${x}" cy="${y}" r="0.55" fill="#dfe3e8" stroke="#4d5157" stroke-width="0.12"/>`;
+    const [ex, ey] = scr(view, ...e), [sx0] = scr(view, ...a), dirx = ex - sx0, diry = ey - y;
+    const anchor = Math.abs(dirx) > 0.1 ? (dirx > 0 ? "start" : "end") : "middle";
+    const tx = ex + Math.sign(dirx) * 0.8, ty = ey + Math.sign(diry) * 1.3;
+    s += `<text x="${tx}" y="${ty}" font-size="1.35" text-anchor="${anchor}" dominant-baseline="central" fill="#fff" style="paint-order:stroke" stroke="#163a22" stroke-width="0.45">${esc(it.name || "lead")}</text>`;
+  } else if (it.type === "drill") {
+    const [x, y] = scr(view, ...toMM(...it.at));
+    s += `<circle cx="${x}" cy="${y}" r="${it.dia / 2}" fill="#f7f7f2" stroke="#333" stroke-width="0.2"/>`;
+    const k = view.side === "bottom" ? it.keepBottom : it.keepTop;
+    if (k) {
+      if (view.side === "bottom") { const hx = []; for (let i = 0; i < 6; i++) hx.push([x + k * Math.cos(i * Math.PI / 3), y + k * Math.sin(i * Math.PI / 3)]); s += `<polygon points="${hx.map(q => q.join(",")).join(" ")}" fill="none" stroke="#ffb020" stroke-width="0.25" stroke-dasharray="0.6 0.4"/>`; }
+      else s += `<circle cx="${x}" cy="${y}" r="${k}" fill="none" stroke="#ffb020" stroke-width="0.25" stroke-dasharray="0.6 0.4"/>`;
+    }
+  } else if (it.type === "text") {
+    const [x, y] = scr(view, ...toMM(...it.at));
+    s += `<text x="${x}" y="${y}" font-size="${it.size || 1.6}" text-anchor="middle" dominant-baseline="central" fill="#fff" style="paint-order:stroke" stroke="#163a22" stroke-width="0.45">${esc(it.text)}</text>`;
+  }
+  return `<g opacity="${op}">${s}</g>`;
+}
+function itemHasNet(it, n) { return it.net === n || (it.pinNets || []).includes(n); }
+function onSide(it, side) { return it.type === "drill" || it.side === side; }
+
+function itemsSVG(view) {
+  let s = "";
+  const items = S.doc.items;
+  if (S.ghost) for (const it of items) if (!onSide(it, view.side) && it.type !== "drill") s += itemSVG(view, it, "ghost");
+  const order = ["drill", "part", "wire", "lead", "text"];
+  // on the underside a top part shows its pins (with their joints), not its body
+  for (const t of order) for (const it of items) {
+    if (it.type !== t) continue;
+    if (onSide(it, view.side)) s += itemSVG(view, it, "on");
+    else if (it.type === "part" && view.side === "bottom") {
+      let pins = ""; const op = S.only && !itemHasNet(it, S.only) ? 0.15 : 1;
+      for (const p of partPins(it)) { const [x, y] = scr(view, ...toMM(p.c, p.r)), net = (it.pinNets || [])[p.i], col = net != null ? netColor(net) : "#999";
+        pins += `<circle cx="${x}" cy="${y}" r="0.66" fill="#c7ccd2" stroke="${col}" stroke-width="0.35"/><text x="${x}" y="${y}" font-size="0.85" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#111">${esc(p.lab)}</text>`; }
+      if (it.label) { const bx = bodyBox(it); const pp = partPins(it); const cx = pp.reduce((a, p) => a + p.c, 0) / pp.length, cy = pp.reduce((a, p) => a + p.r, 0) / pp.length;
+        const [x, y] = scr(view, ...toMM(cx, cy)); const [ux, uy] = rot(0, 1, it.rot); const [lx, ly] = scr(view, ...toMM(cx + ux * 1.6, cy + uy * 1.6));
+        pins += `<text x="${lx}" y="${ly}" font-size="1.3" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#fff" style="paint-order:stroke" stroke="#163a22" stroke-width="0.4">${esc(it.label)}</text>`; }
+      s += `<g opacity="${op}">${pins}</g>`;
+    } else if (it.type === "wire" && !it.bare && it.side === "top" && view.side === "bottom") {   // top jumper ends soldered underneath
+      for (const q of [it.pts[0], it.pts[it.pts.length - 1]]) { const [x, y] = scr(view, ...toMM(...q)); s += `<circle cx="${x}" cy="${y}" r="0.6" fill="#d7dbe0" stroke="${netColor(it.net)}" stroke-width="0.3"/>`; }
+    } else if (it.type === "lead" && it.side === "top" && view.side === "bottom") {
+      const [x, y] = scr(view, ...toMM(...it.at)); s += `<circle cx="${x}" cy="${y}" r="0.6" fill="#d7dbe0" stroke="${netColor(it.net)}" stroke-width="0.3"/>`;
+    }
+  }
+  // problem markers
+  if (S.an) for (const pr of S.an.probs) {
+    if (pr.sev === "info") continue;
+    for (const h of pr.holes) { const [x, y] = scr(view, ...toMM(...h)); s += `<circle cx="${x}" cy="${y}" r="1.05" fill="none" stroke="${pr.sev === "error" ? "#ff3b30" : "#ffb020"}" stroke-width="0.25"/>`; }
+  }
+  return s;
+}
+
+function overlaySVG(view) {
+  let s = "";
+  if (S.sel) { const it = S.doc.items.find(i => i.id === S.sel); if (it) s += selSVG(view, it); }
+  if (S.hiHoles) for (const h of S.hiHoles) { const [x, y] = scr(view, ...toMM(...h)); s += `<circle cx="${x}" cy="${y}" r="1.35" fill="none" stroke="#38d9ff" stroke-width="0.4"/>`; }
+  const hv = S.hover;
+  if (S.draft) {
+    const pts = S.draft.pts.slice(); if (hv) pts.push([hv.c, hv.r]);
+    s += `<g opacity="${S.draft.side === view.side ? 0.85 : 0.35}">` + itemSVG(view, { ...S.draft, pts, type: "wire" }, "on").replace(/^<g opacity="[^"]*">/, "<g>") + `</g>`;
+  }
+  if (S.pieceDraft && hv) {
+    const a = scr(view, ...toMM(...S.pieceDraft.a)), c = scr(view, ...toMM(hv.c, hv.r));
+    s += `<rect x="${Math.min(a[0], c[0])}" y="${Math.min(a[1], c[1])}" width="${Math.abs(c[0] - a[0])}" height="${Math.abs(c[1] - a[1])}" fill="#ffe066" fill-opacity="0.12" stroke="#ffe066" stroke-width="0.35"/>`;
+  }
+  if (hv && !S.drag) {
+    if (S.tool === "part") s += `<g opacity="0.6">${itemSVG(view, { type: "part", kind: S.partKind, side: hv.side, at: [hv.c, hv.r], rot: S.rot, pinNets: PARTS[S.partKind].nets }, "on")}</g>`;
+    if (S.tool === "lead") s += `<g opacity="0.6">${itemSVG(view, { type: "lead", side: hv.side, at: [hv.c, hv.r], dir: S.leadDir, net: S.net, name: S.leadName || "lead" }, "on")}</g>`;
+    if (S.tool === "drill") s += `<g opacity="0.6">${itemSVG(view, { type: "drill", at: [hv.c, hv.r], dia: 3.0, keepBottom: 2.9, keepTop: 2.25 }, "on")}</g>`;
+    const [x, y] = scr(view, ...toMM(hv.c, hv.r));
+    s += `<circle cx="${x}" cy="${y}" r="1.0" fill="none" stroke="#38d9ff" stroke-width="0.3"/>`;
+  }
+  return s;
+}
+function selSVG(view, it) {
+  const st = `fill="none" stroke="#38d9ff" stroke-width="0.35" stroke-dasharray="0.8 0.5"`;
+  if (it.type === "wire") return `<polyline points="${pts2(view, it.pts.map(q => toMM(...q)))}" ${st} stroke-width="2.3" stroke-opacity="0.45" stroke-dasharray="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (it.type === "part") {
+    const pp = partPins(it).map(p => toMM(p.c, p.r)); const bx = bodyBox(it);
+    const xs = pp.map(p => p[0]).concat(bx ? [bx[0], bx[1]] : []), ys = pp.map(p => p[1]).concat(bx ? [bx[2], bx[3]] : []);
+    const a = scr(view, Math.min(...xs) - 1, Math.min(...ys) - 1), c = scr(view, Math.max(...xs) + 1, Math.max(...ys) + 1);
+    return `<rect x="${Math.min(a[0], c[0])}" y="${Math.min(a[1], c[1])}" width="${Math.abs(c[0] - a[0])}" height="${Math.abs(c[1] - a[1])}" ${st}/>`;
+  }
+  const [x, y] = scr(view, ...toMM(...it.at));
+  if (it.type === "lead" && it.dir === 4) return `<circle cx="${x}" cy="${y}" r="1.9" ${st}/>`;
+  if (it.type === "lead") { const e = scr(view, ...leadEnd(it)); return `<polyline points="${x},${y} ${e[0]},${e[1]}" ${st} stroke-width="2.4" stroke-opacity="0.45" stroke-dasharray="none" stroke-linecap="round"/>`; }
+  if (it.type === "drill") return `<circle cx="${x}" cy="${y}" r="${it.dia / 2 + 0.8}" ${st}/>`;
+  return `<circle cx="${x}" cy="${y}" r="2" ${st}/>`;
+}
+
+function viewBox() { const mx = MX() + 1.5, my = MY() + 1.5; return [-mx, -my, Wmm() + 2 * mx, Hmm() + 2 * my]; }
+function renderBoard() { for (const v of VIEWS) { v.mirror = v.side === "bottom" && S.mirror; v.svg.setAttribute("viewBox", viewBox().join(" ")); v.svg.querySelector(".lb").innerHTML = boardSVG(v); } }
+function renderItems() { for (const v of VIEWS) v.svg.querySelector(".li").innerHTML = itemsSVG(v); }
+function renderOverlay() { for (const v of VIEWS) v.svg.querySelector(".lo").innerHTML = overlaySVG(v); }
+function renderAll() {
+  S.an = analyze();
+  renderBoard(); renderItems(); renderOverlay(); renderPanels();
+  $("flipNote").textContent = S.mirror ? "board turned over left to right, row A still toward you" : "seen through the board (not mirrored)";
+}
+
+// ---------- panels ----------
+function renderPanels() {
+  // nets
+  const counts = {}; for (const it of S.doc.items) { if (it.net) counts[it.net] = (counts[it.net] || 0) + 1; for (const n of it.pinNets || []) if (n) counts[n] = (counts[n] || 0) + 1; }
+  $("nets").innerHTML = S.doc.nets.map((n, i) => `<div class="net ${S.net === n.id ? "on" : ""}" data-net="${esc(n.id)}" title="click: draw in this net · double-click: show only this net">
+      <span class="muted">${i + 1}</span><input type="color" value="${n.color}" data-k="color"><input type="text" value="${esc(n.name)}" data-k="name">
+      <span class="cnt">${counts[n.id] || 0}${S.only === n.id ? " · only" : ""}</span></div>`).join("");
+  // tool options
+  let o = "";
+  if (S.tool === "part") o = `<h2>Part</h2><select id="partKind" style="width:100%">${Object.entries(PARTS).map(([k, d]) => `<option value="${k}" ${k === S.partKind ? "selected" : ""}>${esc(d.name)}</option>`).join("")}</select>
+      <div class="muted" style="margin-top:4px">${esc(PARTS[S.partKind].note || "")} Turned ${S.rot}° (R).</div>`;
+  if (S.tool === "lead") o = `<h2>Lead name</h2><input id="leadName" list="leadNames" style="width:100%" value="${esc(S.leadName)}" placeholder="e.g. XT30 red">
+      <datalist id="leadNames">${["XT30 red", "XT30 black", "UBEC in red", "UBEC in black", "adapter D", "adapter V", "adapter G", "bench +", "bench −"].map(x => `<option value="${x}">`).join("")}</datalist>
+      <h2>Leaves the board</h2><select id="leadDir" style="width:100%">${DIR_NAMES.map((n, i) => `<option value="${i}" ${i === S.leadDir ? "selected" : ""}>${n}</option>`).join("")}</select>
+      <div class="muted" style="margin-top:4px">In the current net. On the TOP it goes through the hole; on the UNDERSIDE it is lapped on the pad or rail. R also turns it.</div>`;
+  if (S.tool === "bare" || S.tool === "wire") o = `<div class="muted" style="margin-top:6px">Drawing in <b style="color:${netColor(S.net)}">${esc(netName(S.net))}</b>. ${S.tool === "bare" ? "Bare: lay it on the pads, solder at each." : "Insulated: only its two ends connect."}</div>`;
+  if (S.tool === "piece") o = `<div class="muted" style="margin-top:6px">Drag from corner hole to corner hole. Its edges are the knife's lines: those holes are cut in half.</div>`;
+  $("toolOpts").innerHTML = o;
+  const pk = $("partKind"); if (pk) pk.onchange = e => { S.partKind = e.target.value; renderPanels(); };
+  const ln = $("leadName"); if (ln) ln.oninput = e => { S.leadName = e.target.value; };
+  const ld = $("leadDir"); if (ld) ld.onchange = e => { S.leadDir = +e.target.value; e.target.blur(); renderOverlay(); };
+  for (const b of document.querySelectorAll("#tools button")) b.classList.toggle("on", b.dataset.tool === S.tool);
+  // checks
+  const pr = S.an.probs, ne = pr.filter(p => p.sev === "error").length, nw = pr.filter(p => p.sev === "warn").length, ni = pr.length - ne - nw;
+  $("checks").innerHTML = `<div class="summary ${ne ? "bad" : "good"}">${ne ? ne + " error" + (ne > 1 ? "s" : "") : "No errors"} · ${nw} warning${nw === 1 ? "" : "s"} · ${ni} note${ni === 1 ? "" : "s"}</div>`
+    + pr.map((p, i) => `<div class="prob ${p.sev}" data-i="${i}">${esc(p.msg)}</div>`).join("")
+    + netSummary();
+  for (const el of document.querySelectorAll("#checks .prob")) {
+    const p = pr[+el.dataset.i];
+    el.onmouseenter = () => { S.hiHoles = p.holes; renderOverlay(); };
+    el.onmouseleave = () => { S.hiHoles = null; renderOverlay(); };
+    el.onclick = () => { if (p.item && S.doc.items.includes(p.item)) { S.sel = p.item.id; renderOverlay(); renderProps(); } };
+  }
+  // wires
+  const ws = S.doc.items.filter(i => i.type === "wire");
+  $("wires").innerHTML = ws.length ? `<table><tr><th>net</th><th>kind</th><th>side</th><th>from → to</th><th>mm</th></tr>` + ws.map(w =>
+    `<tr data-id="${w.id}"><td><span style="color:${netColor(w.net)}">■</span> ${esc(netName(w.net))}</td><td>${w.bare ? "bare" : "insulated"}</td><td>${w.side === "top" ? "top" : "under"}</td>
+     <td>${holeName(...w.pts[0])} → ${holeName(...w.pts[w.pts.length - 1])}</td><td>${wireLen(w.pts).toFixed(0)}</td></tr>`).join("") + `</table>
+     <div class="muted">Lengths centre to centre; add about 3 mm per end that goes through a hole.</div>` : `<span class="muted">None yet.</span>`;
+  for (const tr of document.querySelectorAll("#wires tr[data-id]")) tr.onclick = () => { S.sel = tr.dataset.id; renderOverlay(); renderProps(); };
+  // board
+  const b = B();
+  $("board").innerHTML = `<div class="props">
+    <label>Printed name<input data-b="label" value="${esc(b.label)}"></label>
+    <label>Columns<input data-b="cols" type="number" min="2" max="200" value="${b.cols}"></label>
+    <label>Rows<input data-b="rows" type="number" min="2" max="200" value="${b.rows}"></label>
+    <label>Pitch (mm)<input data-b="pitch" type="number" step="0.01" value="${b.pitch}"></label>
+    <label>Board (mm)<span style="display:flex;gap:4px"><input data-b="w" type="number" value="${b.w}"><input data-b="h" type="number" value="${b.h}"></span></label></div>`
+    + (S.doc.pieces.length ? S.doc.pieces.map(p => {
+      const nr = p.r1 - p.r0 + 1, nc = p.c1 - p.c0 + 1;
+      return `<div class="prob" style="border-color:#e0c040"><b>${esc(p.name)}</b>: rows ${rowName(p.r0)}–${rowName(p.r1)} × columns ${p.c0}–${p.c1}<br>
+        <span class="muted">${nr} rows × ${nc} columns counting both cut lines · ${((nr - 1) * b.pitch).toFixed(1)} × ${((nc - 1) * b.pitch).toFixed(1)} mm centre to centre · usable holes ${Math.max(0, nr - 2)} × ${Math.max(0, nc - 2)}</span>
+        <div style="margin-top:3px"><input value="${esc(p.name)}" data-p="${p.id}" style="width:120px"> <button data-pdel="${p.id}">delete</button></div></div>`; }).join("")
+      : `<div class="muted">No pieces: the whole board is used. Add one with the cut-out tool (C).</div>`);
+  for (const inp of document.querySelectorAll("#board input[data-b]")) inp.onchange = e => {
+    snapshot(); const k = e.target.dataset.b; b[k] = k === "label" ? e.target.value : parseFloat(e.target.value); renderAll(); save(); };
+  for (const inp of document.querySelectorAll("#board input[data-p]")) inp.onchange = e => { snapshot(); S.doc.pieces.find(p => p.id === e.target.dataset.p).name = e.target.value; renderAll(); save(); };
+  for (const bt of document.querySelectorAll("#board button[data-pdel]")) bt.onclick = () => { snapshot(); S.doc.pieces = S.doc.pieces.filter(p => p.id !== bt.dataset.pdel); renderAll(); save(); };
+  renderProps();
+  $("docName").value = S.doc.name;
+  if (document.activeElement !== $("notes")) $("notes").value = S.doc.notes || "";
+}
+function netSummary() {
+  const rows = S.doc.nets.map(n => {
+    const gs = [...S.an.groups.values()].filter(G => G.nets.has(n.id));
+    const holes = gs.reduce((a, G) => a + G.holes.size, 0);
+    return gs.length ? `<tr><td><span style="color:${n.color}">■</span> ${esc(n.name)}</td><td>${holes} holes</td><td>${gs.length === 1 ? "one piece ✓" : gs.length + " pieces ✗"}</td></tr>` : "";
+  }).join("");
+  return rows ? `<table style="margin-top:6px">${rows}</table>` : "";
+}
+function renderProps() {
+  const it = S.doc.items.find(i => i.id === S.sel), el = $("props");
+  if (!it) { el.innerHTML = `<span class="muted">Nothing selected.</span>`; return; }
+  const netSel = (k, v) => `<select data-k="${k}">${[`<option value="">(none)</option>`].concat(S.doc.nets.map(n => `<option value="${esc(n.id)}" ${n.id === v ? "selected" : ""}>${esc(n.name)}</option>`)).join("")}</select>`;
+  const sideSel = it.type === "drill" ? "" : `<label>Side<select data-k="side"><option value="top" ${it.side === "top" ? "selected" : ""}>top</option><option value="bottom" ${it.side === "bottom" ? "selected" : ""}>underside</option></select></label>`;
+  let h = "";
+  if (it.type === "wire") h = `<div><b>${it.bare ? "Bare track" : "Insulated jumper"}</b> · ${holeName(...it.pts[0])} → ${holeName(...it.pts[it.pts.length - 1])} · ${wireLen(it.pts).toFixed(1)} mm</div>
+      ${sideSel}<label>Net${netSel("net", it.net)}</label><label>Kind<select data-k="bare"><option value="1" ${it.bare ? "selected" : ""}>bare</option><option value="0" ${!it.bare ? "selected" : ""}>insulated</option></select></label>
+      <label>Gauge<input data-k="gauge" value="${esc(it.gauge || "")}" placeholder="e.g. 26 AWG"></label>`;
+  if (it.type === "part") { const d = PARTS[it.kind];
+    h = `<div><b>${esc(d.name)}</b> · pin 1 at ${holeName(...it.at)} · turned ${it.rot}°</div>${sideSel}<label>Label<input data-k="label" value="${esc(it.label || "")}"></label>`
+      + partPins(it).map(p => `<label>Pin ${esc(p.lab)} · ${holeName(p.c, p.r)}${netSel("pin" + p.i, (it.pinNets || [])[p.i])}</label>`).join(""); }
+  if (it.type === "lead") h = `<div><b>Off-board lead</b> at ${holeName(...it.at)}</div>${sideSel}<label>Name<input data-k="name" value="${esc(it.name || "")}"></label><label>Net${netSel("net", it.net)}</label>
+      <label>Leaves<select data-k="dir">${DIR_NAMES.map((n, i) => `<option value="${i}" ${i === (it.dir || 0) ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label>Gauge<input data-k="gauge" value="${esc(it.gauge || "")}" placeholder="e.g. 18 AWG"></label>`;
+  if (it.type === "drill") h = `<div><b>Drill</b> at ${holeName(...it.at)}</div><label>Label<input data-k="label" value="${esc(it.label || "")}"></label>
+      <label>Ø (mm)<input data-k="dia" type="number" step="0.1" value="${it.dia}"></label><label>Keep-out under<input data-k="keepBottom" type="number" step="0.1" value="${it.keepBottom || 0}"></label>
+      <label>Keep-out top<input data-k="keepTop" type="number" step="0.1" value="${it.keepTop || 0}"></label><div class="muted">Keep-outs are radii from the hole's centre: a standoff's hex corners underneath, a screw head on top.</div>`;
+  if (it.type === "text") h = `<div><b>Text</b> at ${holeName(...it.at)}</div>${sideSel}<label>Text<input data-k="text" value="${esc(it.text)}"></label><label>Size (mm)<input data-k="size" type="number" step="0.1" value="${it.size || 1.6}"></label>`;
+  el.innerHTML = h + `<div style="margin-top:6px"><button id="btnDel">Delete</button> <button id="btnFlip">Other side (F)</button></div>`;
+  for (const inp of el.querySelectorAll("[data-k]")) inp.onchange = e => {
+    snapshot(); const k = e.target.dataset.k; let v = e.target.value;
+    if (k.startsWith("pin")) { it.pinNets = it.pinNets || []; it.pinNets[+k.slice(3)] = v || null; }
+    else if (k === "bare") it.bare = v === "1";
+    else if (k === "dir") it.dir = +v;
+    else if (["dia", "keepBottom", "keepTop", "size"].includes(k)) it[k] = parseFloat(v) || 0;
+    else if (k === "net") it.net = v || null;
+    else it[k] = v;
+    renderAll(); save();
+  };
+  $("btnDel").onclick = () => delSel();
+  $("btnFlip").onclick = () => flipSel();
+}
+
+// ---------- history and storage ----------
+function snapshot() { S.undo.push(JSON.stringify(S.doc)); if (S.undo.length > 200) S.undo.shift(); S.redo = []; }
+function undo() { if (!S.undo.length) return; S.redo.push(JSON.stringify(S.doc)); S.doc = JSON.parse(S.undo.pop()); S.sel = null; renderAll(); save(); }
+function redo() { if (!S.redo.length) return; S.undo.push(JSON.stringify(S.doc)); S.doc = JSON.parse(S.redo.pop()); S.sel = null; renderAll(); save(); }
+function save() { try { localStorage.setItem("perfboard-planner", JSON.stringify(S.doc)); } catch (e) { /* storage unavailable: the design lives until the page closes */ } }
+function load() { try { const s = localStorage.getItem("perfboard-planner"); if (s) return JSON.parse(s); } catch (e) { } return null; }
+function setDoc(d) { S.doc = normalise(d); S.sel = null; S.draft = null; S.only = null; if (!netOf(S.net)) S.net = S.doc.nets[0]?.id; renderAll(); save(); }
+function normalise(d) {
+  const b = blankDoc(); d = Object.assign(b, d); d.board = Object.assign(blankDoc().board, d.board || {});
+  d.items = (d.items || []).filter(i => i && i.type && (i.type !== "part" || PARTS[i.kind])); for (const i of d.items) i.id = i.id || uid();
+  d.pieces = (d.pieces || []).map(p => ({ id: p.id || uid(), ...p })); return d;
+}
+function download(name, blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+const fileBase = () => (S.doc.name || "board").replace(/[^\w.-]+/g, "_");
+function exportSVGString() {
+  const [x, y, w, h] = viewBox(), gap = 6, title = 5, sides = [{ side: "top", mirror: false }, { side: "bottom", mirror: S.mirror }];
+  const W = 2 * w + gap, H = h + title;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * 12}" height="${H * 12}" font-family="system-ui, sans-serif"><rect width="${W}" height="${H}" fill="#ffffff"/>`;
+  sides.forEach((v, i) => {
+    const ox = i * (w + gap);
+    s += `<text x="${ox + 1}" y="3.2" font-size="2.2" font-weight="700" fill="#1d2330">${v.side === "top" ? "TOP (component side), row A toward you" : "UNDERSIDE (solder side)" + (S.mirror ? ", turned over left to right" : "")} · ${esc(S.doc.name)}</text>`;
+    s += `<g transform="translate(${ox - x},${title - y})">${boardSVG(v)}${itemsSVG(v)}</g>`;
+  });
+  return s + `</svg>`;
+}
+
+// ---------- editing ----------
+function hit(view, X, Y) {
+  const its = S.doc.items, cands = [];
+  for (const it of its) {
+    let d = 1e9;
+    if (it.type === "wire") d = polyDist(X, Y, it.pts);
+    else if (it.type === "part") { d = Math.min(...partPins(it).map(p => Math.hypot(X - toMM(p.c, p.r)[0], Y - toMM(p.c, p.r)[1]))); if (it.side === view.side && inBody(bodyBox(it), X, Y)) d = Math.min(d, 0.5); }
+    else if (it.type === "lead") { const a = toMM(...it.at), e = leadEnd(it); d = segDist(X, Y, ...a, ...e); }
+    else if (it.type === "drill") d = Math.max(0, Math.hypot(X - toMM(...it.at)[0], Y - toMM(...it.at)[1]) - it.dia / 2);
+    else if (it.type === "text") d = Math.hypot(X - toMM(...it.at)[0], Y - toMM(...it.at)[1]) - 1;
+    if (d < PICK) cands.push({ it, d: d + (onSide(it, view.side) ? 0 : 0.6) + (it.type === "drill" ? 0.3 : 0) });
+  }
+  cands.sort((a, b) => a.d - b.d);
+  return cands.length ? cands[0].it : null;
+}
+function translate(it, dc, dr) {
+  if (it.type === "wire") it.pts = it.pts.map(([c, r]) => [c + dc, r + dr]); else it.at = [it.at[0] + dc, it.at[1] + dr];
+}
+function delSel() { if (!S.sel) return; snapshot(); S.doc.items = S.doc.items.filter(i => i.id !== S.sel); S.sel = null; renderAll(); save(); }
+function flipSel() { const it = S.doc.items.find(i => i.id === S.sel); if (!it || it.type === "drill") return; snapshot(); it.side = it.side === "top" ? "bottom" : "top"; renderAll(); save(); }
+function rotateSel() { const it = S.doc.items.find(i => i.id === S.sel); if (!it) return;
+  if (it.type === "part") { snapshot(); it.rot = (it.rot + 90) % 360; } else if (it.type === "lead") { snapshot(); it.dir = ((it.dir || 0) + 1) % 5; } else return; renderAll(); save(); }
+function finishDraft() {
+  const d = S.draft; S.draft = null;
+  if (d && d.pts.length >= 2) { snapshot(); S.doc.items.push({ id: uid(), type: "wire", side: d.side, bare: d.bare, net: d.net, pts: d.pts }); renderAll(); save(); }
+  else renderOverlay();
+}
+function setTool(t) { if (S.draft) finishDraft(); S.tool = t; S.pieceDraft = null; if (t !== "select") S.sel = null; renderPanels(); renderOverlay(); hint(); }
+function hint() {
+  const h = { select: "Click an item to select it; drag to move it.", bare: "Click holes in turn; click the last one again to finish.", wire: "Click holes in turn; click the last one again to finish. Only its two ends connect.",
+              part: "Click the hole for pin 1. R turns it.", lead: "Click the hole where the wire lands. R turns it.", drill: "Click the hole to drill.", text: "Click where the text goes.", piece: "Drag from one corner hole to the opposite one." }[S.tool];
+  $("stHint").textContent = h || "";
+}
+
+function hoverFrom(view, e) {
+  const svg = view.svg, pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const X = view.mirror ? Wmm() - q.x : q.x, Y = Hmm() - q.y, p = B().pitch;
+  const c = Math.min(B().cols, Math.max(1, Math.round(X / p) + 1)), r = Math.min(B().rows, Math.max(1, Math.round(Y / p) + 1));
+  return { side: view.side, view, X, Y, c, r };
+}
+function statusHole() {
+  const hv = S.hover; if (!hv) { $("stHole").textContent = "–"; return; }
+  const w = insidePieces(hv.c, hv.r);
+  const here = S.an.contacts.filter(ct => ct.c === hv.c && ct.r === hv.r).map(ct => ct.pin ? `${ct.it.label || "part"} pin ${ct.pin.lab}` : `${netName(ct.net)} ${ct.it.type === "wire" ? (ct.it.bare ? "track" : "jumper") : ct.it.type}`);
+  $("stHole").innerHTML = `<b>${holeName(hv.c, hv.r)}</b> · ${hv.side === "top" ? "top" : "underside"}${w === "edge" ? " · on a cut line" : w === "out" ? " · off the pieces" : ""}${here.length ? " · " + esc(here.join(", ")) : ""}`;
+}
+
+function bindView(view) {
+  const svg = view.svg;
+  svg.addEventListener("pointermove", e => {
+    const hv = hoverFrom(view, e), prev = S.hover; S.hover = hv;
+    if (S.drag) {
+      const dc = hv.c - S.drag.start[0], dr = hv.r - S.drag.start[1];
+      if (dc !== S.drag.dc || dr !== S.drag.dr) {
+        const it = S.doc.items.find(i => i.id === S.drag.id), orig = JSON.parse(S.drag.orig);
+        Object.assign(it, orig); translate(it, dc, dr); S.drag.dc = dc; S.drag.dr = dr; S.drag.moved = S.drag.moved || dc || dr; renderAll();
+      }
+    } else if (!prev || prev.c !== hv.c || prev.r !== hv.r || prev.side !== hv.side) { renderOverlay(); statusHole(); }
+  });
+  svg.addEventListener("pointerleave", () => { S.hover = null; renderOverlay(); statusHole(); });
+  svg.addEventListener("contextmenu", e => { e.preventDefault(); if (S.draft) { S.draft.pts.pop(); if (!S.draft.pts.length) S.draft = null; renderOverlay(); } });
+  svg.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const hv = hoverFrom(view, e); S.hover = hv;
+    if (S.tool === "select") {
+      const it = hit(view, hv.X, hv.Y); S.sel = it ? it.id : null;
+      if (it) { S.drag = { id: it.id, start: [hv.c, hv.r], orig: JSON.stringify(it), before: JSON.stringify(S.doc), dc: 0, dr: 0, moved: false }; svg.setPointerCapture(e.pointerId); }
+      renderOverlay(); renderProps(); return;
+    }
+    if (S.tool === "bare" || S.tool === "wire") {
+      if (!S.draft) S.draft = { side: view.side, bare: S.tool === "bare", net: S.net, pts: [[hv.c, hv.r]] };
+      else { const l = S.draft.pts[S.draft.pts.length - 1]; if (l[0] === hv.c && l[1] === hv.r) { finishDraft(); return; } S.draft.pts.push([hv.c, hv.r]); }
+      renderOverlay(); return;
+    }
+    if (S.tool === "part") { snapshot(); const d = PARTS[S.partKind]; const n = S.doc.items.filter(i => i.type === "part").length + 1;
+      const it = { id: uid(), type: "part", kind: S.partKind, side: view.side, at: [hv.c, hv.r], rot: S.rot, label: (S.partKind.startsWith("cap") ? "C" : S.partKind.startsWith("hdr") ? "J" : "TP") + n, pinNets: d.nets.slice() };
+      S.doc.items.push(it); S.sel = it.id; renderAll(); save(); return; }
+    if (S.tool === "lead") { snapshot(); const it = { id: uid(), type: "lead", side: view.side, at: [hv.c, hv.r], dir: S.leadDir, net: S.net, name: S.leadName || netName(S.net) + " lead" };
+      S.doc.items.push(it); S.sel = it.id; renderAll(); save(); return; }
+    if (S.tool === "drill") { snapshot(); const it = { id: uid(), type: "drill", at: [hv.c, hv.r], dia: 3.0, keepBottom: 2.9, keepTop: 2.25, label: "standoff" }; S.doc.items.push(it); S.sel = it.id; renderAll(); save(); return; }
+    if (S.tool === "text") { const t = prompt("Text"); if (!t) return; snapshot(); const it = { id: uid(), type: "text", side: view.side, at: [hv.c, hv.r], text: t, size: 1.6 }; S.doc.items.push(it); S.sel = it.id; renderAll(); save(); return; }
+    if (S.tool === "piece") { S.pieceDraft = { a: [hv.c, hv.r] }; svg.setPointerCapture(e.pointerId); renderOverlay(); }
+  });
+  svg.addEventListener("pointerup", e => {
+    if (S.drag) { if (S.drag.moved) { S.undo.push(S.drag.before); S.redo = []; save(); } S.drag = null; renderAll(); return; }
+    if (S.pieceDraft && S.hover) {
+      const [a, b] = [S.pieceDraft.a, [S.hover.c, S.hover.r]]; S.pieceDraft = null;
+      if (a[0] !== b[0] && a[1] !== b[1]) { snapshot(); S.doc.pieces.push({ id: uid(), name: "piece " + (S.doc.pieces.length + 1), c0: Math.min(a[0], b[0]), c1: Math.max(a[0], b[0]), r0: Math.min(a[1], b[1]), r1: Math.max(a[1], b[1]) }); save(); }
+      renderAll();
+    }
+  });
+  svg.addEventListener("dblclick", e => { if (S.draft) finishDraft(); });
+}
+
+// ---------- wiring up ----------
+function init() {
+  VIEWS[0].svg = $("svg-top"); VIEWS[1].svg = $("svg-bottom");
+  VIEWS.forEach(bindView);
+  for (const b of document.querySelectorAll("#tools button")) b.onclick = () => setTool(b.dataset.tool);
+  for (const b of document.querySelectorAll("header [data-view]")) b.onclick = () => {
+    S.view = b.dataset.view; for (const x of document.querySelectorAll("header [data-view]")) x.classList.toggle("on", x === b);
+    $("v-top").classList.toggle("hidden", S.view === "bottom"); $("v-bottom").classList.toggle("hidden", S.view === "top"); };
+  $("optGhost").onchange = e => { S.ghost = e.target.checked; renderItems(); };
+  $("optMirror").onchange = e => { S.mirror = e.target.checked; renderAll(); };
+  $("nets").addEventListener("click", e => { const row = e.target.closest(".net"); if (!row || e.target.tagName === "INPUT") return; S.net = row.dataset.net; renderPanels(); });
+  $("nets").addEventListener("dblclick", e => { const row = e.target.closest(".net"); if (!row || e.target.tagName === "INPUT") return; S.only = S.only === row.dataset.net ? null : row.dataset.net; renderItems(); renderPanels(); });
+  $("nets").addEventListener("change", e => { const row = e.target.closest(".net"); if (!row) return; snapshot(); const n = netOf(row.dataset.net); n[e.target.dataset.k] = e.target.value; renderAll(); save(); });
+  $("btnAddNet").onclick = () => { const name = prompt("Net name (for example 5 V or SIG)"); if (!name) return; snapshot();
+    let id = name.trim().split(/\s+/)[0]; while (netOf(id)) id += "'"; S.doc.nets.push({ id, name, color: NET_COLORS[S.doc.nets.length % NET_COLORS.length] }); S.net = id; renderAll(); save(); };
+  $("docName").onchange = e => { snapshot(); S.doc.name = e.target.value; save(); };
+  $("notes").oninput = e => { S.doc.notes = e.target.value; save(); };
+  $("preset").onchange = e => { const v = e.target.value; e.target.value = ""; if (!v) return;
+    if (S.doc.items.length && !confirm("Start a new design? The current one stays only in Undo (save it first if you want to keep it).")) return;
+    snapshot(); setDoc(v === "crabhub" ? crabHub() : blankDoc()); };
+  $("btnUndo").onclick = undo; $("btnRedo").onclick = redo;
+  $("btnSave").onclick = () => download(fileBase() + ".perfboard.json", new Blob([JSON.stringify(S.doc, null, 1)], { type: "application/json" }));
+  $("btnOpen").onclick = () => $("fileIn").click();
+  $("fileIn").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); snapshot(); setDoc(d); } catch (err) { alert("Not a perfboard design: " + err.message); } e.target.value = ""; };
+  $("btnSvg").onclick = () => download(fileBase() + ".svg", new Blob([exportSVGString()], { type: "image/svg+xml" }));
+  $("btnPng").onclick = () => {
+    const svg = exportSVGString(), img = new Image();
+    img.onload = () => { const cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height; const g = cv.getContext("2d"); g.drawImage(img, 0, 0); cv.toBlob(b => download(fileBase() + ".png", b), "image/png"); };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  };
+  $("btnPrint").onclick = () => window.print();
+  document.addEventListener("keydown", e => {
+    const tag = (document.activeElement || {}).tagName;
+    if (["INPUT", "SELECT"].includes(tag) && e.key === "Enter") { document.activeElement.blur(); return; }
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+    const k = e.key, mod = e.metaKey || e.ctrlKey;
+    if (mod && k.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if (mod && k.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
+    if (mod) return;
+    if (k === "Escape") { if (S.draft) { S.draft = null; renderOverlay(); } else if (S.pieceDraft) { S.pieceDraft = null; renderOverlay(); } else { S.sel = null; setTool("select"); } return; }
+    if (k === "Enter") { if (S.draft) finishDraft(); return; }
+    if (k === "Delete" || k === "Backspace") { e.preventDefault(); delSel(); return; }
+    const tools = { v: "select", b: "bare", j: "wire", w: "wire", p: "part", l: "lead", d: "drill", t: "text", c: "piece" };
+    if (tools[k.toLowerCase()]) { setTool(tools[k.toLowerCase()]); return; }
+    if (k.toLowerCase() === "r") {
+      if (S.tool === "part") { S.rot = (S.rot + 90) % 360; renderPanels(); renderOverlay(); }
+      else if (S.tool === "lead") { S.leadDir = (S.leadDir + 1) % 5; renderPanels(); renderOverlay(); }
+      else rotateSel(); return; }
+    if (k.toLowerCase() === "f") { flipSel(); return; }
+    if (/^[1-9]$/.test(k)) { const n = S.doc.nets[+k - 1]; if (n) { S.net = n.id; if (S.draft) S.draft.net = n.id; renderPanels(); renderOverlay(); } }
+  });
+  setDoc(load() || crabHub());
+  hint();
+}
+init();
+</script>
+</body>
+</html>

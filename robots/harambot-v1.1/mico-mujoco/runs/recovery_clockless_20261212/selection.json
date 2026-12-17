@@ -1,0 +1,151 @@
+{
+  "original": "recovery_fitted_delay_20261211",
+  "campaign": "phase_free_20261212_provenance",
+  "source": "candidates/recovery_e16",
+  "gait_clock": false,
+  "model_sha256": "906198b26441360d783355d969e6978d9699c235cdcede97fabf5c6e4a1d6637",
+  "simulation_only": true,
+  "report": "../phase_free_20261212_provenance/RESULTS.md",
+  "matched": {
+    "pushup": {
+      "baseline": {
+        "n": 120,
+        "falls": 0,
+        "done": 120,
+        "quiet": 120,
+        "joint": 9,
+        "command": 80,
+        "passed": 40,
+        "motion_deg": 0.346,
+        "command_deg": 2.837,
+        "median_j": 101.14,
+        "peak_a": 18.12
+      },
+      "candidate": {
+        "n": 120,
+        "falls": 0,
+        "done": 120,
+        "quiet": 120,
+        "joint": 1,
+        "command": 42,
+        "passed": 77,
+        "motion_deg": 0.21,
+        "command_deg": 1.802,
+        "median_j": 100.44,
+        "peak_a": 18.12
+      },
+      "paired_completions": 120,
+      "median_energy_on_pairs_j": [
+        101.142,
+        100.445
+      ]
+    },
+    "knuckle_walk": {
+      "baseline": {
+        "n": 120,
+        "falls": 0,
+        "done": 120,
+        "quiet": 120,
+        "joint": 13,
+        "command": 91,
+        "passed": 29,
+        "motion_deg": 0.466,
+        "command_deg": 3.079,
+        "median_j": 116.44,
+        "peak_a": 18.12
+      },
+      "candidate": {
+        "n": 120,
+        "falls": 0,
+        "done": 120,
+        "quiet": 120,
+        "joint": 4,
+        "command": 63,
+        "passed": 57,
+        "motion_deg": 0.272,
+        "command_deg": 2.082,
+        "median_j": 115.76,
+        "peak_a": 18.12
+      },
+      "paired_completions": 120,
+      "median_energy_on_pairs_j": [
+        116.442,
+        115.758
+      ]
+    },
+    "getup": {
+      "baseline": {
+        "n": 120,
+        "falls": 0,
+        "done": 119,
+        "quiet": 119,
+        "joint": 2,
+        "command": 74,
+        "passed": 46,
+        "motion_deg": 0.248,
+        "command_deg": 2.544,
+        "median_j": 97.06,
+        "peak_a": 15.29
+      },
+      "candidate": {
+        "n": 120,
+        "falls": 0,
+        "done": 119,
+        "quiet": 119,
+        "joint": 0,
+        "command": 17,
+        "passed": 103,
+        "motion_deg": 0.093,
+        "command_deg": 1.115,
+        "median_j": 96.17,
+        "peak_a": 15.29
+      },
+      "paired_completions": 119,
+      "median_energy_on_pairs_j": [
+        97.065,
+        96.171
+      ]
+    }
+  },
+  "fresh": {
+    "pushup": {
+      "n": 40,
+      "falls": 0,
+      "done": 40,
+      "quiet": 40,
+      "joint": 1,
+      "command": 10,
+      "passed": 30,
+      "motion_deg": 0.232,
+      "command_deg": 1.564,
+      "median_j": 101.66,
+      "peak_a": 17.94
+    },
+    "knuckle_walk": {
+      "n": 40,
+      "falls": 0,
+      "done": 40,
+      "quiet": 40,
+      "joint": 2,
+      "command": 19,
+      "passed": 21,
+      "motion_deg": 0.309,
+      "command_deg": 2.002,
+      "median_j": 115.29,
+      "peak_a": 17.94
+    },
+    "getup": {
+      "n": 40,
+      "falls": 0,
+      "done": 39,
+      "quiet": 39,
+      "joint": 0,
+      "command": 2,
+      "passed": 37,
+      "motion_deg": 0.081,
+      "command_deg": 1.024,
+      "median_j": 100.66,
+      "peak_a": 12.21
+    }
+  }
+}

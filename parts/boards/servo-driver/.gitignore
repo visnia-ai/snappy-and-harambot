@@ -1,0 +1,4 @@
+# generated: rebuild with schematic.py, layout.py (KiCad 10) and verify/*.py
+kicad/
+verify/out/
+__pycache__/

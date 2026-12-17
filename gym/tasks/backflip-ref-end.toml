@@ -1,0 +1,71 @@
+# backflip-ref with all its feet down at the end (2026-10-22): a short fine-tune of crab-hang2-backflip-ref-s0, which
+# flips and stands up in 16 of 16 worlds but lands with the LM and RR toes and the RF claw pad off the floor. The
+# stood term pays every step it stands with every foot down; everything else is backflip-ref's.
+#
+# A slow backflip from standing, tracking a motion known to work in this sim (2026-10-21, the user: a barrel roll or
+# a backflip "once heuristic based methods work"). The reference (the robot's [references.backflip]; for
+# crab-hd1910-hang: robots/crab-hd1910-hang/analysis/flip_search.py backflip 30 30 4, then flip_replay.py) is a
+# staged scripted controller's motion in robogym's own physics and servo model: stand 0.5 s, push the nose up on the
+# claws, balance on the tail, over onto the back, over the head and stand, 7.1 s, the body spinning under ~5 rad/s and
+# staying within ~35 deg of the flip's plane. The barrel-roll references failed because nothing in them could turn the
+# body over; this one turned it over by construction.
+#
+# The actions move each joint around the reference's own angle (act_on_reference, 0.06 s ahead for the servos' lag),
+# so a policy that outputs nothing already plays the motion open-loop; training adds what keeps it on the reference
+# with the randomised robot. Episodes start standing (most) or anywhere along the reference, and end when the body
+# strays from it (after a short grace). The evaluation starts standing; check that the run's policy goes upside down
+# and stands again (the "standing" success alone counts standing still as success).
+name = "backflip-ref-end"
+episode_s = 7.6
+
+[start]
+states = { home = 0.6, reference = 0.4 }
+joint_noise = 0.05
+reference_noise = 0.05
+
+[reference]
+name = "backflip"
+act_on_reference = true
+home_at_start = true          # a standing start begins the flip (else standing is where the reference ends, as a get-up's)
+lead_s = 0.06
+grace_s = 0.5
+max_height_error = 0.6        # heights
+max_gravity_error = 1.0       # squared distance of unit gravity vectors (60 deg apart)
+
+[action]
+scale = 0.5                   # +-1.5 rad around the reference's angle
+clip = 3.0
+filter = 0.3                  # as the scripted controller's
+
+[rewards]
+track_pose = 1.0
+track_height = 1.0
+track_orientation = 2.0
+torque = -0.05
+action_rate = -0.1
+joint_vel = -0.002
+heat = -0.5
+fell = -5.0                   # strayed from the reference
+stood = 1.0                   # standing with every foot down (crab-hang2-backflip-ref-s0 landed upright with two
+                              # toes and a claw pad up, so robogym's evaluation counted 0%)
+
+[params]
+track_pose_sigma = 0.3        # rad^2 per joint
+track_height_sigma = 0.1
+track_gravity_sigma = 0.3
+heat_s = 3.0
+heat_margin = 0.8
+
+[termination]                 # only straying from the reference ends an episode
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]
+seconds = 7.6
+hold_s = 0.4
+
+[[evaluate.case]]
+label = "from standing"
+start = "home"
+worlds = 16
+success = "standing"

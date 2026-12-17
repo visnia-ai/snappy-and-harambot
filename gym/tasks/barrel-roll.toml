@@ -1,0 +1,58 @@
+# A controlled barrel roll from standing (the user, 2026-10-21): stand, tuck the limbs in, roll a full turn about the
+# body's forward axis, untuck and stand, following a reference motion (the robot's [references.roll]; for
+# crab-hd1910-hang: robots/crab-hd1910-hang/analysis/roll_reference.py, 6 s: 0.5 standing, 0.8 tucking, 3.0 rolling,
+# 1.0 untucking, 0.7 standing). The reference sets the pace, so the roll is as slow and even as it is; the rewards are
+# getup-biped's tracking terms, with joint speed and action changes priced harder than there so the limbs move
+# smoothly. Episodes start standing (most) or anywhere along the reference (as getup-biped does), and end when the
+# robot strays from it (after a short grace). The evaluation starts standing; the roll is done when the run's
+# evaluation shows the base upside down (up axis below -0.8) and then standing again (checked from the report).
+name = "barrel-roll"
+episode_s = 7.0
+
+[start]
+states = { home = 0.6, reference = 0.4 }
+joint_noise = 0.05
+reference_noise = 0.05
+
+[reference]
+name = "roll"
+grace_s = 0.5
+max_height_error = 0.5        # heights
+max_gravity_error = 1.0       # squared distance of unit gravity vectors
+
+[action]
+scale = 0.5
+clip = 2.0
+filter = 0.3                  # ~3 Hz: smooth
+
+[rewards]
+track_pose = 0.5
+track_height = 1.0
+track_orientation = 2.0
+torque = -0.05
+action_rate = -0.3
+joint_vel = -0.005
+heat = -0.5
+fell = -5.0                   # strayed from the reference
+
+[params]
+clock_hz = 1.0
+track_pose_sigma = 0.15       # rad^2 per joint (loose: the tuck is the shape, not exact angles)
+track_height_sigma = 0.06
+track_gravity_sigma = 0.15
+heat_s = 3.0
+heat_margin = 0.8
+
+[termination]                 # only straying from the reference ends an episode
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]
+seconds = 7.0
+hold_s = 0.4
+
+[[evaluate.case]]
+label = "from standing"
+start = "home"
+worlds = 16
+success = "standing"

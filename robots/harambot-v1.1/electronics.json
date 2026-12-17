@@ -1,0 +1,799 @@
+{
+  "summary": "The robot runs on a 2S LiPo charged over USB-C, or on a bench supply through a tether (toggle above). Either way, 7.4 V powers the 19 bus servos through a hub, and a 5 V step-down for the Pi. The Pi in the head sends servo commands through the bus converter and reads the IMU. Every part to buy is a block or sits on a wire: click either to see it. Faded blocks are optional for now.",
+  "notes": [
+    {
+      "text": "Charge with the power switch off: the charger then feeds only the battery.",
+      "variants": [
+        "battery"
+      ]
+    },
+    "Give every bus servo (19) a unique ID before assembly (plug in one at a time).",
+    "Waveshare adapter: connect D and V to the powered hub; ground returns through the UART harness, following the crab source layout. V powers the adapter's own circuitry; servo current goes directly from the supply to the hub. Leave the adapter's DC jack and screw terminal unused.",
+    "Check polarity with a multimeter before connecting the Pi, and set the UBEC to 5 V.",
+    {
+      "text": "Turn the supply's output off before plugging or unplugging the tether. In an emergency, pull the XT30 plug.",
+      "variants": [
+        "wired"
+      ]
+    },
+    "Assembly: fit the IMU and upper QT lead to the body frame first. Fit the Waveshare to the removed belly/shell, retain its low-profile pigtails in the side eyes, then lower the shell into place before the head assembly. Keep slack for shell removal."
+  ],
+  "components": [
+    {
+      "id": "bench",
+      "label": "Bench power supply",
+      "detail": "Set to 7.4 V (up to 8.4 V), current limit 6-8 A; stays on the table",
+      "where": "Outside",
+      "kind": "power",
+      "parts": [
+        "bench"
+      ],
+      "variants": [
+        "wired"
+      ]
+    },
+    {
+      "id": "wall",
+      "label": "USB-C wall charger",
+      "detail": "Any 5 V 2 A+ USB-C charger and cable; stays outside the robot",
+      "where": "Outside",
+      "kind": "power",
+      "parts": [
+        "wallcharger"
+      ],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "charger",
+      "label": "USB-C charging module",
+      "detail": "2S, 8.4 V 2 A; its socket shows through the back of the torso shell",
+      "where": "Torso",
+      "kind": "power",
+      "parts": [
+        "adeept"
+      ],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "battery",
+      "label": "2S LiPo battery",
+      "detail": "Hiwonder 7.4 V 2200 mAh 10C (2 x 18650, 69.5 x 37 x 19 mm, 105 g); stays in the robot",
+      "where": "Torso",
+      "kind": "power",
+      "parts": [
+        "lipo"
+      ],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "bms",
+      "label": "Protection board (BMS)",
+      "detail": "Soldered to the pack: cuts power on over-charge, over-discharge or short",
+      "where": "Torso",
+      "kind": "power",
+      "parts": [
+        "bms"
+      ],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "switch",
+      "label": "Power switch",
+      "detail": "Robot on / off; off while charging",
+      "where": "Torso shell",
+      "kind": "power",
+      "parts": [
+        "switch"
+      ],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "stepdown",
+      "label": "5 V UBEC",
+      "detail": "Hobbywing UBEC 3A, matching the crab source. Set the blue voltage jumper to 5 V before connecting the Pi; its JR output plug connects to bonnet J1.",
+      "where": "Torso",
+      "kind": "power",
+      "parts": [
+        "ubec"
+      ]
+    },
+    {
+      "id": "hub",
+      "label": "Servo bus hub",
+      "detail": "Five TE 292253-3 right-angle 2 mm servo connectors on a 52 \u00d7 32 mm perfboard, on four M2 rear-shell posts. Crab HD-1910 hanging wiring layout: paired data/positive rails, common ground and off-board power splices. Solder face y=45.5 mm; 9.2 mm to the cradle (7.2 mm with 2 mm solder allowance).",
+      "where": "Torso, rear powerboard",
+      "kind": "control",
+      "parts": [
+        "sockets",
+        "hub_board",
+        "cap"
+      ]
+    },
+    {
+      "id": "urt",
+      "label": "Servo bus converter",
+      "detail": "Waveshare Bus Servo Adapter (A), UART mode A, landscape on four front belly posts. Three UART conductors (TX/RX/GND) to the bonnet, two hub conductors (D/V), as in the crab source. Fit after the chest IMU with the shell removed.",
+      "where": "Torso, inside front belly",
+      "kind": "control",
+      "parts": [
+        "urt"
+      ]
+    },
+    {
+      "id": "pi",
+      "label": "Raspberry Pi 3 Model A+",
+      "detail": "The brain: runs the policy, talks to everything. An Adafruit Perma-Proto Bonnet Mini on its header carries every wire to it (solder the bonnet's 2 x 20 socket on first)",
+      "where": "Head",
+      "kind": "control",
+      "parts": [
+        "pi",
+        "bonnet"
+      ]
+    },
+    {
+      "id": "sd",
+      "label": "microSD card",
+      "detail": "Raspberry Pi OS and the robot's code",
+      "where": "Head (in the Pi)",
+      "kind": "control",
+      "parts": [
+        "sd"
+      ]
+    },
+    {
+      "id": "leg_l",
+      "label": "Left leg servos",
+      "detail": "Hip yaw, hip roll, hip pitch, knee, ankle; daisy-chained with 4 servo cables",
+      "where": "Left leg",
+      "kind": "actuator",
+      "parts": [
+        "servo",
+        "cables300"
+      ],
+      "qty": 5
+    },
+    {
+      "id": "leg_r",
+      "label": "Right leg servos",
+      "detail": "Hip yaw, hip roll, hip pitch, knee, ankle; daisy-chained with 4 servo cables",
+      "where": "Right leg",
+      "kind": "actuator",
+      "parts": [
+        "servo",
+        "cables300"
+      ],
+      "qty": 5
+    },
+    {
+      "id": "arm_l",
+      "label": "Left arm servos",
+      "detail": "Shoulder pitch, shoulder roll, elbow; daisy-chained with 2 servo cables",
+      "where": "Left arm",
+      "kind": "actuator",
+      "parts": [
+        "servo",
+        "cables300"
+      ],
+      "qty": 3
+    },
+    {
+      "id": "arm_r",
+      "label": "Right arm servos",
+      "detail": "Shoulder pitch, shoulder roll, elbow; daisy-chained with 2 servo cables",
+      "where": "Right arm",
+      "kind": "actuator",
+      "parts": [
+        "servo",
+        "cables300"
+      ],
+      "qty": 3
+    },
+    {
+      "id": "neck",
+      "label": "Neck servos",
+      "detail": "Yaw, pitch, roll; daisy-chained with 2 servo cables",
+      "where": "Neck",
+      "kind": "actuator",
+      "parts": [
+        "servo",
+        "cables300"
+      ],
+      "qty": 3
+    },
+    {
+      "id": "imu",
+      "label": "IMU BNO085",
+      "detail": "Body orientation and angular velocity; screwed to the front chest plate between the shoulder-pitch servos, upper STEMMA QT socket toward the neck",
+      "where": "Chest",
+      "kind": "sensor",
+      "parts": [
+        "imu"
+      ]
+    },
+    {
+      "id": "camera",
+      "label": "Raspberry Pi Camera Module 3 Wide",
+      "detail": "Full camera board on an internal carrier; the lens is the nose. Short 15-pin CSI lead to the low, forward-facing Pi 3 A+ socket.",
+      "where": "Head",
+      "kind": "sensor",
+      "parts": [
+        "camera"
+      ],
+      "optional": false
+    },
+    {
+      "id": "tof",
+      "label": "ToF 8x8 depth sensor",
+      "detail": "Optional future depth sensor; this revision dedicates the nose to the camera and has no ToF mount.",
+      "where": "Unassigned future mount",
+      "kind": "sensor",
+      "parts": [
+        "tof"
+      ],
+      "optional": true
+    },
+    {
+      "id": "mic",
+      "label": "Two microphones",
+      "detail": "ICS-43434 stereo pair, I2S, one in each ear; bonnet J5",
+      "where": "Head",
+      "kind": "sensor",
+      "parts": [
+        "mic"
+      ],
+      "optional": true,
+      "qty": 2
+    },
+    {
+      "id": "amp",
+      "label": "Speaker amp",
+      "detail": "MAX98357 I2S amp, 5 V; bonnet J6",
+      "where": "Head",
+      "kind": "control",
+      "parts": [
+        "amp"
+      ],
+      "optional": true
+    },
+    {
+      "id": "speaker",
+      "label": "Speaker",
+      "detail": "8 ohm 1 W oval, on the amp",
+      "where": "Head",
+      "kind": "control",
+      "parts": [
+        "speaker"
+      ],
+      "optional": true
+    }
+  ],
+  "connections": [
+    {
+      "from": "wall",
+      "to": "charger",
+      "kind": "charge",
+      "label": "USB-C cable",
+      "parts": [],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "from": "charger",
+      "to": "bms",
+      "kind": "charge",
+      "label": "8.4 V charge, 22 AWG to the BMS P+ / P-",
+      "parts": [
+        "wire22",
+        "heatshrink"
+      ],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "from": "battery",
+      "to": "bms",
+      "kind": "battery",
+      "label": "main leads + balance lead (middle cell)",
+      "parts": [
+        "balance",
+        "heatshrink"
+      ],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "from": "bms",
+      "to": "switch",
+      "kind": "battery",
+      "label": "7.4 V, XT30 lead, 18 AWG",
+      "parts": [
+        "xt30",
+        "wire18",
+        "heatshrink"
+      ],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "from": "bench",
+      "to": "hub",
+      "kind": "battery",
+      "label": "tether 2-3 m, 18 AWG, XT30 at the robot, tied to its back; to the hub's V / GND strips",
+      "parts": [
+        "wire18",
+        "xt30",
+        "heatshrink"
+      ],
+      "variants": [
+        "wired"
+      ]
+    },
+    {
+      "from": "bench",
+      "to": "stepdown",
+      "kind": "battery",
+      "label": "7.4 V branch from the tether into the UBEC's input wires, 22 AWG",
+      "parts": [
+        "wire22",
+        "heatshrink"
+      ],
+      "variants": [
+        "wired"
+      ]
+    },
+    {
+      "from": "switch",
+      "to": "hub",
+      "kind": "battery",
+      "label": "7.4 V servo power, 18 AWG to the hub's V / GND strips",
+      "parts": [
+        "wire18",
+        "heatshrink"
+      ],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "from": "switch",
+      "to": "stepdown",
+      "kind": "battery",
+      "label": "7.4 V into the UBEC's red / black input wires",
+      "parts": [
+        "wire22",
+        "heatshrink"
+      ],
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "from": "stepdown",
+      "to": "pi",
+      "kind": "power5v",
+      "label": "5 V and GND through the UBEC JR plug to bonnet J1, using the bonnet rails and GPIO socket; no solder on Pi pins.",
+      "parts": []
+    },
+    {
+      "from": "pi",
+      "to": "urt",
+      "kind": "data",
+      "label": "UART via bonnet J2 (TX/RX at Pi pins 8/10) and J3 (GND), as in the crab source; verify adapter pin labels.",
+      "parts": [
+        "dupont"
+      ]
+    },
+    {
+      "from": "urt",
+      "to": "hub",
+      "kind": "bus",
+      "label": "D and V: data plus hub power for the adapter circuitry. Ground returns through the bonnet UART ground, following the crab source.",
+      "parts": [
+        "wire22"
+      ]
+    },
+    {
+      "from": "hub",
+      "to": "leg_l",
+      "kind": "bus",
+      "label": "servo cable",
+      "parts": [
+        "cables900"
+      ]
+    },
+    {
+      "from": "hub",
+      "to": "leg_r",
+      "kind": "bus",
+      "label": "servo cable",
+      "parts": [
+        "cables900"
+      ]
+    },
+    {
+      "from": "hub",
+      "to": "arm_l",
+      "kind": "bus",
+      "label": "servo cable",
+      "parts": [
+        "cables900"
+      ]
+    },
+    {
+      "from": "hub",
+      "to": "arm_r",
+      "kind": "bus",
+      "label": "servo cable",
+      "parts": [
+        "cables900"
+      ]
+    },
+    {
+      "from": "hub",
+      "to": "neck",
+      "kind": "bus",
+      "label": "servo cable up the neck",
+      "parts": [
+        "cables900"
+      ]
+    },
+    {
+      "from": "sd",
+      "to": "pi",
+      "kind": "data",
+      "label": "in the Pi's card slot",
+      "parts": []
+    },
+    {
+      "from": "pi",
+      "to": "imu",
+      "kind": "data",
+      "label": "Four-wire STEMMA QT harness from bonnet J4: 3.3 V (VIN), GND, SDA, SCL. Four underside links to the bonnet rails and GPIO pads; chest IMU stays separate.",
+      "parts": [
+        "dupont"
+      ]
+    },
+    {
+      "from": "pi",
+      "to": "tof",
+      "kind": "data",
+      "label": "I2C + 3.3 V, wires soldered to the bonnet's SDA / SCL pads and 3 V rail",
+      "parts": [
+        "dupont"
+      ]
+    },
+    {
+      "from": "pi",
+      "to": "camera",
+      "kind": "data",
+      "label": "CSI ribbon from the Pi; no bonnet connection",
+      "parts": [
+        "camcable"
+      ]
+    },
+    {
+      "from": "pi",
+      "to": "mic",
+      "kind": "data",
+      "label": "I2S + 3.3 V through bonnet J5 (GPIO 18, 19, 20), one plug forking to both ears; SEL to GND on the left mic, to 3.3 V on the right",
+      "parts": [
+        "dupont"
+      ]
+    },
+    {
+      "from": "pi",
+      "to": "amp",
+      "kind": "data",
+      "label": "I2S + 5 V through bonnet J6 (GPIO 18, 19, 21)",
+      "parts": [
+        "dupont"
+      ]
+    },
+    {
+      "from": "amp",
+      "to": "speaker",
+      "kind": "data",
+      "label": "Speaker leads to the amp's screw terminal; the speaker's 1.25 mm plug must be cut off or adapted",
+      "parts": []
+    }
+  ],
+  "parts": [
+    {
+      "id": "servo",
+      "item": "Feetech HD-1910-C001 servo",
+      "qty": 19,
+      "price": 14.54,
+      "shop": "AliExpress",
+      "url": "https://fr.aliexpress.com/item/1005013339365496.html"
+    },
+    {
+      "id": "pi",
+      "item": "Raspberry Pi 3 Model A+ (header already soldered; out of stock 2026-10-20)",
+      "qty": 1,
+      "price": 26.62,
+      "shop": "Kiwi Electronics",
+      "url": "https://www.kiwi-electronics.com/en/raspberry-pi-3-model-aplus-3913"
+    },
+    {
+      "id": "sd",
+      "item": "SanDisk Ultra 32 GB microSD card",
+      "qty": 1,
+      "price": 16.99,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B010Q57T02"
+    },
+    {
+      "id": "bonnet",
+      "item": "Adafruit Perma-Proto Bonnet Mini Kit (3203), with its 2 x 20 socket",
+      "qty": 1,
+      "price": 9.0,
+      "shop": "Opencircuit",
+      "url": "https://opencircuit.shop/product/adafruit-perma-proto-bonnet-mini-kit"
+    },
+    {
+      "id": "dupont",
+      "item": "Dupont jumper wires 20 cm, 120 pcs (F-F, M-F, M-M)",
+      "qty": 1,
+      "price": 8.99,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B01JD5WCG2"
+    },
+    {
+      "id": "bench",
+      "item": "Lab bench power supply 30 V 10 A, 4-digit display",
+      "qty": 1,
+      "price": 49.96,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0B1TLVXPF",
+      "variants": [
+        "wired"
+      ]
+    },
+    {
+      "id": "lipo",
+      "item": "Hiwonder 2S LiPo 7.4 V 2200 mAh 10C, SM-2P out, DC 5.5 x 2.5 charge socket, 8.4 V 2 A charger (69.5 x 37 x 19 mm)",
+      "qty": 1,
+      "price": 26.25,
+      "shop": "OpenELAB",
+      "url": "https://openelab.io/products/hiwonder-7-4v-2200mah-10c",
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "balance",
+      "item": "JST-XH 2S balance extension leads, 5 pcs",
+      "qty": 1,
+      "price": 7.39,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0BWXG8V1C",
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "wallcharger",
+      "item": "20 W USB-C wall charger with 2 m USB-C cable",
+      "qty": 1,
+      "price": 11.39,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0F5X564MF",
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "adeept",
+      "item": "Adeept USB-C 2S charging module, 8.4 V 2 A",
+      "qty": 1,
+      "price": 8.49,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0BJTW4QBR",
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "bms",
+      "item": "2S protection board (BMS), 5 pack",
+      "qty": 1,
+      "price": 8.39,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B09VGH38Y5",
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "switch",
+      "item": "Mini rocker switch ON-OFF 20 A 12 V DC, 5 pack",
+      "qty": 1,
+      "price": 6.99,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0FSLPG6WF",
+      "variants": [
+        "battery"
+      ]
+    },
+    {
+      "id": "xt30",
+      "item": "XT30 leads, 2 pairs",
+      "qty": 1,
+      "price": 8.04,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B07CZDQT4T"
+    },
+    {
+      "id": "wire18",
+      "item": "18 AWG red/black wire, 5 m (battery to servos)",
+      "qty": 1,
+      "price": 9.99,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0BCG93BM9"
+    },
+    {
+      "id": "wire22",
+      "item": "22 AWG silicone red/black wire, 10 m (5 V and charging)",
+      "qty": 1,
+      "price": 13.98,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0GZZ3CLPW"
+    },
+    {
+      "id": "heatshrink",
+      "item": "Heat-shrink tubing kit, 780 pcs",
+      "qty": 1,
+      "price": 8.26,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0CN2ZVTJK"
+    },
+    {
+      "id": "urt",
+      "item": "Waveshare Bus Servo Adapter (A)",
+      "qty": 1,
+      "price": null,
+      "shop": "Waveshare (reference; price not rechecked)",
+      "url": "https://docs.waveshare.com/Bus_Servo_Adapter_A"
+    },
+    {
+      "id": "cables300",
+      "item": "5264 servo cables 300 mm, 6 pack",
+      "qty": 3,
+      "price": 8.99,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0GVDPPF72"
+    },
+    {
+      "id": "cables900",
+      "item": "5264 servo cables 900 mm, 6 pack",
+      "qty": 1,
+      "price": 10.99,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0GVDJGKYD"
+    },
+    {
+      "id": "imu",
+      "item": "Adafruit BNO085 IMU (4754), header pins included",
+      "qty": 1,
+      "price": 40.86,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0DXKNF7LW"
+    },
+    {
+      "id": "mic",
+      "item": "Adafruit ICS-43434 microphone (6049)",
+      "qty": 2,
+      "price": 13.07,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0DYKCZ5J8",
+      "optional": true
+    },
+    {
+      "id": "amp",
+      "item": "Adafruit MAX98357 I2S amp (3006)",
+      "qty": 1,
+      "price": null,
+      "shop": "Adafruit distributor; supplier and price not chosen",
+      "url": "https://www.adafruit.com/product/3006",
+      "optional": true
+    },
+    {
+      "id": "speaker",
+      "item": "Adafruit mini oval speaker, 8 ohm 1 W (3923)",
+      "qty": 1,
+      "price": null,
+      "shop": "Adafruit distributor; supplier and price not chosen",
+      "url": "https://www.adafruit.com/product/3923",
+      "optional": true
+    },
+    {
+      "id": "camera",
+      "item": "Raspberry Pi Camera Module 3 Wide (official IMX708 module)",
+      "qty": 1,
+      "price": null,
+      "shop": "Supplier/price not rechecked; existing maker CAD reused",
+      "url": "https://www.raspberrypi.com/products/camera-module-3/",
+      "optional": false
+    },
+    {
+      "id": "camcable",
+      "item": "30 mm, 15-way, 1 mm-pitch CSI FFC, same-side contacts (GCT 10-15-A-0030-C-4-08-4-T)",
+      "qty": 1,
+      "price": null,
+      "shop": "GCT; stock and Luxembourg delivery not checked",
+      "optional": false,
+      "url": "https://www.tme.eu/en/details/10-15-a-0030-c/ffc-fpc-ribbon-cables/gct/10-15-a-0030-c-4-08-4-t/"
+    },
+    {
+      "id": "tof",
+      "item": "VL53L5CX 8x8 ToF sensor",
+      "qty": 1,
+      "price": 19.99,
+      "shop": "Amazon",
+      "url": "https://www.amazon.fr/dp/B0GFCNC43Z",
+      "optional": true
+    },
+    {
+      "id": "sockets",
+      "item": "TE 292253-3 servo socket, 2.0 mm, right angle",
+      "qty": 5,
+      "price": null,
+      "shop": "DigiKey (crab reference; price not rechecked)",
+      "url": "https://www.digikey.fr/fr/products/detail/te-connectivity-amp-connectors/292253-3/1855245"
+    },
+    {
+      "id": "hub_board",
+      "item": "Prototype board 6 x 8 cm, 2.0 mm pitch; cut to 52 \u00d7 32 mm for Harambot",
+      "qty": 1,
+      "price": null,
+      "shop": "AliExpress (crab reference; price not rechecked)",
+      "url": "https://www.aliexpress.com/item/1005004758099684.html"
+    },
+    {
+      "id": "cap",
+      "item": "1000 \u00b5F 16 V low-ESR capacitor, 10 pack",
+      "qty": 1,
+      "price": null,
+      "shop": "AliExpress (crab reference; price not rechecked)",
+      "url": "https://www.aliexpress.com/item/1005003012636265.html"
+    },
+    {
+      "id": "ubec",
+      "item": "Hobbywing UBEC 3A (5 V / 6 V by jumper)",
+      "qty": 1,
+      "price": null,
+      "shop": "Amazon (crab reference; price not rechecked)",
+      "url": "https://www.amazon.fr/dp/B0C4PF4RPT"
+    }
+  ],
+  "variants": [
+    {
+      "id": "battery",
+      "label": "Battery",
+      "detail": "2S LiPo in the torso, charged over USB-C"
+    },
+    {
+      "id": "wired",
+      "label": "Wired",
+      "detail": "Bench power supply on a tether cable, no battery"
+    }
+  ],
+  "perfboard": {
+    "layout": "docs/hub_layout.perfboard.json",
+    "assembly": "docs/hub_assembly.json"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "task": "chest_beat",
+  "source": "chest_beat_fitted_delay_20261211",
+  "source_sha256": "5aba06b8563bd3d96a10eee8bbf630d2de57d76b29856ac27858f7fa4a635134",
+  "model_sha256": "f03e206ca5ba01c49283fee03a3d883dc2c196ebee07407cb6e6da399efdf1ac",
+  "actor_delta_after_mask_l2": 1.0896377563476562,
+  "gait_clock": false,
+  "method": "fitted trajectory distillation",
+  "epochs": 48,
+  "observations": 5020,
+  "learning_rate": 0.00013,
+  "smoothing": 0.18,
+  "seed": 48940,
+  "train_action_rmse": 0.0010246513411402702,
+  "simulation_only": true,
+  "delay_ms": [
+    8,
+    10,
+    12,
+    14,
+    16
+  ],
+  "terrains": [
+    "flat",
+    "obstacles",
+    "rough",
+    "soft"
+  ],
+  "seeds": [
+    710342,
+    710343,
+    710344,
+    710345,
+    710346
+  ],
+  "episodes": 20,
+  "trace_sha256": "8b8a7ebb0ad34f1c7515064ffd5f94745d5b57fc7846b1a2c594081dc028be31"
+}

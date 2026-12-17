@@ -1,0 +1,38 @@
+{
+  "task": "recovery",
+  "source": "recovery_fitted_delay_20261211",
+  "source_sha256": "7500302b0ff41eb1b46429befce479c12a00476c3507f28b8fb5a9d946aafd77",
+  "model_sha256": "906198b26441360d783355d969e6978d9699c235cdcede97fabf5c6e4a1d6637",
+  "actor_delta_after_mask_l2": 1.6016440391540527,
+  "gait_clock": false,
+  "method": "fitted trajectory distillation",
+  "epochs": 16,
+  "observations": 10938,
+  "learning_rate": 0.00013,
+  "smoothing": 0.18,
+  "seed": 48940,
+  "train_action_rmse": 0.002895344514399767,
+  "simulation_only": true,
+  "delay_ms": [
+    8,
+    10,
+    12,
+    14,
+    16
+  ],
+  "terrains": [
+    "flat",
+    "obstacles",
+    "rough",
+    "soft"
+  ],
+  "seeds": [
+    710342,
+    710343,
+    710344,
+    710345,
+    710346
+  ],
+  "episodes": 40,
+  "trace_sha256": "6ae7217709cc01814229a74cf3479a86435816a42ee908cea6356b612834bf72"
+}

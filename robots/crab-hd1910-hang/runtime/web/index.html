@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snappy</title>
+<style>
+:root { color-scheme: light dark; --bg:#f4f3ef; --fg:#1d1d1f; --muted:#6b6b70; --card:#fff; --line:#d8d6cf; --stop:#c2372f; --ok:#2f8f4e; --warn:#b7791f; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1c1d20; --fg:#ececee; --muted:#9a9aa2; --card:#26282c; --line:#3a3c42; } }
+* { box-sizing: border-box; } body { margin:0; font:15px/1.4 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+main { max-width: 760px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+h1 { font-size:18px; margin:0; } h2 { font-size:14px; margin:0 0 8px; color:var(--muted); font-weight:600; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+button { font:inherit; padding:10px 14px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
+button:active { transform: translateY(1px); }
+#stop { width:100%; padding:22px; font-size:22px; font-weight:700; background:var(--stop); color:#fff; border:none; }
+.pill { padding:2px 8px; border-radius:12px; border:1px solid var(--line); font-size:13px; overflow-wrap:anywhere; }
+#servos { font-variant-numeric:tabular-nums; } .servo-table { overflow-x:auto; }
+.bad { color:var(--stop); } .good { color:var(--ok); } .warn { color:var(--warn); }
+#pad { width:220px; height:220px; border-radius:50%; border:1px solid var(--line); position:relative; touch-action:none; background:var(--bg); }
+#knob { width:56px; height:56px; border-radius:50%; background:var(--fg); opacity:.75; position:absolute; left:82px; top:82px; }
+table { border-collapse:collapse; width:100%; font-size:13px; font-variant-numeric: tabular-nums; } td, th { padding:2px 6px; text-align:right; } th:first-child, td:first-child { text-align:left; }
+#log { font:12px ui-monospace, monospace; white-space:pre-wrap; max-height:160px; overflow:auto; color:var(--muted); }
+label { color:var(--muted); font-size:13px; }
+</style></head><body><main>
+<div class="row" style="justify-content:space-between"><h1>Snappy</h1><span id="conn" class="pill">connecting</span></div>
+<button id="stop">STOP (torque off)</button>
+<div class="card"><h2>State</h2><div class="row" id="status"></div></div>
+<div class="card"><h2>Power and poses</h2><div class="row">
+<button data-op="torque_on">Torque on</button><button data-op="hold">Hold</button>
+<button data-op="pose" data-name="zero">To zero (on the stand)</button><button data-op="pose" data-name="home">To stand (on the stand)</button>
+<button data-op="getup">Get up (from the crouch, on the floor)</button><button data-op="sitdown">Sit down (to the crouch)</button>
+<label>over <input id="secs" type="number" value="2" min="0.5" max="10" step="0.5" style="width:4em"> s</label></div>
+<div class="row" style="margin-top:8px">
+<label>torque limit <input id="tl" type="range" min="50" max="1000" step="50"> <span id="tlv"></span></label>
+<label>target rate <input id="rate" type="range" min="1" max="15" step="0.5"> <span id="ratev"></span> rad/s</label></div></div>
+<div class="card"><h2>IMU mounting</h2><div class="row"><button data-op="imu_level">1. Level: read</button>
+<button data-op="imu_nose">2. Nose down ~30°: read</button><span style="color:var(--muted);font-size:13px">Hold the robot still for each (1 s).</span></div></div>
+<div class="card"><h2>Policy</h2><div class="row"><select id="pol"></select><button id="run">Run</button><label><input type="checkbox" id="openloop"> script only (no network)</label>
+<span class="pill" id="polnow"></span><select id="move" style="display:none"></select></div>
+<div class="row" style="margin-top:10px; align-items:flex-start; gap:16px"><div id="pad"><div id="knob"></div></div>
+<div><label>forward up to <input id="vmax" type="number" value="0.5" min="0" max="1" step="0.1" style="width:4em"></label>
+<label>back up to <input id="bmax" type="number" value="0.5" min="0" max="1" step="0.1" style="width:4em"></label><br>
+<label>turn up to <input id="wmax" type="number" value="0.5" min="0" max="1" step="0.1" style="width:4em"></label><br>
+<span id="cmd" class="pill">0, 0, 0</span><p style="color:var(--muted);font-size:13px">Drag: up forward, sideways turn. Let go: stop. Shares of the policy's top trained command (1 = its fastest; walk-stride3 was trained backward only to 0.6). The robot clips to 1.</p></div></div></div>
+<div class="card"><h2>Servos</h2><div class="servo-table"><table id="servos"></table></div></div>
+<div class="card"><h2>Events</h2><div id="log"></div></div>
+</main><script>
+const $ = s => document.querySelector(s);
+let ws, st = null, cmd = [0, 0, 0];
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => { $("#conn").textContent = "connected"; $("#conn").className = "pill good"; };
+  ws.onclose = () => { $("#conn").textContent = "disconnected"; $("#conn").className = "pill bad"; setTimeout(connect, 1000); };
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.state) show(m.state); if (m.reply) note(m.reply); };
+}
+function note(t) { const l = $("#log"); l.textContent = t + "\n" + l.textContent; }
+setInterval(() => send({op: "heartbeat"}), 200);
+setInterval(() => send({op: "command", fwd: cmd[0], side: cmd[1], turn: cmd[2]}), 100);
+$("#stop").onclick = () => send({op: "stop"});
+document.querySelectorAll("button[data-op]").forEach(b => b.onclick = () => send({op: b.dataset.op, name: b.dataset.name, seconds: +$("#secs").value}));
+$("#move").onchange = e => send({op: "move", value: +e.target.value});
+$("#run").onclick = () => send({op: "policy", name: $("#pol").value, seconds: +$("#secs").value, open_loop: $("#openloop").checked});
+$("#tl").onchange = e => send({op: "torque_limit", value: +e.target.value});
+$("#rate").onchange = e => send({op: "rate", value: +e.target.value});
+document.addEventListener("keydown", e => { if (e.key === " " || e.key === "Escape") { e.preventDefault(); send({op: "stop"}); } });
+// the pad: up = forward, left/right = turn (side stays 0)
+const pad = $("#pad"), knob = $("#knob");
+function setKnob(dx, dy) { knob.style.left = (82 + dx) + "px"; knob.style.top = (82 + dy) + "px"; }
+function padMove(e) { const r = pad.getBoundingClientRect(); let dx = e.clientX - r.left - 110, dy = e.clientY - r.top - 110;
+  const d = Math.hypot(dx, dy); if (d > 82) { dx *= 82 / d; dy *= 82 / d; } setKnob(dx, dy);
+  cmd = [-dy / 82 * +(dy < 0 ? $("#vmax") : $("#bmax")).value, 0, -dx / 82 * +$("#wmax").value]; $("#cmd").textContent = cmd.map(v => v.toFixed(2)).join(", "); }
+pad.onpointerdown = e => { pad.setPointerCapture(e.pointerId); padMove(e); pad.onpointermove = padMove; };
+pad.onpointerup = pad.onpointercancel = () => { pad.onpointermove = null; setKnob(0, 0); cmd = [0, 0, 0]; $("#cmd").textContent = "0, 0, 0"; };
+function show(s) {
+  st = s;
+  const status = $("#status");
+  status.replaceChildren();
+  function pill(text, cls = "") {
+    const span = document.createElement("span");
+    span.className = "pill " + cls;
+    span.textContent = text;
+    status.append(span);
+  }
+  const unknown = s.torque_unknown.length > 0;
+  const mode = unknown ? "Torque unconfirmed" : s.mode;
+  const modeCls = {off: "", starting: "warn", hold: "good", blend: "warn", plan: "warn", policy: "good"};
+  pill(unknown ? s.note : mode + (s.note ? " · " + s.note : ""), s.fault || unknown ? "bad" : modeCls[s.mode]);
+  pill(`frame ${s.frame_ms} ms, ${s.overruns} late`);
+  if (s.middle_inset_mm) pill(`middle feet ${s.middle_inset_mm} mm inward`, "warn");
+  if (s.sync_read === null) pill("Waiting for servo feedback", "warn");
+  else pill(s.missing.length ? `${s.missing.length} invalid servo readings` : "22 servos", s.missing.length ? "bad" : "good");
+  const stale = s.imu_age_s > 0.1;
+  pill(s.imu_error || (stale ? "IMU stale" : s.imu_verified ? `IMU ${Math.round(s.imu_hz)} Hz` : "Verify IMU mounting"),
+       s.imu_error || stale ? "bad" : s.imu_verified ? "good" : "warn");
+  pill(`gyro ${Math.round(s.gyro_age_s * 1000)} ms, gravity ${Math.round(s.gravity_age_s * 1000)} ms`);
+  pill("gravity " + s.gravity.map(v => v.toFixed(2)).join(" "));
+  if (s.sync_read === false) pill("No valid group response", "bad");
+  const issues = Object.entries(s.bus_errors).filter(([key]) => key !== "echo");
+  if (issues.length) pill(issues.map(([key, n]) => key + " " + n).join(", "), "warn");
+  const pol = $("#pol"), have = [...pol.options].map(o => o.value).join();
+  if (have !== s.policies.join()) pol.innerHTML = s.policies.map(p => `<option>${p}</option>`).join("");
+  const mv = $("#move"); mv.style.display = s.moves.length ? "" : "none";
+  if ([...mv.options].map(o => o.text).join() !== s.moves.join()) mv.innerHTML = s.moves.map((m, i) => `<option value="${i}">${m}</option>`).join("");
+  if (s.move !== null && document.activeElement !== mv) mv.value = s.move;
+  $("#polnow").textContent = (s.policy || "none") + (s.command_si ? `, command ${s.command_si[0].toFixed(3)} m/s, ${s.command_si[2].toFixed(2)} rad/s` : "");
+  if (document.activeElement !== $("#tl")) $("#tl").value = s.torque_limit; $("#tlv").textContent = (s.torque_limit / 10) + " %";
+  if (document.activeElement !== $("#rate")) $("#rate").value = s.rate; $("#ratev").textContent = s.rate;
+  let h = "<tr><th>joint</th><th>q</th><th>target</th><th>V</th><th>°C</th><th>mA</th><th>retry</th><th>miss</th></tr>";
+  s.joints.forEach((j, i) => {
+    const x = s.health[j] || {}, id = s.ids[i];
+    const bad = s.missing.includes(j) || x.status || s.torque_unknown.includes(id);
+    const retries = s.retries_by_id[id] || 0, misses = s.misses_by_id[id] || 0;
+    h += `<tr class="${bad ? "bad" : ""}"><td>${j.replace("_joint", "")}</td>
+      <td>${s.q && !s.missing.length ? s.q[i].toFixed(2) : "-"}</td><td>${s.target ? s.target[i].toFixed(2) : "-"}</td>
+      <td class="${x.volt < s.min_volt ? "bad" : ""}">${x.volt ?? "-"}</td>
+      <td class="${x.temp >= s.max_temp ? "bad" : ""}">${x.temp ?? "-"}</td><td>${x.current_mA ?? "-"}</td>
+      <td class="${retries ? "warn" : ""}">${retries}</td><td class="${misses ? "bad" : ""}">${misses}</td></tr>`;
+  });
+  $("#servos").innerHTML = h;
+  const last = s.events.at(-1);
+  if (last && last !== $("#log").dataset.last) {
+    $("#log").dataset.last = last;
+    note(last);
+  }
+}
+connect();
+</script></body></html>

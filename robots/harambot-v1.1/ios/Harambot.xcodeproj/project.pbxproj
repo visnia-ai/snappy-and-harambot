@@ -1,0 +1,117 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		AA0000000000000000000001 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				TargetAttributes = {
+					BB0000000000000000000001 = {CreatedOnToolsVersion = 16.0;};
+					CC0000000000000000000001 = {CreatedOnToolsVersion = 16.0; TestTargetID = BB0000000000000000000001;};
+				};
+			};
+			buildConfigurationList = AA0000000000000000000002;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = AA0000000000000000000003;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AA0000000000000000000004;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (BB0000000000000000000001, CC0000000000000000000001);
+		};
+		AA0000000000000000000003 = {
+			isa = PBXGroup;
+			children = (BB0000000000000000000003, CC0000000000000000000003, BB0000000000000000000012, AA0000000000000000000004);
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000004 = {
+			isa = PBXGroup;
+			children = (BB0000000000000000000004, CC0000000000000000000004);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000003 = {isa = PBXFileSystemSynchronizedRootGroup; path = Harambot; sourceTree = "<group>";};
+		CC0000000000000000000003 = {isa = PBXFileSystemSynchronizedRootGroup; path = UITests; sourceTree = "<group>";};
+		BB0000000000000000000004 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Harambot.app; sourceTree = BUILT_PRODUCTS_DIR;};
+		CC0000000000000000000004 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = HarambotUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
+
+		BB0000000000000000000001 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000000000000000000002;
+			buildPhases = (BB0000000000000000000005, BB0000000000000000000006, BB0000000000000000000007);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (BB0000000000000000000003);
+			name = Harambot;
+			productName = Harambot;
+			productReference = BB0000000000000000000004;
+			productType = "com.apple.product-type.application";
+		};
+		CC0000000000000000000001 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CC0000000000000000000002;
+			buildPhases = (CC0000000000000000000005, CC0000000000000000000006, CC0000000000000000000007);
+			buildRules = ();
+			dependencies = (CC0000000000000000000008);
+			fileSystemSynchronizedGroups = (CC0000000000000000000003);
+			name = HarambotUITests;
+			productName = HarambotUITests;
+			productReference = CC0000000000000000000004;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		BB0000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		BB0000000000000000000006 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		BB0000000000000000000007 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		CC0000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		CC0000000000000000000006 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		CC0000000000000000000007 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+		CC0000000000000000000008 = {isa = PBXTargetDependency; target = BB0000000000000000000001; targetProxy = CC0000000000000000000009;};
+		CC0000000000000000000009 = {isa = PBXContainerItemProxy; containerPortal = AA0000000000000000000001; proxyType = 1; remoteGlobalIDString = BB0000000000000000000001; remoteInfo = Harambot;};
+		AA0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000010, AA0000000000000000000011); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		BB0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (BB0000000000000000000010, BB0000000000000000000011); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		CC0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (CC0000000000000000000010, CC0000000000000000000011); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+		AA0000000000000000000010 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+			SDKROOT = iphoneos;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			SWIFT_VERSION = 5.0;
+			CLANG_ENABLE_MODULES = YES;
+			CODE_SIGN_STYLE = Automatic;
+			GENERATE_INFOPLIST_FILE = YES;
+			TARGETED_DEVICE_FAMILY = 1;
+			SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			ONLY_ACTIVE_ARCH = YES;
+			ENABLE_TESTABILITY = YES;
+		};};
+		AA0000000000000000000011 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			SDKROOT = iphoneos;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			SWIFT_VERSION = 5.0;
+			CLANG_ENABLE_MODULES = YES;
+			CODE_SIGN_STYLE = Automatic;
+			GENERATE_INFOPLIST_FILE = YES;
+			TARGETED_DEVICE_FAMILY = 1;
+			SWIFT_COMPILATION_MODE = wholemodule;
+			DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+		};};
+		BB0000000000000000000010 = {isa = XCBuildConfiguration; baseConfigurationReference = BB0000000000000000000012; name = Debug; buildSettings = {};};
+		BB0000000000000000000011 = {isa = XCBuildConfiguration; baseConfigurationReference = BB0000000000000000000012; name = Release; buildSettings = {};};
+		BB0000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Harambot.xcconfig; sourceTree = SOURCE_ROOT;};
+		CC0000000000000000000010 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+			PRODUCT_BUNDLE_IDENTIFIER = com.visnia.HarambotUITests;
+			TEST_TARGET_NAME = Harambot;
+		};};
+		CC0000000000000000000011 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			PRODUCT_BUNDLE_IDENTIFIER = com.visnia.HarambotUITests;
+			TEST_TARGET_NAME = Harambot;
+		};};
+	};
+	rootObject = AA0000000000000000000001;
+}

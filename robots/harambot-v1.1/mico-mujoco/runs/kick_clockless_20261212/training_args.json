@@ -1,0 +1,38 @@
+{
+  "task": "kick",
+  "source": "kick_fitted_delay_20261211",
+  "source_sha256": "7f49410136296fe60597296e30ca7de0f3546d2ef8d0209631ee776bfecbcec7",
+  "model_sha256": "ef4cf87ca2e6ec6f6abec1366d01f73bc3755e63321d0c2db0e3b5851804939c",
+  "actor_delta_after_mask_l2": 1.392784833908081,
+  "gait_clock": false,
+  "method": "fitted trajectory distillation",
+  "epochs": 48,
+  "observations": 5020,
+  "learning_rate": 0.00013,
+  "smoothing": 0.18,
+  "seed": 48940,
+  "train_action_rmse": 0.002800405491143465,
+  "simulation_only": true,
+  "delay_ms": [
+    8,
+    10,
+    12,
+    14,
+    16
+  ],
+  "terrains": [
+    "flat",
+    "obstacles",
+    "rough",
+    "soft"
+  ],
+  "seeds": [
+    710342,
+    710343,
+    710344,
+    710345,
+    710346
+  ],
+  "episodes": 20,
+  "trace_sha256": "e3464c60a90c03975e4dc9b3b7f4b9673990b802e5010cd0f0d716a7f44d77f9"
+}

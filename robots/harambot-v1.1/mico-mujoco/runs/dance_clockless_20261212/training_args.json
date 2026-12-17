@@ -1,0 +1,38 @@
+{
+  "task": "dance",
+  "source": "dance_fitted_delay_20261211",
+  "source_sha256": "0b100b15c5be2d859418e832584beb37fca99fbaddaa6edd47fef2512f25b5b5",
+  "model_sha256": "9433ece1c517c087d8d704e4d841bf545827752d427e5021f193dc7f2c4ef407",
+  "actor_delta_after_mask_l2": 1.264261245727539,
+  "gait_clock": false,
+  "method": "fitted trajectory distillation",
+  "epochs": 48,
+  "observations": 6020,
+  "learning_rate": 0.00013,
+  "smoothing": 0.18,
+  "seed": 48940,
+  "train_action_rmse": 0.0011151148937642574,
+  "simulation_only": true,
+  "delay_ms": [
+    8,
+    10,
+    12,
+    14,
+    16
+  ],
+  "terrains": [
+    "flat",
+    "obstacles",
+    "rough",
+    "soft"
+  ],
+  "seeds": [
+    710342,
+    710343,
+    710344,
+    710345,
+    710346
+  ],
+  "episodes": 20,
+  "trace_sha256": "dbae66e8e0343ada3a255068da0c5f7e9863626a188fe55a199423f0143abb00"
+}

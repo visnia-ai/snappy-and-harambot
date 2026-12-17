@@ -1,0 +1,122 @@
+# Follow a spot on the floor that leads the robot: a laser dot, a ball (2026-11-14, the user: "follow a target", for
+# the showcase film; the same day, after the first film: "instead of following a moving target within a smaller angle
+# walking forwards, the way the monkeybot does" it mostly turned to face a spot that jumped anywhere round it, out of
+# its forward camera's sight).
+#
+# The policy is shown where the spot is: its place from the base in the heading's frame (x ahead, y left, in
+# standing heights, capped at 12; `target_in_heading_frame_heights`, two inputs after the walk's 77), and, with
+# `show_command`, the walking command the task works out from it (below) in the walk's command inputs: a law the
+# robot can work out itself from where it sees the spot. The spot starts 1.5-4 heights ahead, within 30 deg of dead ahead, and
+# travels: 0.4-1.4 heights/s (standing 15 % of the time) on a course that turns at up to 0.5 rad/s, a new pace every
+# 2-4 s. It leads as a person with a laser would: it waits while the robot is more than 5 heights behind, and when
+# it is more than 30 deg off the robot's heading it goes straight away from the robot until the robot has turned.
+# The camera's view is 102 deg wide (the Camera Module 3 Wide; gym/docs/grasp.md): a spot outside it reads zero and
+# the robot is to stand. The rewards are walk-v4-smooth2's, tracking a command the task works out from the spot
+# every step (robogym/tasks.py, Env._spot_command): forward only, 1.5 heights/s per height beyond 1 height (the
+# distance it follows at), turning to face the spot at 2 rad/s per rad up to 1 rad/s, standing within 1 height.
+#
+# Meant as a fine-tune of crab-hang2-walk-v4-smooth2-s0 (its inputs come first; the two new ones start at zero
+# weight, ppo.widen_inputs). On the robot the spot's place has to come from the face camera (a detector that does
+# not exist yet); here it is exact inside the view, with no noise or latency, and the view is a bearing limit only
+# (no near or far limit, no up-and-down limit).
+#
+# Runs (one seed each, 4096 worlds, on the current build, model f796b769...):
+# - crab-hang2-follow-lead-s0 (800 iterations, the command hidden, the spot alone shown): kept the spot 2-8 deg off
+#   dead ahead but walked far too slowly: 0.0 heights/s with the spot 2 heights ahead, 0.7 at 5 (the command there:
+#   1.5 and 2.0), so it trailed at the 5 heights where the spot waits. Followed 0 of 5.
+# - the walk itself (crab-hang2-walk-v4-smooth2-s0) given the worked-out command, untrained on this: followed 9 of
+#   10, 1.5-1.8 heights behind; it lost the slow spot once (it does not walk at a 0.6 heights/s command). Hence
+#   show_command.
+# - crab-hang2-follow-lead-v2-s0 (500 iterations from the walk, 6.9 min, show_command): followed 20 of 20 (five
+#   paths, 12 s each: straight at 0.6 and 1.2 heights/s, curves of 0.3 rad/s either way, a weave), the spot in view
+#   the whole time, 5-11 deg off dead ahead on average, 2.1-2.3 heights behind it, no falls, the worst servo LM_J2
+#   at 78 % of its rating. This is the film's.
+#
+# Before this, the task was "walk to a spot placed 2-8 heights away, any way round, moved every 3-6 s" (sideways
+# walking allowed, standing within 0.6 heights): crab-hang2-follow-target-s0 and -v2-s0 were trained on that and
+# stopped 0.73-0.76 heights short every time. Those two runs do not fit this task.
+name = "follow-target"
+episode_s = 20.0
+
+[start]
+states = { home = 1.0 }
+joint_noise = 0.08
+
+[target]
+start = [1.5, 4.0]            # standing heights ahead of the base, where it starts
+cone_deg = 30.0               # it starts, and is kept, within this of dead ahead
+speed = [0.4, 1.4]            # heights/s, its own
+pause_share = 0.15            # of the paces drawn: standing
+wander = 0.5                  # rad/s: its course turns at up to this
+resample_s = [2.0, 4.0]       # a new pace this often
+far = 5.0                     # heights: it waits while the robot is further behind than this
+keep = 1.0                    # heights: the distance the robot follows at (stands within it)
+gain = 1.5                    # heights/s forward per height beyond `keep`
+turn_gain = 2.0               # rad/s per rad of bearing
+fov_deg = 102.0               # the camera's view: outside it the spot reads zero and the robot stands
+see = 12.0                    # heights: the input's cap
+show_command = true           # the command inputs carry the worked-out command (see the header: the first run)
+
+[commands]                    # the ranges the worked-out command is kept within (walk-v4-smooth2's; the command
+forward = [-1.5, 2.0]         # itself is forward and turning only)
+sideways = [-1.0, 1.0]
+turn = [-1.0, 1.0]
+
+[evaluate_follow]
+seconds = 12.0
+worlds = 4
+start = 2.5
+slack = 1.5                   # heights beyond `keep` it may end from the spot and count as following
+
+[evaluate_follow.paths]       # [the spot's speed heights/s, its turn rad/s, its weave rad/s]
+"straight slow" = [0.6, 0.0, 0.0]
+"straight fast" = [1.2, 0.0, 0.0]
+"curve left" = [1.0, 0.3, 0.0]
+"curve right" = [1.0, -0.3, 0.0]
+"weave" = [1.0, 0.0, 0.6]
+
+[action.bounds]               # the claws' fingers locked at the standing pose's 0.0 rad (the claw pads are feet)
+"?F_J4_joint" = [0.0, 0.0]
+
+[rewards]
+progress = 1.0
+track_velocity = 0.75
+track_turn = 2.0
+air_time = 1.0
+pose = 1.0
+alive = 0.1
+tilt = -3.0
+bounce = -0.2
+wobble = -0.1
+height = -1.0
+torque = -0.1
+over_rated = -0.3
+heat = -1.0
+joint_speed = -0.5
+action_rate = -0.25
+joint_vel = -0.01
+joint_acc = -5.0e-5
+joint_limit = -5.0
+slip = -0.15
+posture = -0.3
+fell = -10.0
+still_joints = -1.0
+still_base = -2.0
+still_feet = -1.5
+still_action = -10.0
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+air_time_s = 0.12
+clock_hz = 2.0
+pose_moving_rad = 0.5
+pose_standing_rad = 0.15
+
+[termination]
+max_tilt_deg = 60.0
+min_height = 0.4
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5

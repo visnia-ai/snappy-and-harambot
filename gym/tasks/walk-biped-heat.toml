@@ -1,0 +1,63 @@
+# walk-biped-uniform plus robogym's heat penalty (walk-v4). Tried once against the old 0.10 N m XL330 estimate: every
+# episode fell at once (Mico stands at 0.117 N m). The XL330 line is now 0.13 N m (gym/references/microduck), where
+# Mico stands at 90%: use heat_margin about 1.0 here, not walk-v4's 0.8.
+
+# Walk at a commanded velocity, for a biped: Mico's walk task (robots/mico/mico-mujoco/mico/env.py, WALK_REWARDS and
+# TaskConfig) in robogym's terms, so robogym and Mico's own trainer can be compared on the same robot.
+#
+# The crab tasks (walk-v2..v5) failed on the Microduck biped: it stood and never stepped. Mico's trainer walks a
+# biped with an alternating gait clock and legged_gym's air-time term, so those come over: `contact_phase` (feet
+# down on their half of a 0.5 s cycle) and `feet_air_time` (touchdowns pay for air time beyond 0.2 s).
+# Commands, pushes and termination are Mico's, in standing heights per second for a robot 0.189 m tall
+# (Mico: forward -0.1..0.25 m/s, sideways +-0.08 m/s, turn +-0.6 rad/s, 30% stand still; pushes 0.3 m/s every
+# 3-6 s; terminate past ~53 deg of tilt or below 9 cm). Weights are Mico's, converted from its sums in m/s and rad
+# to robogym's per-joint means and height-normalised units (the conversion is in each line's comment).
+# Not ported (yet): Mico's style reference for arms, neck and tail (`style`, `style_residual`), `hip_roll`, and
+# `undesired_contacts`; `pose` keeps every joint near its standing angle instead.
+name = "walk-biped-heat"
+episode_s = 20.0
+
+[commands]
+forward = [-0.53, 1.32]       # heights/s: -0.1..0.25 m/s on Mico
+sideways = [-0.42, 0.42]      # +-0.08 m/s
+turn = [-0.6, 0.6]            # rad/s
+standing_share = 0.3
+focus_share = 0.0             # the A/B control: Mico's own command distribution, no aimed practice
+resample_s = [4.0, 8.0]
+
+[rewards]
+progress = 0.5                # robogym's: pays every bit of motion the right way (first shuffles)
+track_velocity = 1.5          # Mico tracking_lin_vel 1.5
+track_turn = 0.75             # Mico tracking_ang_vel 0.75
+feet_air_time = 2.0           # Mico 2.0
+contact_phase = 0.25          # Mico 0.25
+pose = 0.5                    # robogym's: joints near the standing pose (in place of Mico's style terms)
+alive = 0.25                  # Mico 0.25
+tilt = -2.0                   # Mico orientation -2.0
+bounce = -0.18                # Mico lin_vel_z -5 vz^2 = -5 h^2 (vz/h)^2
+wobble = -0.05                # Mico ang_vel_xy -0.05
+height = -0.7                 # Mico base_height -20 dz^2 = -20 h^2 (dz/h)^2
+torque = -0.2                 # Mico torques -0.01, summed over 20 servos (robogym: the mean)
+action_rate = -0.4            # Mico -0.02, summed over 20 actions
+joint_vel = -0.0005           # Mico -1e-4, summed over the 10 leg joints (robogym: the mean over 20)
+slip = -0.35                  # Mico feet_slip -5 v^2 summed over 2 feet = -5 * 2 h^2 (v/h)^2 mean
+posture = -1.0                # Mico stand_still -0.2, summed |q - home| over 10 legs (robogym: the mean over 20)
+heat = -1.0                   # robogym walk-v4: servos run hot past heat_margin x rated RMS over ~3 s
+joint_limit = -5.0            # robogym's
+fell = -10.0                  # Mico termination -10
+
+[params]
+heat_margin = 1.0             # the proven Microduck's duty (less a buffer) is the line itself
+clock_hz = 2.0                # Mico's gait period 0.5 s
+phase_first = [0]             # the first foot in the manifest (Mico: left) stands in the first half
+target_air_time_s = 0.2       # Mico target_air_time
+pose_moving_rad = 0.5
+pose_standing_rad = 0.15
+
+[termination]
+max_tilt_deg = 53.0           # Mico max_tilt_cos 0.6
+min_height = 0.48             # Mico 0.09 m of 0.189
+
+[disturb]
+push_every_s = [3.0, 6.0]
+push_speed = 1.6              # heights/s: 0.3 m/s on Mico

@@ -1,0 +1,19 @@
+{
+  "tasks": [
+    "body"
+  ],
+  "updates": 20,
+  "workers": 10,
+  "worlds": 5,
+  "lr": 5e-05,
+  "std": 0.08,
+  "seed": 49176,
+  "suffix": "",
+  "resume": "knuckle_walk_20261120_54a0c8ba",
+  "task": "knuckle_walk",
+  "source_sha256": "031429d1b269d4b86d990dec68e7d14f767d8055582f17941b603ba39296774d",
+  "total_steps": 160000,
+  "reward_scaling": 0.015,
+  "trainer": "train.py",
+  "critic_only_updates": 2
+}

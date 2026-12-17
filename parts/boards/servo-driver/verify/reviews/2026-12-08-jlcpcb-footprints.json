@@ -1,0 +1,908 @@
+{
+ "what": "Each part the fab fits, as JLCPCB's library (EasyEDA) draws that part number, laid on the board by the placement file: verify/jlc_footprints.py. The records themselves are JLCPCB's and are not kept here; each is named by its SHA-256 as read.",
+ "read": "2026-12-08",
+ "source": "https://easyeda.com/api/products/<LCSC number>/components?version=6.4.19.5",
+ "placement_file": "fab/servo-driver-cpl-jlcpcb.csv",
+ "known_errors_found": {
+  "D1 turned half round": true,
+  "Q4 turned a quarter round": true,
+  "R1 pushed 1 mm aside": true,
+  "C3 with JLCPCB's + on the other pad": true,
+  "J3 turned half round": true,
+  "J2's body turned half round": true
+ },
+ "records": {
+  "C125867": {
+   "part": "AO4447A",
+   "footprint": "SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL",
+   "updated": 1783990170,
+   "sha256": "29248b577c4abc303994987c98f9141b41e2a054f2a5203ac644406726eb12b8",
+   "pin_names": {
+    "1": "S",
+    "2": "S",
+    "3": "S",
+    "4": "G",
+    "5": "D",
+    "6": "D",
+    "7": "D",
+    "8": "D"
+   }
+  },
+  "C13585": {
+   "part": "CL31A106KBHNNNE",
+   "footprint": "C1206",
+   "updated": 1675328481,
+   "sha256": "3d1dfe854a12ec906737e6aa8305722656c2513a1199bda6f6a856daccaa2702",
+   "pin_names": {
+    "1": "1",
+    "2": "2"
+   }
+  },
+  "C136278": {
+   "part": "16SVPF270M",
+   "footprint": "CAP-SMD_BD8.0-L8.3-W8.3-FD",
+   "updated": 1652410779,
+   "sha256": "d154a17bbfd1179b8c3125e8eed7313f727fdb482cf169747752168efd3eedb5",
+   "pin_names": {
+    "1": "1",
+    "2": "2"
+   }
+  },
+  "C14663": {
+   "part": "CC0603KRX7R9BB104",
+   "footprint": "C0603",
+   "updated": 1734501471,
+   "sha256": "6d93d04d4d6de06662756637552bf4bef91af174cab376dc9c6692f8c5c9017d",
+   "pin_names": {
+    "1": "1",
+    "2": "2"
+   }
+  },
+  "C157972": {
+   "part": "B8B-XH-A (LF)(SN)",
+   "footprint": "CONN-TH_B8B-XH-A-LF-SN",
+   "updated": 1744767378,
+   "sha256": "2e45028ad822b63e6c11d300e91b511d1a07698caa203bbd9eadbebe4814c2b9",
+   "pin_names": {
+    "1": "1",
+    "2": "2",
+    "3": "3",
+    "4": "4",
+    "5": "5",
+    "6": "6",
+    "7": "7",
+    "8": "8"
+   }
+  },
+  "C158012": {
+   "part": "B2B-XH-A (LF)(SN)",
+   "footprint": "CONN-TH_B2B-XH-A-LF-SN",
+   "updated": 1759042967,
+   "sha256": "692b83293d8d59443a9b12ac3ceb478aae0a5529940e49e866c60c992e11090c",
+   "pin_names": {
+    "1": "1",
+    "2": "2"
+   }
+  },
+  "C173542": {
+   "part": "SMBJ9.0A",
+   "footprint": "SMB_L4.6-W3.6-LS5.3-RD",
+   "updated": 1766047307,
+   "sha256": "7c1098448a05751232e05c0e985c6e7a8a6d8fdb57af842a41fa182ee1ccd988",
+   "pin_names": {
+    "2": "A",
+    "1": "K"
+   }
+  },
+  "C21120": {
+   "part": "CL10B224KA8NNNC",
+   "footprint": "C0603",
+   "updated": 1734501471,
+   "sha256": "f11dda7635801aab7ef5d8dce806631a84d6a098b7ed3005b42cafa918e8ef35",
+   "pin_names": {
+    "1": "1",
+    "2": "2"
+   }
+  },
+  "C21122": {
+   "part": "CL10B223KB8NNNC",
+   "footprint": "C0603",
+   "updated": 1734501471,
+   "sha256": "e1bd6a008ff61f412c6234c4c76020976d66ffde91b9f01e09b9bafb17e082aa",
+   "pin_names": {
+    "1": "1",
+    "2": "2"
+   }
+  },
+  "C21190": {
+   "part": "0603WAF1001T5E",
+   "footprint": "R0603",
+   "updated": 1766479705,
+   "sha256": "b8a14037a1a3ed9380caa565793c24c6e82b78f672948b277824447284f8e732",
+   "pin_names": {
+    "2": "2",
+    "1": "1"
+   }
+  },
+  "C22859": {
+   "part": "0603WAF100JT5E",
+   "footprint": "R0603",
+   "updated": 1766479705,
+   "sha256": "df378097ef5271e7bca53b04b74c01b5e904254025c7df20c5ed0d3b77dfe05c",
+   "pin_names": {
+    "2": "2",
+    "1": "1"
+   }
+  },
+  "C22961": {
+   "part": "0603WAF2203T5E",
+   "footprint": "R0603",
+   "updated": 1766479705,
+   "sha256": "0a78595e2534030cf61c6f68050755ea82c279870952061f2baeafeffa3f9275",
+   "pin_names": {
+    "2": "2",
+    "1": "1"
+   }
+  },
+  "C2297": {
+   "part": "0805G (Green)",
+   "footprint": "LED0805-R-RD",
+   "updated": 1715310908,
+   "sha256": "8cf288136058c2b1dc56e9e48fa8a1375d3e798687629c03204dd279bae2424c",
+   "pin_names": {
+    "2": "K",
+    "1": "A"
+   }
+  },
+  "C23162": {
+   "part": "0603WAF4701T5E",
+   "footprint": "R0603",
+   "updated": 1766479705,
+   "sha256": "bb60d26edbaf3b4a55f0eb1817f59e530661bf09119b9bc366117a1a20862c2c",
+   "pin_names": {
+    "2": "2",
+    "1": "1"
+   }
+  },
+  "C23254": {
+   "part": "0603WAF8202T5E",
+   "footprint": "R0603",
+   "updated": 1766479705,
+   "sha256": "4bcad163ddf134e4a8665c1c69ce00e89cd0cd86834e2bf0b056aa94e81915b7",
+   "pin_names": {
+    "2": "2",
+    "1": "1"
+   }
+  },
+  "C23654": {
+   "part": "SN74LVC1G125DBVR",
+   "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BL",
+   "updated": 1652427626,
+   "sha256": "bd0687483bdc76703140b89e6f144263887d0954bf42ed3f13eee53557c37ab6",
+   "pin_names": {
+    "1": "OE",
+    "2": "A",
+    "3": "GND",
+    "4": "Y",
+    "5": "VCC"
+   }
+  },
+  "C239590": {
+   "part": "ESD5Z5V-2/TR",
+   "footprint": "SOD-523_L1.2-W0.8-LS1.6-FD",
+   "updated": 1766720700,
+   "sha256": "f06b7e5baeb0cfd517c44589068c76cf467551d4c4e9ced70ea68cab00a9b1c9",
+   "pin_names": {
+    "1": "A",
+    "2": "K"
+   }
+  },
+  "C25804": {
+   "part": "0603WAF1002T5E",
+   "footprint": "R0603",
+   "updated": 1766479705,
+   "sha256": "8643a6a030fba9eb389092563ad489f8b9e2e4e181793a2e9444534b076f670d",
+   "pin_names": {
+    "2": "2",
+    "1": "1"
+   }
+  },
+  "C25819": {
+   "part": "0603WAF4702T5E",
+   "footprint": "R0603",
+   "updated": 1766479705,
+   "sha256": "ca768e8b7ffc0df7c763f0cef450c0138cc57b8c2dc953af990ec491badbe402",
+   "pin_names": {
+    "2": "2",
+    "1": "1"
+   }
+  },
+  "C28323": {
+   "part": "CL21B105KBFNNNE",
+   "footprint": "C0805",
+   "updated": 1720420805,
+   "sha256": "39c6dd332addba8c2d5a9f40e9298f69a8ad8c04508030b2ede52ed6cebc58c1",
+   "pin_names": {
+    "1": "1",
+    "2": "2"
+   }
+  },
+  "C4184": {
+   "part": "0603WAF2002T5E",
+   "footprint": "R0603",
+   "updated": 1766479705,
+   "sha256": "d033ee879f4e49660d7c197ec91c7633331bd5dde8361732ba6b3bf85ecea567",
+   "pin_names": {
+    "2": "2",
+    "1": "1"
+   }
+  },
+  "C475530": {
+   "part": "FXL0650-6R8-M",
+   "footprint": "IND-SMD_L7.0-W6.6_FXL0650",
+   "updated": 1779247564,
+   "sha256": "f2384508d0a1d6f533edca1a49932f4fe7a8124dd3ca999422c69034942b1334",
+   "pin_names": {
+    "2": "2",
+    "1": "1"
+   }
+  },
+  "C52306": {
+   "part": "CL32A226KAJNNNE",
+   "footprint": "C1210",
+   "updated": 1758593686,
+   "sha256": "c0249abbdc6d7383fe1860dfdc267e5f061aa40538a460884a5fbcfc89473678",
+   "pin_names": {
+    "1": "1",
+    "2": "2"
+   }
+  },
+  "C53199079": {
+   "part": "BSMD1206L-300-16V",
+   "footprint": "F1206",
+   "updated": 1649404153,
+   "sha256": "3e584c1cee46890af728bbfb7e66c5484263f737afe1198bd820ef694b3c5f6b",
+   "pin_names": {
+    "1": "1",
+    "2": "2"
+   }
+  },
+  "C5446": {
+   "part": "XC6206P332MR",
+   "footprint": "SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR",
+   "updated": 1787562862,
+   "sha256": "0a0e970fcfe186992ca235532cc19622b1054c5ca29c55139bdb3313234150b8",
+   "pin_names": {
+    "1": "GND",
+    "3": "Vin",
+    "2": "Vout"
+   }
+  },
+  "C64886": {
+   "part": "B5819WS",
+   "footprint": "SOD-323_L1.8-W1.3-LS2.5-RD",
+   "updated": 1775905866,
+   "sha256": "df7d76512043d739f1949e5a5551965b582821ae261b8250087928ddca745bee",
+   "pin_names": {
+    "2": "A",
+    "1": "K"
+   }
+  },
+  "C7420354": {
+   "part": "MMBT3906_C7420354",
+   "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+   "updated": 1778046140,
+   "sha256": "5b2779cedf897d94e58df286086a0f77de08e4515f73e8c03c2cba7bece1aefc",
+   "pin_names": {
+    "2": "E",
+    "3": "C",
+    "1": "B"
+   }
+  },
+  "C7834": {
+   "part": "SN74LVC1G126DBVR",
+   "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
+   "updated": 1734599759,
+   "sha256": "601ebe4e108de918c4707926a2a316bd4a45a250549173953ddfece4828feed7",
+   "pin_names": {
+    "1": "OE",
+    "2": "A",
+    "3": "GND",
+    "4": "Y",
+    "5": "VCC"
+   }
+  },
+  "C841384": {
+   "part": "LMR33630ADDAR",
+   "footprint": "ESOP-8_L4.9-W3.9-P1.27-LS6.0-TL-EP",
+   "updated": 1682067582,
+   "sha256": "8789437ead0d3a534171dca4825809c33df2aeb4e8dee2c58c5ed0ce46c2a831",
+   "pin_names": {
+    "1": "PGND",
+    "2": "VIN",
+    "3": "EN",
+    "4": "PG",
+    "5": "FB",
+    "6": "VCC",
+    "7": "BOOT",
+    "8": "SW",
+    "9": "EP"
+   }
+  }
+ },
+ "parts": {
+  "C1": {
+   "lcsc": "C21122",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.075,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C2": {
+   "lcsc": "C21120",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.075,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C3": {
+   "lcsc": "C136278",
+   "judged": "by the + mark",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.208,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C4": {
+   "lcsc": "C136278",
+   "judged": "by the + mark",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.208,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C5": {
+   "lcsc": "C136278",
+   "judged": "by the + mark",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.208,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C6": {
+   "lcsc": "C13585",
+   "judged": "either way round",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.118,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C7": {
+   "lcsc": "C14663",
+   "judged": "either way round",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.075,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C9": {
+   "lcsc": "C14663",
+   "judged": "either way round",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.075,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C10": {
+   "lcsc": "C28323",
+   "judged": "either way round",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.05,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C11": {
+   "lcsc": "C28323",
+   "judged": "either way round",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.05,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C12": {
+   "lcsc": "C13585",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.118,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C13": {
+   "lcsc": "C13585",
+   "judged": "either way round",
+   "kicad_rotation": -90.0,
+   "placement_rotation": 270.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.118,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C14": {
+   "lcsc": "C21120",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.075,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C15": {
+   "lcsc": "C28323",
+   "judged": "either way round",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.05,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C16": {
+   "lcsc": "C14663",
+   "judged": "either way round",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.075,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C17": {
+   "lcsc": "C52306",
+   "judged": "either way round",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.042,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C18": {
+   "lcsc": "C52306",
+   "judged": "either way round",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.042,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C19": {
+   "lcsc": "C52306",
+   "judged": "either way round",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.042,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "C22": {
+   "lcsc": "C52306",
+   "judged": "either way round",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.042,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "D1": {
+   "lcsc": "C173542",
+   "judged": "by pin name",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.211,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.2
+  },
+  "D2": {
+   "lcsc": "C239590",
+   "judged": "by pin name",
+   "kicad_rotation": -90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.0,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.05
+  },
+  "D3": {
+   "lcsc": "C64886",
+   "judged": "by pin name",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.122,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.075
+  },
+  "D4": {
+   "lcsc": "C2297",
+   "judged": "by pin name",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.113,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.025
+  },
+  "F1": {
+   "lcsc": "C53199079",
+   "judged": "either way round",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.045,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.2
+  },
+  "F2": {
+   "lcsc": "C53199079",
+   "judged": "either way round",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.045,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.2
+  },
+  "F3": {
+   "lcsc": "C53199079",
+   "judged": "either way round",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.045,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.2
+  },
+  "F4": {
+   "lcsc": "C53199079",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.045,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.2
+  },
+  "F5": {
+   "lcsc": "C53199079",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.045,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.2
+  },
+  "F6": {
+   "lcsc": "C53199079",
+   "judged": "either way round",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.045,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.2
+  },
+  "J2": {
+   "lcsc": "C158012",
+   "judged": "by pad number",
+   "kicad_rotation": -90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.0,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "J3": {
+   "lcsc": "C157972",
+   "judged": "by pad number",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 270.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.0,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "L1": {
+   "lcsc": "C475530",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.053,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.275
+  },
+  "Q1": {
+   "lcsc": "C125867",
+   "judged": "by pin name",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.125,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "Q2": {
+   "lcsc": "C125867",
+   "judged": "by pin name",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 270.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.125,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "Q3": {
+   "lcsc": "C125867",
+   "judged": "by pin name",
+   "kicad_rotation": -90.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.125,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "Q4": {
+   "lcsc": "C7420354",
+   "judged": "by pin name",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 270.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.062,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "Q5": {
+   "lcsc": "C7420354",
+   "judged": "by pin name",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.062,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "Q6": {
+   "lcsc": "C7420354",
+   "judged": "by pin name",
+   "kicad_rotation": -90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.062,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "R1": {
+   "lcsc": "C22961",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R2": {
+   "lcsc": "C25819",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R3": {
+   "lcsc": "C25804",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R4": {
+   "lcsc": "C25804",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R5": {
+   "lcsc": "C4184",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R6": {
+   "lcsc": "C25804",
+   "judged": "either way round",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R7": {
+   "lcsc": "C25804",
+   "judged": "either way round",
+   "kicad_rotation": -90.0,
+   "placement_rotation": 270.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R8": {
+   "lcsc": "C22859",
+   "judged": "either way round",
+   "kicad_rotation": -90.0,
+   "placement_rotation": 270.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R9": {
+   "lcsc": "C23162",
+   "judged": "either way round",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R11": {
+   "lcsc": "C23254",
+   "judged": "either way round",
+   "kicad_rotation": -90.0,
+   "placement_rotation": 270.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R12": {
+   "lcsc": "C4184",
+   "judged": "either way round",
+   "kicad_rotation": -90.0,
+   "placement_rotation": 270.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R13": {
+   "lcsc": "C25804",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R14": {
+   "lcsc": "C25819",
+   "judged": "either way round",
+   "kicad_rotation": 180.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "R16": {
+   "lcsc": "C21190",
+   "judged": "either way round",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 0.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.072,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.013
+  },
+  "U1": {
+   "lcsc": "C7834",
+   "judged": "by pin name",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.163,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.0
+  },
+  "U2": {
+   "lcsc": "C23654",
+   "judged": "by pin name",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 270.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.016,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.025
+  },
+  "U3": {
+   "lcsc": "C841384",
+   "judged": "by pin name",
+   "kicad_rotation": 90.0,
+   "placement_rotation": 90.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.0,
+   "leads_past_our_copper_mm": 0.1,
+   "body_off_our_outline_mm": 0.0
+  },
+  "U4": {
+   "lcsc": "C5446",
+   "judged": "by pin name",
+   "kicad_rotation": 0.0,
+   "placement_rotation": 180.0,
+   "fits": true,
+   "largest_pad_offset_mm": 0.098,
+   "leads_past_our_copper_mm": 0.0,
+   "body_off_our_outline_mm": 0.01
+  }
+ },
+ "failures": [],
+ "before_the_fix": {
+  "placement rotations by package (SOT-23 +180, SOIC-8 and HSOP-8 +270, CP_Elec +180), as committed in f647320": {
+   "C3": "fits with 180 degrees added",
+   "C4": "fits with 180 degrees added",
+   "C5": "fits with 180 degrees added",
+   "D2": "fits with 180 degrees added",
+   "J2": "fits with 180 degrees added",
+   "J3": "fits with 180 degrees added",
+   "U2": "fits with 90 degrees added",
+   "U3": "fits with 90 degrees added"
+  }
+ }
+}

@@ -1,0 +1,59 @@
+{
+  "original": "chest_beat_fitted_delay_20261211",
+  "campaign": "phase_free_20261212_provenance",
+  "source": "candidates/chest_beat_e48",
+  "gait_clock": false,
+  "model_sha256": "f03e206ca5ba01c49283fee03a3d883dc2c196ebee07407cb6e6da399efdf1ac",
+  "simulation_only": true,
+  "report": "../phase_free_20261212_provenance/RESULTS.md",
+  "matched": {
+    "chest_beat": {
+      "baseline": {
+        "n": 120,
+        "falls": 0,
+        "done": 120,
+        "quiet": 120,
+        "joint": 0,
+        "command": 0,
+        "passed": 120,
+        "motion_deg": 0.004,
+        "command_deg": 0.093,
+        "median_j": 23.02,
+        "peak_a": 2.02
+      },
+      "candidate": {
+        "n": 120,
+        "falls": 0,
+        "done": 120,
+        "quiet": 120,
+        "joint": 0,
+        "command": 0,
+        "passed": 120,
+        "motion_deg": 0.004,
+        "command_deg": 0.092,
+        "median_j": 22.92,
+        "peak_a": 1.94
+      },
+      "paired_completions": 120,
+      "median_energy_on_pairs_j": [
+        23.022,
+        22.918
+      ]
+    }
+  },
+  "fresh": {
+    "chest_beat": {
+      "n": 40,
+      "falls": 0,
+      "done": 40,
+      "quiet": 40,
+      "joint": 0,
+      "command": 0,
+      "passed": 40,
+      "motion_deg": 0.004,
+      "command_deg": 0.088,
+      "median_j": 21.81,
+      "peak_a": 1.91
+    }
+  }
+}

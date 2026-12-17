@@ -1,0 +1,22 @@
+{
+  "tasks": [
+    "rollerblade_fast",
+    "rollerblade_arc",
+    "rollerblade_normal",
+    "rollerblade_brake"
+  ],
+  "updates": 32,
+  "workers": 5,
+  "worlds": 4,
+  "lr": 2.5e-05,
+  "std": 0.045,
+  "seed": 49176,
+  "suffix": "",
+  "resume": "rollerblade_brake_20261111_2166924e",
+  "task": "rollerblade_brake",
+  "source_sha256": "bd432cf0d58603564cf36061b58e04dfed5e5acc535decacf3fdd886d88dc5ff",
+  "total_steps": 102400,
+  "reward_scaling": 0.015,
+  "trainer": "train.py",
+  "critic_only_updates": 2
+}

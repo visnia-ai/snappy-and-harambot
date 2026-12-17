@@ -1,0 +1,59 @@
+{
+  "original": "pushup_resilient_20261212",
+  "campaign": "phase_free_20261212_provenance",
+  "source": "candidates/pushup_e16",
+  "gait_clock": false,
+  "model_sha256": "6070afa250a26175e42a4b785f708fcfcc45632427f95b7e404b5ad013acf52e",
+  "simulation_only": true,
+  "report": "../phase_free_20261212_provenance/RESULTS.md",
+  "matched": {
+    "pushup": {
+      "baseline": {
+        "n": 120,
+        "falls": 0,
+        "done": 120,
+        "quiet": 120,
+        "joint": 9,
+        "command": 80,
+        "passed": 40,
+        "motion_deg": 0.346,
+        "command_deg": 2.837,
+        "median_j": 101.14,
+        "peak_a": 18.12
+      },
+      "candidate": {
+        "n": 120,
+        "falls": 0,
+        "done": 120,
+        "quiet": 120,
+        "joint": 1,
+        "command": 42,
+        "passed": 77,
+        "motion_deg": 0.21,
+        "command_deg": 1.802,
+        "median_j": 100.44,
+        "peak_a": 18.12
+      },
+      "paired_completions": 120,
+      "median_energy_on_pairs_j": [
+        101.142,
+        100.445
+      ]
+    }
+  },
+  "fresh": {
+    "pushup": {
+      "n": 40,
+      "falls": 0,
+      "done": 40,
+      "quiet": 40,
+      "joint": 1,
+      "command": 10,
+      "passed": 30,
+      "motion_deg": 0.232,
+      "command_deg": 1.564,
+      "median_j": 101.66,
+      "peak_a": 17.94
+    }
+  }
+}

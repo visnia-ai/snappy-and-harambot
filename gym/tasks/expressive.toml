@@ -1,0 +1,82 @@
+# Expressive moves, standing: a claw wave and a short dance, followed as style motions on a 1 Hz clock.
+#
+# Each move ([[style.move]]) is a reference motion for the arms (and, dancing, the legs): per joint, home + offset +
+# waves on the clock (robogym/tasks.py: style_reference), at full amplitude whatever the command. The move input
+# says which (0 wave, 1 dance); training switches it every 4-8 s. `style` pays for following the move's motion
+# (exp(-mean squared error / style_sigma) over every joint a move lists), `style_residual` prices pushing off it;
+# the base stays put (`still_base`), the legs' toes down. One claw stays on the floor in the wave and is down half
+# the time in the dance: with both claws up the HD-1910 crab's centre of mass sits on its middle feet' line
+# (walk-claws-up.toml).
+#
+# Joint signs are the left arm's; the right mirrors J0, J2, J3 and J4 (J1 turns the same way on both sides). On the
+# HD-1910 crab the wave holds the left claw pad 5.5-6.6 cm up, the dance lifts each to 5.7 cm (from 0.9 cm resting);
+# J4 is the finger, 0 closed, opening negative on the left. The action moves each joint around its move's reference,
+# so a policy that outputs nothing already follows it open-loop (evaluate_style's baseline); what it learns is to
+# keep its balance and its feet doing it.
+name = "expressive"
+episode_s = 10.0
+
+[style]
+switch_s = [4.0, 8.0]         # s between moves in training
+
+[[style.move]]                # the left claw up, waving side to side, snapping twice a wave; the right one down
+name = "wave"
+joint = [
+  { joints = ["LF_J1_joint"], offset = 0.5 },
+  { joints = ["LF_J2_joint"], offset = 0.7 },
+  { joints = ["LF_J0_joint"], sin1 = 0.35 },
+  { joints = ["LF_J3_joint"], sin1 = 0.25 },
+  { joints = ["LF_J4_joint"], offset = -0.35, sin2 = 0.35 },
+  { joints = ["RF_J0_joint", "RF_J1_joint", "RF_J2_joint", "RF_J3_joint", "RF_J4_joint"] },
+  { joints = ["?[MR]_J*"] },
+]
+
+[[style.move]]                # the claws up in turn, half a beat each, snapping; the body bobbing twice a beat
+name = "dance"
+joint = [
+  { joints = ["LF_J1_joint"], offset = 0.25, sin1 = 0.25 },
+  { joints = ["RF_J1_joint"], offset = 0.25, sin1 = -0.25 },
+  { joints = ["LF_J2_joint"], offset = 0.35, sin1 = 0.35 },
+  { joints = ["RF_J2_joint"], offset = -0.35, sin1 = 0.35 },
+  { joints = ["LF_J4_joint"], offset = -0.3, sin2 = 0.3 },
+  { joints = ["RF_J4_joint"], offset = 0.3, sin2 = -0.3 },
+  { joints = ["LF_J0_joint", "RF_J0_joint", "LF_J3_joint", "RF_J3_joint"] },
+  { joints = ["LM_J1_joint", "LR_J1_joint"], sin2 = 0.12 },
+  { joints = ["RM_J1_joint", "RR_J1_joint"], sin2 = -0.12 },
+  { joints = ["?[MR]_J0_joint", "?[MR]_J2_joint"] },
+]
+
+[action]
+filter = 0.5                  # ~6 Hz: the motion has 2 Hz in it
+
+[action.bounds]               # the arm roll (J1) within +-180 deg: the claws held up, never back over the body (the user,
+"?F_J1_joint" = [-3.1416, 3.1416]   # 2026-10-21; crab-hd1910-hang's J1 turns -272..+80 deg, the original's stops at -86)
+
+[rewards]
+style = 2.0
+style_residual = -0.1
+alive = 0.1
+tilt = -2.0
+height = -0.5
+still_base = -0.2              # at -1.0 it cost 1.4 a step under the start's noise against 1.9 for the style
+still_feet = -0.5
+torque = -0.1
+heat = -1.0
+action_rate = -0.05
+joint_limit = -1.0
+fell = -10.0
+
+[params]
+clock_hz = 1.0                # one wave, one dance step, a second
+style_sigma = 0.05            # rad^2, mean over the style joints
+heat_s = 3.0
+heat_margin = 0.8
+gait_feet = ["*_foot"]
+
+[termination]
+max_tilt_deg = 60.0
+min_height = 0.4
+
+[evaluate_style]              # robogym/evaluate.py: evaluate_style
+seconds = 8.0
+worlds = 8                    # per move

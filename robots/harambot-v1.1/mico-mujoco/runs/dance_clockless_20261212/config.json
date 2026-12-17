@@ -1,0 +1,137 @@
+{
+  "task": "dance",
+  "ctrl_dt": 0.02,
+  "episode_seconds": 12.0,
+  "action_scale": 0.3,
+  "full_action_scale": 0.5,
+  "gait_period": 0.5,
+  "vx_range": [
+    -0.1,
+    0.25
+  ],
+  "vy_range": [
+    -0.08,
+    0.08
+  ],
+  "wz_range": [
+    -0.6,
+    0.6
+  ],
+  "zero_command_prob": 1.0,
+  "resample_seconds": [
+    4.0,
+    8.0
+  ],
+  "init_states": [
+    [
+      "walk_ready",
+      0.4
+    ],
+    [
+      "reference",
+      0.6
+    ]
+  ],
+  "init_joint_noise": 0.03,
+  "init_base_velocity": 0.02,
+  "run_stop_commands": [
+    0.0,
+    0.22
+  ],
+  "init_base_angvel": 0.05,
+  "goal_seconds": [
+    3.0,
+    6.0
+  ],
+  "track_pose_sigma": 0.5,
+  "track_height_sigma": 0.0005,
+  "track_gravity_sigma": 0.15,
+  "track_max_height_error": 0.06,
+  "track_max_gravity_error": 0.8,
+  "track_feet_sigma": 0.5,
+  "track_grace": 0.4,
+  "rotation_direction": 1.0,
+  "somersault_turn": 5.683185307179587,
+  "min_base_height": 0.09,
+  "max_tilt_cos": 0.6,
+  "posture_tilt_cos": 0.3,
+  "servo": "bam",
+  "supply_voltage": 7.4,
+  "servo_kp": 36.8,
+  "servo_kd": 0.03,
+  "clearance_guard": false,
+  "terrain": "flat",
+  "terrain_random_starts": false,
+  "terrain_extent": 3.0,
+  "randomize": true,
+  "friction_range": [
+    0.5,
+    1.2
+  ],
+  "torso_mass_scale": [
+    0.9,
+    1.15
+  ],
+  "kp_scale": [
+    0.85,
+    1.15
+  ],
+  "damping_scale": [
+    0.8,
+    1.2
+  ],
+  "friction_scale": [
+    0.8,
+    1.2
+  ],
+  "push_interval": [
+    3.0,
+    6.0
+  ],
+  "push_velocity": 0.0,
+  "obs_noise": 1.0,
+  "action_delay": [
+    0.008,
+    0.016
+  ],
+  "target_filter": true,
+  "zero_error": 0.017453292519943295,
+  "foot_solref": [
+    0.02,
+    0.12
+  ],
+  "style": {
+    "full_speed": 0.2,
+    "arm_swing_idle": 0.0,
+    "arm_swing_walk": 0.45,
+    "arm_out": 0.2,
+    "arm_flap": 0.06,
+    "elbow_bounce": 0.15,
+    "head_look_up": 0.12,
+    "head_nod": 0.06,
+    "head_bob": 0.1,
+    "head_turn": 0.5,
+    "scale_arms": 0.4,
+    "scale_neck": 0.25,
+    "tracking_sigma": 0.15
+  },
+  "rewards": {
+    "track_pose": 5.0,
+    "track_height": 3.0,
+    "track_orientation": 3.0,
+    "torques": -0.002,
+    "action_rate": -0.05,
+    "joint_vel": -0.001,
+    "termination": -5.0,
+    "track_limbs": 3.0,
+    "feet_slip": -2.0,
+    "horizontal_motion": -1.0
+  },
+  "tracking_sigma_lin": 0.02,
+  "tracking_sigma_ang": 0.1,
+  "target_air_time": 0.2,
+  "foot_clearance": 0.015,
+  "pose_sigma": 0.5,
+  "height_sigma": 0.002,
+  "gravity_sigma": 0.1
+}

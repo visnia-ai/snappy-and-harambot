@@ -1,0 +1,137 @@
+{
+  "_about": "Snappy v1's servos as built: per joint its bus ID, direction (+1 when a higher reading is the joint's +) and the reading at the joint's zero. From docs/servo_calibration.md (C7 legs, D7 arms), rough zeros by eye (legs 2026-11-20 and 2026-12-03, LF 2026-12-02, RF 2026-12-09). The IMU's mounting is measured on the robot with `runtime/cli.py imu-calibrate` (until then it is the CAD's guess, unverified, and policies refuse to start).",
+  "port": "/dev/serial0",
+  "joints": {
+    "LM_J0_joint": {
+      "id": 20,
+      "dir": 1,
+      "zero": 2048
+    },
+    "LM_J1_joint": {
+      "id": 21,
+      "dir": 1,
+      "zero": 2048
+    },
+    "LM_J2_joint": {
+      "id": 22,
+      "dir": -1,
+      "zero": 2048
+    },
+    "LR_J0_joint": {
+      "id": 30,
+      "dir": 1,
+      "zero": 2048
+    },
+    "LR_J1_joint": {
+      "id": 31,
+      "dir": 1,
+      "zero": 2048
+    },
+    "LR_J2_joint": {
+      "id": 32,
+      "dir": -1,
+      "zero": 2048
+    },
+    "LF_J0_joint": {
+      "id": 10,
+      "dir": 1,
+      "zero": 2048
+    },
+    "LF_J1_joint": {
+      "id": 11,
+      "dir": -1,
+      "zero": 956
+    },
+    "LF_J2_joint": {
+      "id": 12,
+      "dir": 1,
+      "zero": 2048
+    },
+    "LF_J3_joint": {
+      "id": 13,
+      "dir": -1,
+      "zero": 2048
+    },
+    "LF_J4_joint": {
+      "id": 14,
+      "dir": -1,
+      "zero": 2048
+    },
+    "RM_J0_joint": {
+      "id": 50,
+      "dir": 1,
+      "zero": 2048
+    },
+    "RM_J1_joint": {
+      "id": 51,
+      "dir": 1,
+      "zero": 2048
+    },
+    "RM_J2_joint": {
+      "id": 52,
+      "dir": -1,
+      "zero": 2048
+    },
+    "RR_J0_joint": {
+      "id": 60,
+      "dir": 1,
+      "zero": 2048
+    },
+    "RR_J1_joint": {
+      "id": 61,
+      "dir": 1,
+      "zero": 2048
+    },
+    "RR_J2_joint": {
+      "id": 62,
+      "dir": -1,
+      "zero": 2048
+    },
+    "RF_J0_joint": {
+      "id": 40,
+      "dir": 1,
+      "zero": 2048
+    },
+    "RF_J1_joint": {
+      "id": 41,
+      "dir": 1,
+      "zero": 3140
+    },
+    "RF_J2_joint": {
+      "id": 42,
+      "dir": 1,
+      "zero": 2048
+    },
+    "RF_J3_joint": {
+      "id": 43,
+      "dir": -1,
+      "zero": 2048
+    },
+    "RF_J4_joint": {
+      "id": 44,
+      "dir": -1,
+      "zero": 2048
+    }
+  },
+  "imu": {
+    "R": [
+      [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      [
+        -0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "verified": true,
+    "_measured": "2026-12-10 18:25"
+  }
+}

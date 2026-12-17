@@ -1,0 +1,145 @@
+{
+  "task": "walk",
+  "ctrl_dt": 0.02,
+  "episode_seconds": 20.0,
+  "action_scale": 0.25,
+  "full_action_scale": null,
+  "gait_period": 2.0,
+  "vx_range": [
+    0.08,
+    0.2
+  ],
+  "vy_range": [
+    0.0,
+    0.0
+  ],
+  "wz_range": [
+    -0.4,
+    0.4
+  ],
+  "zero_command_prob": 0.15,
+  "resample_seconds": [
+    4.0,
+    8.0
+  ],
+  "init_states": [
+    [
+      "walk_ready",
+      1.0
+    ]
+  ],
+  "init_joint_noise": 0.03,
+  "init_base_velocity": 0.015,
+  "run_stop_commands": [
+    0.0,
+    0.22
+  ],
+  "init_base_angvel": 0.03,
+  "goal_seconds": [
+    3.0,
+    6.0
+  ],
+  "track_pose_sigma": 1.0,
+  "track_height_sigma": 0.002,
+  "track_gravity_sigma": 0.2,
+  "track_max_height_error": 0.08,
+  "track_max_gravity_error": 1.2,
+  "track_feet_sigma": 0.5,
+  "track_grace": 2.5,
+  "rotation_direction": 1.0,
+  "somersault_turn": 5.683185307179587,
+  "min_base_height": 0.12,
+  "max_tilt_cos": 0.7,
+  "posture_tilt_cos": 0.3,
+  "servo": "bam",
+  "supply_voltage": 7.4,
+  "servo_kp": 32,
+  "servo_kd": 0.0,
+  "clearance_guard": false,
+  "terrain": "flat",
+  "terrain_random_starts": false,
+  "terrain_extent": 3.0,
+  "randomize": true,
+  "friction_range": [
+    0.5,
+    1.2
+  ],
+  "torso_mass_scale": [
+    0.9,
+    1.15
+  ],
+  "kp_scale": [
+    0.85,
+    1.15
+  ],
+  "damping_scale": [
+    0.8,
+    1.2
+  ],
+  "friction_scale": [
+    0.8,
+    1.2
+  ],
+  "push_interval": [
+    3.0,
+    6.0
+  ],
+  "push_velocity": 0.03,
+  "obs_noise": 1.0,
+  "action_delay": [
+    0.008,
+    0.016
+  ],
+  "target_filter": false,
+  "zero_error": 0.0,
+  "foot_solref": [
+    0.0,
+    0.0
+  ],
+  "style": {
+    "full_speed": 0.2,
+    "arm_swing_idle": 0.0,
+    "arm_swing_walk": 0.45,
+    "arm_out": 0.2,
+    "arm_flap": 0.06,
+    "elbow_bounce": 0.15,
+    "head_look_up": 0.12,
+    "head_nod": 0.06,
+    "head_bob": 0.1,
+    "head_turn": 0.5,
+    "scale_arms": 0.4,
+    "scale_neck": 0.25,
+    "tracking_sigma": 0.15
+  },
+  "rewards": {
+    "tracking_lin_vel": 5.0,
+    "tracking_ang_vel": 5.0,
+    "forward_progress": 4.0,
+    "idle_motion": -10.0,
+    "stride_pose": 0.3,
+    "alive": 0.5,
+    "orientation": -3.0,
+    "base_height": -400.0,
+    "lin_vel_z": -1.0,
+    "ang_vel_xy": -0.03,
+    "action_rate": -0.025,
+    "torques": -0.0001,
+    "joint_vel": -0.0002,
+    "lateral_slip": -8.0,
+    "rolling_slip": -2.0,
+    "support": 2.0,
+    "undesired_contacts": -20.0,
+    "stand_still": -0.2,
+    "single_support": 8.0,
+    "lift": 5.0,
+    "double_support": -6.0,
+    "termination": -10.0
+  },
+  "tracking_sigma_lin": 0.025,
+  "tracking_sigma_ang": 0.01,
+  "target_air_time": 0.2,
+  "foot_clearance": 0.015,
+  "pose_sigma": 0.5,
+  "height_sigma": 0.002,
+  "gravity_sigma": 0.1
+}

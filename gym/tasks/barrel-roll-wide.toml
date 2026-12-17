@@ -1,0 +1,66 @@
+# `barrel-roll` with an action wide enough for its reference (2026-10-21). barrel-roll's action reaches 1.0 rad either
+# side of home (scale 0.5 x clip 2.0), but its reference's tuck (roll_reference.npz, robots/crab-hd1910-hang/analysis/
+# roll_reference.py) moves each leg's J2 3.19 rad from home (-2.47 to +0.72) and each arm's J1, J2 and J3 1.3-1.4 rad,
+# over 69% of the motion: no policy can track it. Trained on it, crab-hang2-barrel-roll-s0 stood through the reference
+# (track_pose 0.26 in the tuck, 0.0 in the roll), strayed from it at 2.1 s and never went upside down (16 worlds from
+# standing, iterations 250 and 500). Here the action is 0.8 rad per unit, clipped at 4.5: up to 3.6 rad either side of
+# home, the joints' own limits bounding it further. Everything else is barrel-roll's.
+#
+# A controlled barrel roll from standing (the user, 2026-10-21): stand, tuck the limbs in, roll a full turn about the
+# body's forward axis, untuck and stand, following a reference motion (the robot's [references.roll]; for
+# crab-hd1910-hang: robots/crab-hd1910-hang/analysis/roll_reference.py, 6 s: 0.5 standing, 0.8 tucking, 3.0 rolling,
+# 1.0 untucking, 0.7 standing). The reference sets the pace, so the roll is as slow and even as it is; the rewards are
+# getup-biped's tracking terms, with joint speed and action changes priced harder than there so the limbs move
+# smoothly. Episodes start standing (most) or anywhere along the reference (as getup-biped does), and end when the
+# robot strays from it (after a short grace). The evaluation starts standing; the roll is done when the run's
+# evaluation shows the base upside down (up axis below -0.8) and then standing again (checked from the report).
+name = "barrel-roll-wide"
+episode_s = 7.0
+
+[start]
+states = { home = 0.6, reference = 0.4 }
+joint_noise = 0.05
+reference_noise = 0.05
+
+[reference]
+name = "roll"
+grace_s = 0.5
+max_height_error = 0.5        # heights
+max_gravity_error = 1.0       # squared distance of unit gravity vectors
+
+[action]                      # barrel-roll: 0.5 and 2.0 (+-1.0 rad)
+scale = 0.8
+clip = 4.5                    # +-3.6 rad around home: the tuck's 3.19 on the legs' J2
+filter = 0.3                  # ~3 Hz: smooth
+
+[rewards]
+track_pose = 0.5
+track_height = 1.0
+track_orientation = 2.0
+torque = -0.05
+action_rate = -0.3
+joint_vel = -0.005
+heat = -0.5
+fell = -5.0                   # strayed from the reference
+
+[params]
+clock_hz = 1.0
+track_pose_sigma = 0.15       # rad^2 per joint (loose: the tuck is the shape, not exact angles)
+track_height_sigma = 0.06
+track_gravity_sigma = 0.15
+heat_s = 3.0
+heat_margin = 0.8
+
+[termination]                 # only straying from the reference ends an episode
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]
+seconds = 7.0
+hold_s = 0.4
+
+[[evaluate.case]]
+label = "from standing"
+start = "home"
+worlds = 16
+success = "standing"

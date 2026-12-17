@@ -1,0 +1,57 @@
+{
+ "home": {
+  "LF_J0_joint": -1.0,
+  "LF_J1_joint": -0.5351,
+  "LF_J2_joint": 0.4,
+  "LF_J3_joint": -1.8,
+  "LF_J4_joint": 0.0,
+  "RF_J0_joint": 1.0,
+  "RF_J1_joint": -0.5351,
+  "RF_J2_joint": -0.4,
+  "RF_J3_joint": 1.8,
+  "RF_J4_joint": -0.0,
+  "LM_J0_joint": -0.4488,
+  "LM_J1_joint": 0.15,
+  "LM_J2_joint": -1.95,
+  "RM_J0_joint": 0.4488,
+  "RM_J1_joint": -0.15,
+  "RM_J2_joint": 1.95,
+  "LR_J0_joint": 0.632,
+  "LR_J1_joint": 0.15,
+  "LR_J2_joint": -1.95,
+  "RR_J0_joint": -0.632,
+  "RR_J1_joint": -0.15,
+  "RR_J2_joint": 1.95
+ },
+ "choice": {
+  "legs": {
+   "thigh": 0.15,
+   "knee": -1.95,
+   "yaw_mid": -0.45
+  },
+  "arm": {
+   "J0": -1.0,
+   "J1": -0.5351268162143006,
+   "J2": 0.40000000000000213,
+   "J3": -1.7999999999999998
+  },
+  "skid": "f",
+  "skid_at_mm": [
+   124.9,
+   47.6,
+   -97.7
+  ]
+ },
+ "start_pose": {
+  "max_nm": 0.1107,
+  "worst": "LM_J1_joint",
+  "height_mm": 81.5
+ },
+ "chosen": {
+  "max_nm": 0.0382,
+  "worst": "LF_J1_joint",
+  "height_mm": 97.0,
+  "tilt_deg": 0.08,
+  "sum_nm": 0.354
+ }
+}

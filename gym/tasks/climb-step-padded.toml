@@ -1,0 +1,90 @@
+# `climb-step` with a flat pad beside its band of steps, so that it fits on a GPU: the same steps (the first band,
+# the same seed: the same risers, 6-9 cm, and treads), the same starts (the pad's share is 0, so no episode starts
+# on it) and the same rewards; the evaluation walks the pad too, one more case.
+#
+# Why: robogym/warp_sim.py sizes MuJoCo Warp's contact buffers from the robot standing at the scene's origin, and the
+# steps put their first riser at x = 0 under the middle of the band, so with 6-9 cm risers the standing robot is
+# sunk into the riser there: 337 contacts against 45 on walk-terrain and 22 on the flat (crab-hd1910-hang, bundle
+# 5c632b276e2c2474), nconmax 12,132. MuJoCo Warp's convex collision then asked for 49.5 GB in one buffer at 1024
+# worlds, and climb-step ran out of memory on an empty GPU (crab-hang2-climb-step-smoke2, 2026-10-21; 11.9 GB at
+# 2048 worlds with the 2.5-4 cm risers). Bands lie side by side along y from -width/2; with the 4 m pad after the 3 m
+# steps, the steps span y -3.5..-0.5 and the origin is on the pad, 0.5 m from them, on flat ground: 9 contacts there,
+# so 324 contacts a world (pooled over the worlds) and 2,664 constraint rows. Walking the steps and the pad with the
+# terrain walk's policy (crab-hang2-walk-terrain-it1000-s0; CPU worlds, 16 s) no world made more than 35 contacts and
+# 163 rows.
+#
+# Everything else is climb-step.toml's, line for line; its header explains the task.
+name = "climb-step-padded"
+episode_s = 20.0
+
+[terrain]
+length = 16.0                 # m along x
+cell = 0.02                   # m
+seed = 0
+taper = 0.3                   # m: the band fades to flat over this at its sides
+start_margin = 0.5            # m: starts this far inside the band's sides
+start_end_margin = 6.0        # m: and this far from the field's ends: x in [-2, 2], the first riser at 0
+
+[[terrain.band]]
+name = "steps"
+kind = "steps"
+width = 3.0
+share = 1.0
+risers = [0.06, 0.09]         # m (2026-10-21, the user: higher, above the body's base; 0.025-0.04 before)
+tread = 0.5                   # m
+
+[[terrain.band]]              # climb-step-padded: flat ground under the origin (see the top), never a start
+name = "pad"
+kind = "flat"
+width = 4.0
+share = 0.0
+
+[commands]
+forward = [0.5, 2.0]          # heights/s
+sideways = [0.0, 0.0]
+turn = [0.0, 0.0]             # rad/s
+standing_share = 0.0
+focus_share = 0.0
+resample_s = [4.0, 8.0]
+
+[rewards]
+progress = 1.0
+track_velocity = 0.75
+track_turn = 0.4
+air_time = 1.0
+pose = 1.0
+alive = 0.1
+tilt = -3.0
+bounce = -0.2
+wobble = -0.02
+height = -1.0
+torque = -0.1
+over_rated = -0.3
+heat = -1.0
+joint_speed = -0.5
+action_rate = -0.05
+joint_limit = -5.0
+slip = -0.15
+posture = -0.3
+fell = -10.0
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+air_time_s = 0.12
+clock_hz = 2.0
+pose_moving_rad = 0.5
+pose_standing_rad = 0.15
+
+[termination]
+max_tilt_deg = 40.0
+min_height = 0.4              # of the standing height, above the ground under the base
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5
+
+[evaluate_terrain]            # robogym/evaluate.py: evaluate_terrain
+seconds = 16.0
+worlds = 8                    # per command
+commands = [["forward", [2.0, 0.0, 0.0]], ["forward, half", [1.0, 0.0, 0.0]]]    # heights/s, rad/s

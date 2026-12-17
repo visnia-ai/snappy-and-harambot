@@ -1,0 +1,296 @@
+{
+ "robot": "crab-hd1910-hang",
+ "task": "crab-dance-late2",
+ "model_hash": "1dc788e9c9f3d029",
+ "control_hz": 50,
+ "observation": [
+  [
+   "gyro",
+   3
+  ],
+  [
+   "gravity",
+   3
+  ],
+  [
+   "joint_pos_minus_home",
+   22
+  ],
+  [
+   "joint_vel",
+   22
+  ],
+  [
+   "last_action",
+   22
+  ],
+  [
+   "command_fwd_side_turn_normalised",
+   3
+  ],
+  [
+   "gait_clock_sin_cos",
+   2
+  ],
+  [
+   "move_index",
+   1
+  ]
+ ],
+ "clock_hz": 1.0,
+ "action": "target = home + action_scale * action (the filtered action), clipped to joint limits",
+ "action_scale": 0.3,
+ "action_filter": 0.25,
+ "action_filter_rule": "action += action_filter * (network_output - action), once per control step",
+ "joints": [
+  "LM_J0_joint",
+  "LM_J1_joint",
+  "LM_J2_joint",
+  "LR_J0_joint",
+  "LR_J1_joint",
+  "LR_J2_joint",
+  "LF_J0_joint",
+  "LF_J1_joint",
+  "LF_J2_joint",
+  "LF_J3_joint",
+  "LF_J4_joint",
+  "RM_J0_joint",
+  "RM_J1_joint",
+  "RM_J2_joint",
+  "RR_J0_joint",
+  "RR_J1_joint",
+  "RR_J2_joint",
+  "RF_J0_joint",
+  "RF_J1_joint",
+  "RF_J2_joint",
+  "RF_J3_joint",
+  "RF_J4_joint"
+ ],
+ "home": [
+  -0.45,
+  0.4,
+  -1.469,
+  0.25,
+  0.7,
+  -2.46901,
+  -0.5236,
+  -2.8798,
+  -1.2741,
+  -0.5411,
+  -0.0,
+  0.45,
+  -0.4,
+  1.469,
+  -0.25,
+  -0.7,
+  2.46901,
+  0.5236,
+  -2.8798,
+  1.2741,
+  0.5411,
+  0.0
+ ],
+ "limits": [
+  [
+   -0.7,
+   0.45
+  ],
+  [
+   -0.85,
+   1.35
+  ],
+  [
+   -2.725,
+   1.775
+  ],
+  [
+   -0.125,
+   1.5
+  ],
+  [
+   -0.85,
+   1.35
+  ],
+  [
+   -2.725,
+   1.775
+  ],
+  [
+   -2.25,
+   -0.075
+  ],
+  [
+   -4.725,
+   1.375
+  ],
+  [
+   -1.55,
+   1.625
+  ],
+  [
+   -1.775,
+   1.625
+  ],
+  [
+   -1.575,
+   -0.0
+  ],
+  [
+   -0.45,
+   0.7
+  ],
+  [
+   -1.35,
+   0.85
+  ],
+  [
+   -1.775,
+   2.725
+  ],
+  [
+   -1.5,
+   0.125
+  ],
+  [
+   -1.35,
+   0.85
+  ],
+  [
+   -1.775,
+   2.725
+  ],
+  [
+   0.075,
+   2.25
+  ],
+  [
+   -4.725,
+   1.375
+  ],
+  [
+   -1.625,
+   1.55
+  ],
+  [
+   -1.625,
+   1.775
+  ],
+  [
+   0.0,
+   1.575
+  ]
+ ],
+ "network_output_clip": 4.0,
+ "style": {
+  "switch_s": [
+   4.0,
+   8.0
+  ],
+  "move": [
+   {
+    "name": "crab dance",
+    "joint": [
+     {
+      "joints": [
+       "LM_J1_joint"
+      ],
+      "sin1": 0.35,
+      "sin2": 0.15
+     },
+     {
+      "joints": [
+       "RM_J1_joint"
+      ],
+      "sin1": 0.35,
+      "sin2": -0.15
+     },
+     {
+      "joints": [
+       "LR_J1_joint"
+      ],
+      "sin1": 0.2,
+      "sin2": 0.08
+     },
+     {
+      "joints": [
+       "RR_J1_joint"
+      ],
+      "sin1": 0.2,
+      "sin2": -0.08
+     },
+     {
+      "joints": [
+       "?[MR]_J0_joint",
+       "?[MR]_J2_joint"
+      ]
+     },
+     {
+      "joints": [
+       "LF_J2_joint"
+      ],
+      "offset": 0.25
+     },
+     {
+      "joints": [
+       "RF_J2_joint"
+      ],
+      "offset": -0.25
+     },
+     {
+      "joints": [
+       "LF_J3_joint"
+      ],
+      "offset": 0.3,
+      "sin1": 0.25
+     },
+     {
+      "joints": [
+       "RF_J3_joint"
+      ],
+      "offset": -0.3,
+      "sin1": 0.25
+     },
+     {
+      "joints": [
+       "LF_J1_joint",
+       "RF_J1_joint"
+      ],
+      "sin2": 0.1
+     },
+     {
+      "joints": [
+       "LF_J0_joint",
+       "RF_J0_joint"
+      ],
+      "sin1": 0.08
+     },
+     {
+      "joints": [
+       "LF_J4_joint"
+      ],
+      "offset": -0.3,
+      "sin2": 0.3
+     },
+     {
+      "joints": [
+       "RF_J4_joint"
+      ],
+      "offset": 0.3,
+      "sin2": -0.3
+     }
+    ]
+   }
+  ]
+ },
+ "style_rule": "the style joints' targets are their style reference (robogym/tasks.py style_reference: gait phase and command) + action_scale * action, the others home + ...",
+ "moves": [
+  "crab dance"
+ ],
+ "move_input": "index into moves (0 = the first)",
+ "command_scale": [
+  1e-06,
+  1e-06,
+  1e-06
+ ],
+ "home_height_m": 0.09453
+}

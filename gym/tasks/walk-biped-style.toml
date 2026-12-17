@@ -1,0 +1,94 @@
+# walk-biped-uniform with the rest of Mico's walk controller: its style reference for arms, neck and tail, and its
+# per-group action scales (robots/mico/mico-mujoco/mico/env.py: StyleConfig, style_reference, the style and
+# style_residual terms). In walk-biped the arms, neck and tail act around home and a `pose` term keeps every joint
+# near it; Mico's walk moves them around a motion timed by the gait clock (arms swing against the legs, the head bobs
+# and nods and looks into turns, the tail wags) and rewards staying on it.
+name = "walk-biped-style"
+episode_s = 20.0
+
+[commands]
+forward = [-0.53, 1.32]       # heights/s: -0.1..0.25 m/s on Mico
+sideways = [-0.42, 0.42]      # +-0.08 m/s
+turn = [-0.6, 0.6]            # rad/s
+standing_share = 0.3
+focus_share = 0.0             # Mico's own command distribution
+resample_s = [4.0, 8.0]
+
+[action]                      # Mico's per-group action scales (TaskConfig.action_scale, StyleConfig.scale_*)
+scale = 0.3                   # legs
+groups = [
+  { joints = ["*_shoulder_*", "*_elbow"], scale = 0.4 },
+  { joints = ["neck_*"], scale = 0.25 },
+  { joints = ["tail_*"], scale = 0.3 },
+]
+
+[style]                       # Mico's StyleConfig, for its joints (left-side signs; the right mirrors)
+full_speed = 1.06             # heights/s: 0.2 m/s, where the walking amplitudes are reached
+turn_speed = 0.6              # rad/s: turning in place swings half as much
+
+[[style.joint]]               # arm swing, opposite to the legs (the shoulder axes are mirrored: same sign both sides)
+joints = ["left_shoulder_pitch", "right_shoulder_pitch"]
+sin1 = -0.45
+[[style.joint]]               # arms out a little, flapping at step frequency
+joints = ["left_shoulder_roll"]
+offset = 0.2
+sin2 = 0.06
+[[style.joint]]
+joints = ["right_shoulder_roll"]
+offset = -0.2
+sin2 = -0.06
+[[style.joint]]               # elbows bounce once per step
+joints = ["left_elbow"]
+rise2 = -0.15
+[[style.joint]]
+joints = ["right_elbow"]
+rise2 = 0.15
+[[style.joint]]               # look into turns
+joints = ["neck_yaw"]
+turn = 0.5
+turn_clip = 0.6
+[[style.joint]]               # nose up a little, nod at step frequency
+joints = ["neck_pitch"]
+offset = -0.12
+sin2 = 0.06
+[[style.joint]]               # bob side to side once per stride
+joints = ["neck_roll"]
+sin1 = 0.10
+[[style.joint]]               # wag
+joints = ["tail_sway"]
+cos1 = 0.35
+
+[rewards]
+progress = 0.5                # robogym's: pays every bit of motion the right way (first shuffles)
+track_velocity = 1.5          # Mico tracking_lin_vel 1.5
+track_turn = 0.75             # Mico tracking_ang_vel 0.75
+feet_air_time = 2.0           # Mico 2.0
+contact_phase = 0.25          # Mico 0.25
+style = 0.5                   # Mico style 0.5
+style_residual = -0.5         # Mico -0.05, summed over the 10 style actions (robogym: the mean)
+alive = 0.25                  # Mico 0.25
+tilt = -2.0                   # Mico orientation -2.0
+bounce = -0.18                # Mico lin_vel_z -5 vz^2 = -5 h^2 (vz/h)^2
+wobble = -0.05                # Mico ang_vel_xy -0.05
+height = -0.7                 # Mico base_height -20 dz^2 = -20 h^2 (dz/h)^2
+torque = -0.2                 # Mico torques -0.01, summed over 20 servos (robogym: the mean)
+action_rate = -0.4            # Mico -0.02, summed over 20 actions
+joint_vel = -0.0005           # Mico -1e-4, summed over the 10 leg joints (robogym: the mean over 20)
+slip = -0.35                  # Mico feet_slip -5 v^2 summed over 2 feet = -5 * 2 h^2 (v/h)^2 mean
+posture = -1.0                # Mico stand_still -0.2, summed |q - home| over 10 legs (robogym: the mean over 20)
+joint_limit = -5.0            # robogym's
+fell = -10.0                  # Mico termination -10
+
+[params]
+clock_hz = 2.0                # Mico's gait period 0.5 s
+phase_first = [0]             # the first foot in the manifest (Mico: left) stands in the first half
+target_air_time_s = 0.2       # Mico target_air_time
+style_sigma = 0.015           # rad^2 per joint: Mico StyleConfig.tracking_sigma 0.15 summed over 10
+
+[termination]
+max_tilt_deg = 53.0           # Mico max_tilt_cos 0.6
+min_height = 0.48             # Mico 0.09 m of 0.189
+
+[disturb]
+push_every_s = [3.0, 6.0]
+push_speed = 1.6              # heights/s: 0.3 m/s on Mico

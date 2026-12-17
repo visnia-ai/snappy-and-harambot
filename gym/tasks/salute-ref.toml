@@ -1,0 +1,74 @@
+# An army salute, standing in the claws-down walk stance (2026-10-21, the user: "claw to face then extend forward"):
+# tracking the robot's [references.salute] (for crab-hd1910-hang: robots/crab-hd1910-hang/analysis/salute.py). The
+# reference: stand 0.5 s, the right claw rises to the right brow (J0 +90, J1 -170, J2 +80, J3 +40 deg) over 1.1 s, holds
+# 1 s, extends straight ahead at shoulder height (J0 +90, J1 +10, J2 -10, J3 +10; the elbow and wrist first, then the
+# shoulder: straight there, the claw passes through the face) over 0.9 s, holds 1 s, and comes back down over 1.1 s;
+# 6.0 s, every other joint at home, the finger closed. Played open-loop through robogym's sim and servo model it tilts
+# the body 0.5 deg at most, the base drifts 4 mm, the servos peak at 44% of stall; nothing clashes on the path.
+#
+# As backflip-ref, the actions move each joint around the reference's own angle (act_on_reference, 0.06 s ahead), so a
+# zero policy plays the salute open-loop, and a standing start begins it at t = 0 (home_at_start). Unlike the flips the
+# motion is slow and the tracking tight (track_pose_sigma 0.05 rad^2, as Mico's get-up), the actions small (0.3 rad
+# a unit), and the body should not move: the four legs' toes and the left claw pad stay down (still_feet over those,
+# params.gait_feet; the command is always zero here), the base stays put (still_base), and the smoothness terms of
+# walk-v4-smooth (action_rate, joint_vel, joint_acc). Mild shoves for robustness. Tilting past 25 deg ends an episode.
+name = "salute-ref"
+episode_s = 6.4
+
+[start]
+states = { home = 0.6, reference = 0.4 }
+joint_noise = 0.05
+reference_noise = 0.05
+
+[reference]
+name = "salute"
+act_on_reference = true
+home_at_start = true
+lead_s = 0.06
+grace_s = 0.3
+max_height_error = 0.3        # heights
+max_gravity_error = 0.2       # squared distance of unit gravity vectors (26 deg apart)
+
+[action]
+scale = 0.3
+clip = 3.0
+filter = 0.3
+
+[rewards]
+track_pose = 2.0
+track_height = 0.5
+track_orientation = 1.0
+still_feet = -1.0             # the four legs' toes and the left claw pad off the ground (params.gait_feet)
+still_base = -0.5
+torque = -0.05
+heat = -0.5
+action_rate = -0.5
+joint_vel = -0.01
+joint_acc = -1.0e-4
+fell = -5.0
+
+[params]
+track_pose_sigma = 0.05       # rad^2 per joint
+track_height_sigma = 0.05
+track_gravity_sigma = 0.05
+heat_s = 3.0
+heat_margin = 0.8
+gait_feet = ["*_foot", "LF_claw_pad"]
+
+[termination]
+max_tilt_deg = 25.0
+min_height = 0.5
+
+[disturb]
+push_every_s = [3.0, 6.0]
+push_speed = 0.5
+
+[evaluate]
+seconds = 6.4
+hold_s = 0.4
+
+[[evaluate.case]]
+label = "from standing"
+start = "home"
+worlds = 16
+success = "standing"

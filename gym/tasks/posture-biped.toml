@@ -1,0 +1,64 @@
+# Sit down and stand up on command: a goal input (0 = stand at home, 1 = sit) switched every few seconds. Mico's posture
+# task (robots/mico/mico-mujoco/mico/env.py: POSTURE_REWARDS, task_config("posture"), MicoWalkEnv._posture_terms) in
+# robogym's terms, so robogym and Mico's own trainer can be compared on the same robot.
+#
+# The poses are the robot's own: home (Mico's walk_ready crouch) and a keyframe of its model ("sit": legs forward,
+# hands propped behind). Reward weights are Mico's, converted from its sums over 20 servos and metres to robogym's
+# per-joint means and standing heights (each line says how); Mico stands 0.189 m tall.
+name = "posture-biped"
+episode_s = 12.0              # Mico 12 s
+
+[start]
+states = { home = 0.5, sit = 0.5 }    # Mico's init_states
+joint_noise = 0.1             # Mico init_joint_noise, rad
+base_speed = 0.53             # heights/s: Mico init_base_velocity 0.1 m/s
+base_spin = 0.3               # Mico init_base_angvel, rad/s
+
+[goals]
+poses = ["home", "sit"]       # the goal input: 0 stand (home), 1 sit
+switch_s = [3.0, 6.0]         # Mico goal_seconds
+
+[action]                      # every joint moves around home, 1.5 rad per unit (Mico full_action_scale 1.5), unfiltered
+scale = 1.5
+clip = 1.0
+filter = 1.0
+
+[rewards]
+goal_pose = 1.0               # Mico 1.0
+goal_height = 1.0             # Mico 1.0
+goal_orientation = 1.0        # Mico 1.0
+vertical_speed = -0.071       # Mico lin_vel_z -2 vz^2 (world frame, m/s) = -2 h^2 (vz / h)^2: sit down gently
+torque = -0.057               # Mico torques -0.005: -0.005 * 20 * (0.52 / 0.69)^2 (see getup-biped.toml)
+action_rate = -0.2            # Mico -0.01, summed over 20 actions
+joint_vel = -0.002            # Mico -1e-4, summed over 20 joints
+fell = -10.0                  # Mico termination -10
+
+[params]
+clock_hz = 2.0                # Mico's observation carries its gait clock in every task
+goal_pose_sigma = 0.025       # rad^2 per joint: Mico pose_sigma 0.5 summed over 20 servos
+goal_height_sigma = 0.0562    # heights^2: Mico height_sigma 0.002 m^2 / 0.1887^2
+goal_gravity_sigma = 0.1      # Mico gravity_sigma
+
+[termination]                 # Mico: the head touches the floor, or the torso tips past ~72.5 degrees (cos 0.3)
+max_tilt_deg = 72.5
+min_height = 0.0
+floor_contact = ["head"]
+
+[evaluate]                    # robogym/evaluate.py: evaluate_skill (and Mico's scripts/vet.py, the same cases)
+seconds = 8.0
+hold_s = 0.4                  # the pose (Mico's skill controller's tests) held this long
+falls = "termination"         # a fall: the head on the floor or tipped over, at any time
+
+[[evaluate.case]]
+label = "sit down"
+start = "home"
+goal = "sit"
+worlds = 8
+success = "sit"               # base within 3 cm of the sit pose's height, joints near it, still
+
+[[evaluate.case]]
+label = "stand up"
+start = "sit"
+goal = "home"
+worlds = 8
+success = "standing"          # upright, base above 0.165 m, both feet down, still

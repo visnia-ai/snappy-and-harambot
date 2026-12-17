@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>robot-gym</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>robot-gym</h1>
+  <p id="machine"></p>
+</header>
+
+<div class="layout">
+  <aside aria-label="Runs">
+    <h2>Runs</h2>
+    <ul id="runs"></ul>
+
+    <h2>New run</h2>
+    <form id="new-run">
+      <label>Name <input name="name" required pattern="[a-z0-9][a-z0-9\-]{0,40}" placeholder="crab-mini-walk-2"></label>
+      <div class="pair">
+        <label>Robot <select name="robot"></select></label>
+        <label>Task <select name="task"></select></label>
+      </div>
+      <div class="pair">
+        <label>Iterations <input name="iterations" type="number" min="5" max="5000" value="300"></label>
+        <label>Worlds <input name="worlds" type="number" min="16" max="4096" value="1024"></label>
+      </div>
+      <label>Start from <select name="resume"></select></label>
+      <button type="submit">Start training</button>
+      <p class="note" id="new-status" role="status"></p>
+    </form>
+  </aside>
+
+  <main id="main" hidden>
+    <section class="head">
+      <div>
+        <h2 id="run-name"></h2>
+        <p id="run-sub"></p>
+      </div>
+      <div class="state">
+        <span id="run-status" class="pill"></span>
+        <button type="button" id="stop" hidden>Stop</button>
+      </div>
+      <div class="progress" role="progressbar" aria-label="Training progress"><i id="bar"></i></div>
+      <dl id="facts"></dl>
+    </section>
+
+    <section class="split">
+      <div class="card">
+        <h3>What it does now</h3>
+        <div class="seg" role="group" aria-label="Which clip">
+          <button type="button" id="view-eval" aria-pressed="true">One crab, noise off</button>
+          <button type="button" id="view-grid" aria-pressed="false">Nine training worlds</button>
+        </div>
+        <video id="clip" muted loop autoplay playsinline controls></video>
+        <div class="scrub">
+          <input id="clip-pick" type="range" min="0" max="0" value="0" aria-label="Clip by training iteration">
+          <span id="clip-label"></span>
+          <label class="inline"><input type="checkbox" id="clip-follow" checked> newest</label>
+        </div>
+        <p class="note" id="clip-note"></p>
+      </div>
+
+      <div class="card">
+        <h3>Latest evaluation <span id="eval-when"></span></h3>
+        <div class="scroll"><table id="eval">
+          <thead><tr><th>Command</th><th class="num">Asked</th><th class="num">Got</th><th class="num">Tracking</th><th class="num">Falls</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <h3>Servo load, share of continuous rating</h3>
+        <div id="servos" class="bars"></div>
+        <p class="note">Average (RMS) torque over the evaluation, hardest-worked servos first. Past the line, a servo is being asked for more than it can sustain.</p>
+      </div>
+    </section>
+
+    <section>
+      <h3>Command tracking at each evaluation</h3>
+      <p class="note">Achieved speed as a share of the commanded speed, with exploration noise off. 100% is the target.</p>
+      <div id="tracking" class="grid small"></div>
+    </section>
+
+    <section>
+      <h3>Training</h3>
+      <div id="training" class="grid"></div>
+    </section>
+
+    <section>
+      <h3>Reward terms</h3>
+      <p class="note">Each term's raw value per step, averaged over all worlds, before its weight is applied.</p>
+      <div id="terms" class="grid small"></div>
+    </section>
+
+    <details>
+      <summary>Log</summary>
+      <pre id="log"></pre>
+    </details>
+  </main>
+
+  <main id="empty">
+    <p>No runs yet. Start one on the left, or from a terminal with <code>robogym train --robot crab-mini --task walk</code>.</p>
+  </main>
+</div>
+
+<div id="tip" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+# A calmer get-up (2026-10-22; the user, 2026-10-21: "getting up ... with more controlled movement, not frantic limb
+# movement before a sudden turn"). crab-hang2-getup-smooth-ft-s0 (plain getup, fine-tuned on getup-smooth-wide) gets
+# up from every start in 1.2-1.8 s but turns over about as fast as the plain one (peak roll/pitch rate 9-11 rad/s).
+# Smoothness priced from the start of training never learned to rise from the back (getup-smooth, getup-smooth-wide);
+# so this is a fine-tune of that policy with the turn's speed priced five times harder (wobble -0.25, was -0.05),
+# joint jolts priced (joint_acc, robogym's term since 2026-10-22) and action changes heavier (-0.5), all ramped in
+# over the first 60%. Everything else is getup-smooth-wide's.
+name = "getup-calm"
+episode_s = 12.0
+
+[start]
+states = { back = 0.3, side_left = 0.2, side_right = 0.2, fallen = 0.2, home = 0.1 }
+joint_noise = 0.1             # rad, on home
+bank_size = 256               # poses per lying bank (fallen: 1024)
+
+[action]                      # getup's reach: 0.5 rad per unit around home, up to +-2 rad; getup-smooth's filter (~3 Hz)
+scale = 0.5
+clip = 4.0
+filter = 0.3
+
+[rewards]
+upright = 1.0                 # -1 on its back .. 1 level
+rise = 1.0                    # base height / standing height, times how upright
+home_pose = 1.0               # joints near the standing pose, times how upright
+stood = 2.0                   # standing (up axis > 0.93, base > 0.874 heights, every foot down)
+torque = -0.1
+heat = -1.0                   # walk-v4's: servos past heat_margin of their rating (RMS over ~3 s)
+action_rate = -0.5
+joint_vel = -0.01             # (rad/s)^2, mean over joints
+wobble = -0.25                # roll and pitch rate, (rad/s)^2: a 3 rad/s turn costs 2.25 a step, a 10 rad/s flip 25
+joint_acc = -0.0001           # (rad/s^2)^2: the jolts (a walk runs 36-83 rad/s^2 RMS: 0.1-0.7 a step)
+joint_limit = -1.0
+
+[curriculum]                  # [start, end, floor]: from a fifth of the weight to all of it over the first 60%
+action_rate = [0.0, 0.6, 0.2]
+joint_vel = [0.0, 0.6, 0.2]
+wobble = [0.0, 0.6, 0.2]
+joint_acc = [0.0, 0.6, 0.2]
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+home_pose_sigma = 0.1         # rad^2, mean over joints
+
+[termination]                 # only the time ends an episode
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]                    # robogym/evaluate.py: evaluate_skill, from held-out start poses
+seconds = 12.0
+hold_s = 0.4                  # standing (upright, high, every foot down, still) held this long
+falls = "relapse"             # a fall: up, then down again (up axis under 0.5, or base under 0.58 heights, for 0.15 s)
+
+[[evaluate.case]]
+label = "from its back"
+start = "back"
+worlds = 16
+success = "standing"
+
+[[evaluate.case]]
+label = "from left side"
+start = "side_left"
+worlds = 16
+success = "standing"
+
+[[evaluate.case]]
+label = "from right side"
+start = "side_right"
+worlds = 16
+success = "standing"
+
+[[evaluate.case]]
+label = "from fallen"
+start = "fallen"
+worlds = 16
+success = "standing"

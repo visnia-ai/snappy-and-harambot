@@ -1,0 +1,32 @@
+# Agent Eyes in the repository's tools: Robot Studio's menu (assembly, checks, build sheet, electronics).
+# Not a robot that trains: adapter "design" (studio/design_adapter.py), no gym manifest.
+id = "agent-eyes"
+name = "Agent Eyes (camera glasses)"
+frame = { forward = "+x", left = "+y", up = "+z" }
+
+[studio]
+adapter = "design"
+port = 8790
+# the second layout (2026-11-20: the reference's form factor, fixed joints), cad/agent_eyes_v2.py. The first printed
+# layout (blocks at the corners, cad/agent_eyes.py, out/) is no longer shown (the user); its files stay on disk
+mjcf = "out/v2/mjcf/agent_eyes_v2.xml"    # cd robots/agent-eyes && ../../.venv/bin/python cad/agent_eyes_v2.py
+home = { file = "out/v2/tree.json", key = "home" }
+parts = "out/v2/studio"                   # written by the same script
+checks = "out/v2/checks"                  # not run yet for this layout (checks.run still reads the first one)
+
+[build]
+docs = ["README.md", "spec.md", "docs/*.md"]
+bom = "out/bom.json"
+bom_script = "cad/bom.py"
+
+[[build.cad]]
+run = "cad/agent_eyes_v2.py"
+
+
+# Studio's Camera tab: a live feed of 720p stills paced by the chip temperature (studio/studio/camera.py). Never the
+# glasses' /stream: video at 5 fps reached 56 °C, a still every 3 s about 45 °C (docs/software.md, heat).
+[camera]
+url = "http://agent-eyes.local"      # or the glasses' IP where mDNS does not resolve
+settings = "software/glasses.json"   # its `orient`, the same the bridge uses
+limit_c = 50                         # the chip temperature the feed never passes: paused at 49, resumed at 45
+min_interval_s = 1.0

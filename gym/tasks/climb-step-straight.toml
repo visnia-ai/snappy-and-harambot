@@ -1,0 +1,110 @@
+# 2026-10-21: risers 6-9 cm (the user: higher, even above the body's base; 2.5-4 before), the top of a pair 12-18 cm
+# up. Standing, the belly is 44 mm off the floor and the base origin 85 mm; the legs can lift the body about 63 mm
+# more (a toe reaches 152 mm below the base origin, 81 standing; kinematics, servo load and balance not included),
+# so these risers are climbed with the body raised 20-50 mm or pitched up over the edge (`height` charges 30 mm of
+# rise about 0.12 a step; tilt ends an episode past 40 deg). The figures below are for the 2.5-4 cm risers.
+#
+# `climb-step`, holding its heading and within the servos' rating: track_turn five times heavier (0.4 -> 2.0) and
+# heat four times (-1.0 -> -4.0), meant as a fine-tune of a climb-step policy.
+#
+# Fine-tuned from the terrain walk on climb-step, crab-hd1910-hang (bundle b2efe2c501e7e8d0; crab-hang-climb-step-s0,
+# 1000 iterations at 2048 worlds) got its base onto the first riser (3.5 cm) in every evaluation world, but none onto
+# the second (the pair's top, 7.3 cm): told to go straight it turned at +0.12 to +0.14 rad/s, so in 16 s it swung
+# round (net distance along x -0.22 m at full speed, 0.27 m at half, while its body-frame tracking read 70% and 94%),
+# and it climbed with its hardest servos at 1.10-1.14 of their continuous rating (RMS), past the rule that every run
+# stays under it. With no turn commanded the turn tolerance is 0.125 rad/s (tasks.py: sigma_w), so track_turn at 0.4
+# charged that curve 0.26 a step (here 1.32), and heat at -1.0 those loads about 0.26 a step (here about 1.0).
+# Nothing else changes.
+#
+# (climb-step:) Controlled climbing onto a step: walk-terrain's terrain system (robogym/scene.py) with one band of
+# steps only, its risers high enough to need a climb, walking forward. Fine-tuned from a terrain walk
+# (walk-terrain), as walk-terrain fine-tunes from a flat walk.
+#
+# Sizes for crab-hd1910-hang (bundle b2efe2c501e7e8d0; 9.0 cm standing). walk-terrain's risers are 1-2 cm, which its
+# walk steps over (toes 1-2 cm up in stride). Here each riser is drawn from 2.5-4 cm (0.28-0.45 standing heights):
+# up, up, then down, down, on 0.5 m treads (scene.py's steps kind), so the top of a pair is 5-8 cm up. The limit is
+# the body, not the legs: standing at home the base body's lowest mesh point is 48 mm above the floor, while a toe can
+# be lifted to 20 cm (kinematics, base held), so a riser near 5 cm would catch the belly as the front gets onto it;
+# 4 cm leaves it 8 mm to spare level, more as the front rises.
+#
+# Commands are forward only (0.5-2 heights/s; the range keeps walk-terrain's scale, 2.0, so the command input reads
+# the same to the fine-tuned policy; sideways and turning are 0). `progress` and `track_velocity` pay only for going
+# forward at the command, which on this band is climbing; `tilt` prices pitching, and an episode ends past 40
+# degrees (walk-terrain: 60), so a climb that nearly tips counts as a fall. Episodes start at a random point of the
+# band, set down there: x in [-2, 2] m, half on the flat within 2 m of the first riser (20 s at 0.5-2 heights/s is
+# 0.9-3.6 m), half over one up-up-down-down period.
+#
+# The evaluation (evaluate_terrain) walks the band along +x from just before its first riser for 16 s, at half and
+# full speed: distance, the highest ground reached under the base, and the share of worlds that reached the top of
+# the first pair (both risers up, within 5 mm), falls, servo loads.
+#
+# (walk-terrain:) the policy is blind (body sense only), the height terms and the termination measure the base
+# against the ground under it. (walk-v4:) `heat` penalises each servo's running RMS torque past 80% of its rating.
+name = "climb-step-straight"
+episode_s = 20.0
+
+[terrain]
+length = 16.0                 # m along x
+cell = 0.02                   # m
+seed = 0
+taper = 0.3                   # m: the band fades to flat over this at its sides
+start_margin = 0.5            # m: starts this far inside the band's sides
+start_end_margin = 6.0        # m: and this far from the field's ends: x in [-2, 2], the first riser at 0
+
+[[terrain.band]]
+name = "steps"
+kind = "steps"
+width = 3.0
+share = 1.0
+risers = [0.06, 0.09]         # m (2026-10-21, the user: higher, above the body's base; 0.025-0.04 before)
+tread = 0.5                   # m
+
+[commands]
+forward = [0.5, 2.0]          # heights/s
+sideways = [0.0, 0.0]
+turn = [0.0, 0.0]             # rad/s
+standing_share = 0.0
+focus_share = 0.0
+resample_s = [4.0, 8.0]
+
+[rewards]
+progress = 1.0
+track_velocity = 0.75
+track_turn = 2.0             # climb-step: 0.4
+air_time = 1.0
+pose = 1.0
+alive = 0.1
+tilt = -3.0
+bounce = -0.2
+wobble = -0.02
+height = -1.0
+torque = -0.1
+over_rated = -0.3
+heat = -4.0                   # climb-step: -1.0
+joint_speed = -0.5
+action_rate = -0.05
+joint_limit = -5.0
+slip = -0.15
+posture = -0.3
+fell = -10.0
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+air_time_s = 0.12
+clock_hz = 2.0
+pose_moving_rad = 0.5
+pose_standing_rad = 0.15
+
+[termination]
+max_tilt_deg = 40.0
+min_height = 0.4              # of the standing height, above the ground under the base
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5
+
+[evaluate_terrain]            # robogym/evaluate.py: evaluate_terrain
+seconds = 16.0
+worlds = 8                    # per command
+commands = [["forward", [2.0, 0.0, 0.0]], ["forward, half", [1.0, 0.0, 0.0]]]    # heights/s, rad/s

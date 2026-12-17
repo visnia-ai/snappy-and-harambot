@@ -1,0 +1,11 @@
+{
+  "source_run": "knuckle_walk_20261120_54a0c8ba",
+  "source_sha256": "031429d1b269d4b86d990dec68e7d14f767d8055582f17941b603ba39296774d",
+  "training_folder": "harambot_delay_20261211_provenance/trained/knuckle_walk",
+  "selected_file": "harambot_delay_20261211_provenance/trained/knuckle_walk/model.zip",
+  "selected_step": 160000,
+  "model_sha256": "6202ae8e7dbc1cffe041acebbbbeceea12b886ccf2eac06623e2561d32ecf5dd",
+  "norm_sha256": "0a9b8f8ab916134816438d5dc2c2e5bcbf105ae4f9d98267e7cb78552206b843",
+  "actor_delta_l2": 0.2741140127182007,
+  "simulation_only": true
+}

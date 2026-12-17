@@ -1,0 +1,253 @@
+{
+ "robot": "mico",
+ "task": "getup-biped",
+ "kind": "skill",
+ "model_hash": "e32dd140fb997cc0",
+ "seconds": 14.0,
+ "worlds_per_command": 16,
+ "worlds": 24,
+ "mass_kg": 1.087,
+ "home_height_m": 0.1887,
+ "hold_s": 0.4,
+ "falls_counted_as": "relapse",
+ "cases": [
+  {
+   "label": "from fallen",
+   "start": "fallen",
+   "goal": null,
+   "success": "standing",
+   "worlds": 16,
+   "success_rate": 0.0,
+   "time_to_success_s": null,
+   "at_end": 0.0,
+   "falls": 0,
+   "mech_power_w": 1.455,
+   "best_height_h": 0.608,
+   "end_height_h": 0.585,
+   "end_up": 0.393
+  },
+  {
+   "label": "from sitting",
+   "start": "sit",
+   "goal": null,
+   "success": "standing",
+   "worlds": 8,
+   "success_rate": 0.0,
+   "time_to_success_s": null,
+   "at_end": 0.0,
+   "falls": 0,
+   "mech_power_w": 0.418,
+   "best_height_h": 0.64,
+   "end_height_h": 0.373,
+   "end_up": 0.007
+  }
+ ],
+ "success_rate": 0.0,
+ "commands": [
+  {
+   "label": "from fallen",
+   "command": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tracking": 0.0,
+   "falls": 0,
+   "mech_power_w": 1.455,
+   "cost_of_transport": null
+  },
+  {
+   "label": "from sitting",
+   "command": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tracking": 0.0,
+   "falls": 0,
+   "mech_power_w": 0.418,
+   "cost_of_transport": null
+  }
+ ],
+ "falls": 0,
+ "joints": [
+  {
+   "name": "left_hip_yaw",
+   "rms_over_rated": 0.762,
+   "peak_over_stall": 1.37,
+   "time_over_rated": 0.129,
+   "peak_speed_over_noload": 0.796
+  },
+  {
+   "name": "left_hip_roll",
+   "rms_over_rated": 0.956,
+   "peak_over_stall": 1.501,
+   "time_over_rated": 0.205,
+   "peak_speed_over_noload": 0.571
+  },
+  {
+   "name": "left_hip_pitch",
+   "rms_over_rated": 1.282,
+   "peak_over_stall": 2.09,
+   "time_over_rated": 0.317,
+   "peak_speed_over_noload": 1.086
+  },
+  {
+   "name": "left_knee",
+   "rms_over_rated": 1.139,
+   "peak_over_stall": 1.24,
+   "time_over_rated": 0.301,
+   "peak_speed_over_noload": 1.167
+  },
+  {
+   "name": "left_ankle",
+   "rms_over_rated": 1.054,
+   "peak_over_stall": 1.401,
+   "time_over_rated": 0.311,
+   "peak_speed_over_noload": 0.972
+  },
+  {
+   "name": "right_hip_yaw",
+   "rms_over_rated": 0.845,
+   "peak_over_stall": 1.473,
+   "time_over_rated": 0.119,
+   "peak_speed_over_noload": 0.863
+  },
+  {
+   "name": "right_hip_roll",
+   "rms_over_rated": 1.136,
+   "peak_over_stall": 1.212,
+   "time_over_rated": 0.354,
+   "peak_speed_over_noload": 0.58
+  },
+  {
+   "name": "right_hip_pitch",
+   "rms_over_rated": 1.355,
+   "peak_over_stall": 1.431,
+   "time_over_rated": 0.416,
+   "peak_speed_over_noload": 0.917
+  },
+  {
+   "name": "right_knee",
+   "rms_over_rated": 1.12,
+   "peak_over_stall": 1.697,
+   "time_over_rated": 0.392,
+   "peak_speed_over_noload": 1.188
+  },
+  {
+   "name": "right_ankle",
+   "rms_over_rated": 0.813,
+   "peak_over_stall": 1.33,
+   "time_over_rated": 0.17,
+   "peak_speed_over_noload": 0.86
+  },
+  {
+   "name": "left_shoulder_pitch",
+   "rms_over_rated": 2.262,
+   "peak_over_stall": 1.567,
+   "time_over_rated": 0.496,
+   "peak_speed_over_noload": 1.151
+  },
+  {
+   "name": "left_shoulder_roll",
+   "rms_over_rated": 2.293,
+   "peak_over_stall": 1.408,
+   "time_over_rated": 0.371,
+   "peak_speed_over_noload": 1.078
+  },
+  {
+   "name": "left_elbow",
+   "rms_over_rated": 1.63,
+   "peak_over_stall": 1.821,
+   "time_over_rated": 0.314,
+   "peak_speed_over_noload": 1.143
+  },
+  {
+   "name": "right_shoulder_pitch",
+   "rms_over_rated": 1.693,
+   "peak_over_stall": 1.819,
+   "time_over_rated": 0.364,
+   "peak_speed_over_noload": 1.132
+  },
+  {
+   "name": "right_shoulder_roll",
+   "rms_over_rated": 2.219,
+   "peak_over_stall": 1.493,
+   "time_over_rated": 0.248,
+   "peak_speed_over_noload": 1.038
+  },
+  {
+   "name": "right_elbow",
+   "rms_over_rated": 1.207,
+   "peak_over_stall": 1.551,
+   "time_over_rated": 0.33,
+   "peak_speed_over_noload": 1.096
+  },
+  {
+   "name": "neck_yaw",
+   "rms_over_rated": 1.154,
+   "peak_over_stall": 1.61,
+   "time_over_rated": 0.282,
+   "peak_speed_over_noload": 0.842
+  },
+  {
+   "name": "neck_pitch",
+   "rms_over_rated": 1.027,
+   "peak_over_stall": 1.333,
+   "time_over_rated": 0.248,
+   "peak_speed_over_noload": 0.939
+  },
+  {
+   "name": "neck_roll",
+   "rms_over_rated": 0.798,
+   "peak_over_stall": 1.274,
+   "time_over_rated": 0.164,
+   "peak_speed_over_noload": 0.563
+  },
+  {
+   "name": "tail_sway",
+   "rms_over_rated": 1.721,
+   "peak_over_stall": 0.818,
+   "time_over_rated": 0.471,
+   "peak_speed_over_noload": 1.817
+  }
+ ],
+ "worst_joint": "left_shoulder_roll",
+ "worst_rms_over_rated": 2.293,
+ "rated_nm": {
+  "left_hip_yaw": 0.13,
+  "left_hip_roll": 0.13,
+  "left_hip_pitch": 0.13,
+  "left_knee": 0.13,
+  "left_ankle": 0.13,
+  "right_hip_yaw": 0.13,
+  "right_hip_roll": 0.13,
+  "right_hip_pitch": 0.13,
+  "right_knee": 0.13,
+  "right_ankle": 0.13,
+  "left_shoulder_pitch": 0.13,
+  "left_shoulder_roll": 0.13,
+  "left_elbow": 0.13,
+  "right_shoulder_pitch": 0.13,
+  "right_shoulder_roll": 0.13,
+  "right_elbow": 0.13,
+  "neck_yaw": 0.13,
+  "neck_pitch": 0.13,
+  "neck_roll": 0.13,
+  "tail_sway": 0.07
+ },
+ "feet": [
+  {
+   "name": "left_foot_collision",
+   "duty": 0.51,
+   "slip_mps": 0.0176
+  },
+  {
+   "name": "right_foot_collision",
+   "duty": 0.739,
+   "slip_mps": 0.0118
+  }
+ ],
+ "policy": "mico-getup-rg-s0 (robogym)",
+ "trainer": "robogym"
+}

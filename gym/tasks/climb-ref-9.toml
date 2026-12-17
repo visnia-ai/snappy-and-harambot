@@ -1,0 +1,90 @@
+# Climbing a 9 cm step by tracking a scripted climb known to work in this sim (2026-10-22): climb-ref-6 (its header
+# explains the scheme) with both risers 9 cm and the reference [references.climb9]: the same crawl, each stage's settings
+# from a stage-wise cross-entropy search (robots/crab-hd1910-hang/analysis/climb_search.py search 90; climb_replay.py 90
+# --staged x --reference climb9), the arms leaning to a climbing posture that keeps their links 9 mm higher, the body on
+# nearly straight legs (the belly clears a 9 cm top by 2-3 cm at most: the legs hold the base at most 0.159 m up).
+# Claws on the top in 4 s, the body over the edge at 25 s, the middle and rear legs up, standing on the top at 35.3 s;
+# 35.8 s with the half second standing first. The 9 cm climb is fragile: run as one world rather than in the batch of 32
+# the search ran (arithmetic rounding differently in the last bit) it ends elsewhere, so the policy has more to correct.
+#
+# Trained 1000 iterations (crab-hang2-climb-ref-9-s0): the policy loses the reference at 7.9 s (one claw onto the top,
+# the body 7 cm behind by 10 s); 0/16 climbed, nominal and randomised (analysis/policy_eval.py).
+name = "climb-ref-9"
+episode_s = 37.0
+
+[terrain]                     # climb-step-padded's, the two risers 9 cm (climb_search.py terrain_cfg(0.09))
+length = 16.0
+cell = 0.02
+seed = 0
+taper = 0.3
+start_margin = 0.5
+start_end_margin = 6.0
+
+[[terrain.band]]
+name = "steps"
+kind = "steps"
+width = 3.0
+share = 1.0
+risers = [0.09, 0.09]
+tread = 0.5
+
+[[terrain.band]]              # flat ground under the origin, so MuJoCo Warp sizes its contact buffers on the flat
+name = "pad"                  # (climb-step-padded.toml's header)
+kind = "flat"
+width = 4.0
+share = 0.0
+
+[start]
+states = { home = 0.35, reference = 0.65 }
+joint_noise = 0.03
+reference_noise = 0.03
+
+[reference]
+name = "climb9"
+in_place = true
+in_place_noise = 0.005        # m, in x and y
+act_on_reference = true
+home_at_start = true
+lead_s = 0.02
+grace_s = 0.5
+max_height_error = 0.4        # heights (36 mm)
+max_gravity_error = 0.3       # squared distance of unit gravity vectors (32 deg apart)
+max_position_error = 0.6      # heights (54 mm)
+
+[action]
+scale = 0.5                   # +-1.5 rad around the reference's angle
+clip = 3.0
+filter = 0.3                  # as the scripted controller's
+
+[rewards]
+track_pose = 1.0
+track_height = 1.0
+track_orientation = 1.0
+track_position = 1.0
+torque = -0.05
+action_rate = -0.1
+joint_vel = -0.002
+heat = -0.5
+fell = -5.0                   # strayed from the reference
+
+[params]
+track_pose_sigma = 0.1        # rad^2 per joint
+track_height_sigma = 0.05
+track_gravity_sigma = 0.1
+track_position_sigma = 0.1
+heat_s = 3.0
+heat_margin = 0.8
+
+[termination]                 # only straying from the reference ends an episode
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]
+seconds = 37.0
+hold_s = 0.4
+
+[[evaluate.case]]
+label = "from standing"
+start = "home"
+worlds = 8
+success = "standing"

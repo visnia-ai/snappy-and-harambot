@@ -1,0 +1,60 @@
+[project]
+name = "robotics"
+version = "0.1.0"
+description = "Small printed robots from spec to CAD to checks to MuJoCo training and Robot Studio, in one place"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "robot-gym",                 # gym/: robogym, the MuJoCo training gym
+    "robot-studio",              # studio/: Robot Studio, the browser app
+    "build123d==0.13.0",         # CAD on OpenCascade (OCP 8)
+    "bd_warehouse",              # standard screws, nuts and heat-set inserts
+    "mujoco==3.15.0",
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "trimesh>=4.4",
+    "python-fcl>=0.7",           # collision tests in the design checks
+    "rtree>=1.3",
+    "pillow>=10",
+    "matplotlib>=3.9",
+]
+
+[project.optional-dependencies]
+gpu = ["robot-gym[gpu]", "warp-lang==1.18.0"]   # MuJoCo Warp, for robogym on an NVIDIA GPU
+
+[dependency-groups]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+# Brax (JAX) for the monkey's MJX trainer (mico-mujoco/scripts/train_mjx.py) run from the root environment. Harambot
+# v1.1's own project (robots/harambot-v1.1/mico-mujoco) has the same in its `gpu` group, which its remote.py uses.
+# Install: uv sync --group train-jax
+train-jax = [
+    "brax>=0.12",                                         # brax 0.14 calls jax.device_put_replicated, gone in jax 0.10
+    "jax>=0.5,<0.10 ; sys_platform != 'linux'",
+    "jax[cuda12]>=0.5,<0.10 ; sys_platform == 'linux'",
+    "mujoco-mjx[warp]>=3.2",                              # MuJoCo Warp backend (mjx impl="warp"), pins its warp-lang
+]
+onshape = ["onshape-to-robot>=1.8.3"]                     # the monkey's legacy Onshape import (mico/onshape_import.py)
+
+[tool.uv]
+package = false
+conflicts = [[{ group = "train-jax" }, { extra = "gpu" }]]   # mujoco-mjx and mujoco-warp pin different warp-langs
+
+[tool.uv.workspace]
+members = ["gym", "studio"]
+
+[tool.uv.sources]
+robot-gym = { workspace = true }
+robot-studio = { workspace = true }
+# On Linux take torch's CUDA 12.8 build, which also runs on NVIDIA drivers older than the default wheel needs
+# (gym/README.md), so `uv sync` works there.
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'linux'" }]
+# ... and Warp's CUDA 12 build, from NVIDIA's release (PyPI's Linux wheel needs a newer driver), for robogym's GPU extra.
+warp-lang = [{ url = "https://github.com/NVIDIA/warp/releases/download/v1.18.0/warp_lang-1.18.0+cu12-py3-none-manylinux_2_28_x86_64.whl", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'", extra = "gpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["checks/tests", "gym/tests", "studio/tests", "tools/tests"]

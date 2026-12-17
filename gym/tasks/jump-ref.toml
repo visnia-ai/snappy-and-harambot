@@ -1,0 +1,78 @@
+# A vertical jump from standing, tracking a motion known to work in this sim (2026-10-21, the user: can the HD-1910
+# hanging-hip crab jump, every foot and every other part off the floor at once, and land standing?). The reference
+# (the robot's [references.jump]; for crab-hd1910-hang: robots/crab-hd1910-hang/analysis/jump_search.py vertical 80,
+# then jump_replay.py vertical --reference jump) is a staged scripted controller's motion in robogym's own physics
+# and servo model (BAM's HD-1910 at 6 V): stand 0.5 s, push off on the legs and claws, lift-off at 0.88 s (the centre
+# of mass leaving at 0.64 m/s and rising 10 mm more), 0.20 s with nothing touching the floor (the lowest collision-hull
+# point up to 78 mm above it, the legs folded up), land crouched and stand, 4.6 s in all; tilt in the air 15 deg,
+# drift 5 mm. Played open-loop on 32 randomised training copies of the robot, all 32 left the floor (>= 5 mm for
+# >= 0.05 s) and all 32 ended standing.
+#
+# As backflip-ref (its header explains the scheme): the actions move each joint around the reference's own angle
+# (act_on_reference, lead_s ahead for the servos' lag), so a policy that outputs nothing already plays the motion
+# open-loop; training adds what keeps it on the reference with the randomised robot. Played so (zero actions, nominal
+# robot), it jumps a little early and lower than the scripted controller did (0.14 s off the floor, 51 mm): with
+# backflip-ref's lead of 0.06 s the base came 0.69 standing heights below the reference's for a moment as it fell,
+# past a 0.6 stray limit; with 0.02 s at most 0.26 (and the joints 0.024 rad^2 off), so lead_s 0.02, and the limit 0.8
+# as the base moves over 1 m/s in the jump. Episodes start standing (most;
+# home_at_start: a standing start begins the jump) or anywhere along the reference (fewer than backflip-ref: a start
+# in mid-flight is made at rest, which no jump passes through), and end when the body strays from it (after a short
+# grace). The evaluation starts standing; judge the run by the share of worlds that leave the floor and land
+# standing (robots/crab-hd1910-hang/analysis/policy_eval.py), not by "standing" alone: standing still also stands.
+#
+# Trained 1000 iterations on crab-hd1910-hang (crab-hang2-jump-ref-s0, GPU, 4096 worlds): from a standing start every
+# world jumped (>= 5 mm clear for >= 0.05 s) and landed standing, 32/32 nominal and 32/32 on randomised copies of the
+# robot (median clearance 56 mm, 0.16 s off the floor; analysis/policy_eval.py); its heading turns about 20 deg in the
+# jump (nothing tracks the heading); hardest servo RF_J1 at 1.22 of rated RMS over the episode (a comparison only).
+name = "jump-ref"
+episode_s = 5.0
+
+[start]
+states = { home = 0.8, reference = 0.2 }
+joint_noise = 0.05
+reference_noise = 0.05
+
+[reference]
+name = "jump"
+act_on_reference = true
+home_at_start = true          # a standing start begins the jump (else standing is where the reference ends)
+lead_s = 0.02
+grace_s = 0.3
+max_height_error = 0.8        # heights
+max_gravity_error = 1.0       # squared distance of unit gravity vectors (60 deg apart)
+
+[action]
+scale = 0.5                   # +-1.5 rad around the reference's angle
+clip = 3.0
+filter = 0.3                  # as the scripted controller's
+
+[rewards]
+track_pose = 1.0
+track_height = 1.0
+track_orientation = 2.0
+torque = -0.05
+action_rate = -0.1
+joint_vel = -0.002
+heat = -0.5
+fell = -5.0                   # strayed from the reference
+
+[params]
+track_pose_sigma = 0.3        # rad^2 per joint
+track_height_sigma = 0.1
+track_gravity_sigma = 0.3
+heat_s = 3.0
+heat_margin = 0.8
+
+[termination]                 # only straying from the reference ends an episode
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]
+seconds = 5.0
+hold_s = 0.4
+
+[[evaluate.case]]
+label = "from standing"
+start = "home"
+worlds = 16
+success = "standing"

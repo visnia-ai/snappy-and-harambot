@@ -1,0 +1,301 @@
+{
+ "summary": "One 400 mAh LiPo in the left temple feeds the XIAO ESP32-S3 Sense in the right corner block through the power switch in the left block; the lead runs along the brow bar. The XIAO streams the OV5640 autofocus camera over 2.4 GHz Wi-Fi (its U.FL antenna lies in the right temple) to a laptop, where a small bridge keeps the latest frames, turns the wearer's speech into text and serves both to the agent over MCP. Hold the look button to talk to the agent (the Sense board's microphone); a short press pins a frame. The recording LED lights whenever a frame or sound leaves the glasses. Answers are spoken on the laptop. USB-C charges the cell and doubles as a wired webcam link.",
+ "notes": [
+  "Charge through the XIAO's USB-C with the switch ON (its charger feeds the cell through BAT+; with the switch off the cell is cut off from it). Charging runs at 100 mA: about 4 h from empty.",
+  "Solder the cell's leads to the XIAO's BAT+ and BAT- pads (on the back of the XIAO) before fitting the expansion board; the switch sits in BAT+ only. Cut the cell's leads 15 mm from its protection board and splice two 26 AWG wires, one at a time. Round each hinge the wires lie side by side, never sleeved together.",
+  "The battery voltage reaches D2 through two 100 kOhm resistors (half of it, with 100 nF across the lower one): the firmware reports it and powers down below 3.4 V. The cell's own protection board cuts off at 3.0 V.",
+  "Talking: hold the look button, speak, release. The LED blinks while the microphone records; the bridge transcribes on the laptop (nothing leaves the laptop but what the agent is sent). In a loud workshop, a headset microphone on the laptop is the fallback.",
+  "The recording LED is driven by the firmware from the camera's state, not by the user: nothing streams with the LED dark. A tester should check that before every session.",
+  "Check the polarity at the BAT pads with a multimeter before closing the block. Never short the cell's leads while splicing: one wire at a time."
+ ],
+ "components": [
+  {
+   "id": "usb",
+   "label": "USB-C charger or laptop",
+   "detail": "5 V, any USB-C cable: charging, flashing and the wired webcam mode (UVC)",
+   "where": "Off the glasses",
+   "kind": "power",
+   "parts": []
+  },
+  {
+   "id": "battery",
+   "label": "LiPo cell, 400 mAh",
+   "detail": "602035, 3.7 V, protection board, listed 400 mAh (no datasheet: cut-off and current rating unknown); 37 x 20 x 6 mm, pressed against the temple's outer wall by the cover's spring tongue",
+   "where": "Left temple",
+   "kind": "power",
+   "parts": [
+    "battery"
+   ]
+  },
+  {
+   "id": "switch",
+   "label": "Power switch",
+   "detail": "ECE ESP1010 subminiature slide switch (SPDT), in BAT+; its knob 1.2 mm out of the wall",
+   "where": "Left block, outer wall",
+   "kind": "power",
+   "parts": [
+    "switch",
+    "wire"
+   ]
+  },
+  {
+   "id": "divider",
+   "label": "Battery sense",
+   "detail": "2 x 100 kOhm divider + 100 nF, on the XIAO's D2 pad (ADC)",
+   "where": "Right block",
+   "kind": "control",
+   "parts": [
+    "divider_r",
+    "divider"
+   ]
+  },
+  {
+   "id": "xiao",
+   "label": "XIAO ESP32-S3 Sense",
+   "detail": "ESP32-S3R8 (2 cores, 240 MHz, 8 MB PSRAM, 8 MB flash), Wi-Fi 4 + BLE 5, LiPo charger (100 mA), expansion board with PDM mic, microSD and the camera connector",
+   "where": "Right block",
+   "kind": "control",
+   "parts": [
+    "xiao"
+   ]
+  },
+  {
+   "id": "camera",
+   "label": "OV5640 AF camera",
+   "detail": "5 MP (2592 x 1944), autofocus, on the expansion board's 24-pin FPC; heat sink on its back",
+   "where": "Right block, behind the window (folded forward on its flex)",
+   "kind": "sensor",
+   "parts": [
+    "camera"
+   ]
+  },
+  {
+   "id": "mic",
+   "label": "PDM microphone",
+   "detail": "MEMS PDM microphone on the Sense expansion board (CLK GPIO42, DATA GPIO41): hold the look button to talk; 16 kHz mono to the laptop's speech-to-text. Sound reaches it through the block's vents",
+   "where": "Right block",
+   "kind": "audio",
+   "parts": [
+    "xiao"
+   ]
+  },
+  {
+   "id": "led",
+   "label": "Recording LED",
+   "detail": "3 mm red, 1 kOhm from D0: lit whenever a frame leaves the camera, blinking while the microphone records",
+   "where": "Right block, front face",
+   "kind": "display",
+   "parts": [
+    "led",
+    "resistors"
+   ]
+  },
+  {
+   "id": "button",
+   "label": "Look button",
+   "detail": "6 x 6 x 5 mm tactile switch to D1 (internal pull-up): short press = pin this moment for the agent; hold = talk to the agent",
+   "where": "Right block, outer face",
+   "kind": "sensor",
+   "parts": [
+    "button",
+    "wire"
+   ]
+  },
+  {
+   "id": "antenna",
+   "label": "2.4 GHz antenna",
+   "detail": "The XIAO's flex antenna on U.FL, held against the right temple's outer wall by two printed lips (away from the head)",
+   "where": "Right temple",
+   "kind": "sensor",
+   "parts": [
+    "xiao"
+   ]
+  },
+  {
+   "id": "laptop",
+   "label": "Laptop bridge",
+   "detail": "software/agent_eyes_bridge.py: finds agent-eyes.local, keeps the last 30 s of frames, turns speech into text (Whisper, on the laptop), serves frames and words as MCP tools, or drives the agent per utterance (--drive)",
+   "where": "Desk",
+   "kind": "control",
+   "parts": []
+  },
+  {
+   "id": "agent",
+   "label": "AI agent",
+   "detail": "Claude Code, Codex or any MCP client: look / capture / recent / pinned / wait_for_voice / voice / status",
+   "where": "Laptop",
+   "kind": "control",
+   "parts": []
+  },
+  {
+   "id": "speaker",
+   "label": "Laptop speaker or earbuds",
+   "detail": "The agent's answers read aloud by the bridge (--speak: macOS say / espeak); a speaker in the left temple is a version 2 option",
+   "where": "Desk",
+   "kind": "audio",
+   "parts": []
+  }
+ ],
+ "connections": [
+  {
+   "from": "usb",
+   "to": "xiao",
+   "kind": "charge",
+   "label": "USB-C 5 V: charges the cell at 100 mA; also flashing and the wired webcam mode"
+  },
+  {
+   "from": "battery",
+   "to": "switch",
+   "kind": "LiPo 3.0-4.2 V",
+   "label": "BAT+ through the left hinge and along the brow (two 26 AWG wires)"
+  },
+  {
+   "from": "switch",
+   "to": "xiao",
+   "kind": "LiPo 3.0-4.2 V",
+   "label": "BAT+ pad; BAT- goes straight from the cell to the BAT- pad"
+  },
+  {
+   "from": "switch",
+   "to": "divider",
+   "kind": "LiPo 3.0-4.2 V",
+   "label": "switched BAT+"
+  },
+  {
+   "from": "divider",
+   "to": "xiao",
+   "kind": "data",
+   "label": "D2 (ADC): half the cell's voltage"
+  },
+  {
+   "from": "xiao",
+   "to": "camera",
+   "kind": "data",
+   "label": "24-pin FPC: 8-bit DVP, SCCB, XCLK"
+  },
+  {
+   "from": "mic",
+   "to": "xiao",
+   "kind": "audio",
+   "label": "PDM clock and data (on the board), recorded while the button is held"
+  },
+  {
+   "from": "xiao",
+   "to": "led",
+   "kind": "data",
+   "label": "D0 -> 1 kOhm -> LED -> GND"
+  },
+  {
+   "from": "button",
+   "to": "xiao",
+   "kind": "data",
+   "label": "D1 and GND: two short 26 AWG wires inside the right block"
+  },
+  {
+   "from": "xiao",
+   "to": "antenna",
+   "kind": "RF 2.4 GHz",
+   "label": "U.FL coax (1.13 mm) through the right hinge"
+  },
+  {
+   "from": "antenna",
+   "to": "laptop",
+   "kind": "RF 2.4 GHz",
+   "label": "Wi-Fi: MJPEG stream, stills, speech (WAV), status (HTTP); mDNS agent-eyes.local"
+  },
+  {
+   "from": "laptop",
+   "to": "agent",
+   "kind": "data",
+   "label": "MCP over stdio: images and the wearer's words as text"
+  },
+  {
+   "from": "agent",
+   "to": "speaker",
+   "kind": "audio",
+   "label": "answers, spoken (text to speech on the laptop)"
+  }
+ ],
+ "parts": [
+  {
+   "id": "xiao",
+   "item": "Seeed XIAO ESP32-S3 Sense (113991115)",
+   "qty": 1,
+   "price": 32.35,
+   "shop": "Amazon.de",
+   "url": "https://www.amazon.de/dp/B0C69FFVHH"
+  },
+  {
+   "id": "camera",
+   "item": "Seeed OV5640 autofocus camera for XIAO ESP32-S3 Sense (114993115), with heat sink",
+   "qty": 1,
+   "price": 13.27,
+   "shop": "OpenELAB",
+   "url": "https://openelab.io/products/seeed-studio-ov5640-camera-for"
+  },
+  {
+   "id": "battery",
+   "item": "LiPo 602035, 400 mAh, protection board, 37 x 20 x 6 mm",
+   "qty": 1,
+   "price": 11.79,
+   "shop": "Amazon.de",
+   "url": "https://www.amazon.de/dp/B0FBCNWH5N"
+  },
+  {
+   "id": "switch",
+   "item": "ECE ESP1010 subminiature slide switch, SPDT (reichelt SS ESP101)",
+   "qty": 1,
+   "price": 0.69,
+   "shop": "reichelt",
+   "url": "https://www.reichelt.com/lu/en/shop/product/slide_switch_1_x_spdt_upright_print_pitch_2_54-112178"
+  },
+  {
+   "id": "button",
+   "item": "Tactile switch 6 x 6 mm, 5 mm tall, THT (reichelt TASTER 9302)",
+   "qty": 1,
+   "price": 0.2,
+   "shop": "reichelt",
+   "url": "https://www.reichelt.com/lu/en/shop/product/short-stroke_key_6x6_mm_height_5_0_mm_12_v_vertical-44579"
+  },
+  {
+   "id": "led",
+   "item": "3 mm red diffused LED, Kingbright L-7104ID",
+   "qty": 1,
+   "price": 0.15,
+   "shop": "reichelt",
+   "url": "https://www.reichelt.com/lu/en/shop/product/led_3_mm_bedrahtet_rot_20_mcd_40_-230827"
+  },
+  {
+   "id": "resistors",
+   "item": "Resistor 1 kOhm, metal film 0207 (the LED)",
+   "qty": 1,
+   "price": 0.07,
+   "shop": "reichelt",
+   "url": "https://www.reichelt.com/lu/en/shop/product/widerstand_metallschicht_1_00_kohm_0207_0_6_w_1_-11403"
+  },
+  {
+   "id": "divider_r",
+   "item": "Resistor 100 kOhm, metal film 0207 (the battery divider)",
+   "qty": 2,
+   "price": 0.09,
+   "shop": "reichelt",
+   "url": "https://www.reichelt.com/lu/en/shop/product/widerstand_metallschicht_100_kohm_0207_0_6_w_1_-11458"
+  },
+  {
+   "id": "divider",
+   "item": "Ceramic capacitor 100 nF X7R, 2.5 mm pitch (the battery divider)",
+   "qty": 1,
+   "price": 0.05,
+   "shop": "reichelt",
+   "url": "https://www.reichelt.com/lu/en/shop/product/vielschicht-kerko_100_nf_100_v_x7r_10_rm_2_5_ammo-329838"
+  },
+  {
+   "id": "wire",
+   "item": "Silicone wire 26 AWG, 7 colours (owned): the battery lead and the button",
+   "qty": 1,
+   "price": 0.0,
+   "shop": "owned",
+   "url": "https://www.amazon.de/dp/B07TV54V2T"
+  }
+ ]
+}

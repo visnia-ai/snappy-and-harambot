@@ -1,0 +1,11 @@
+{
+  "source_run": "rollerblade_normal_20261111_2166924e",
+  "source_sha256": "ae6fddf63abde9ebe121c6aebbc25624795c0d63b97a9741bf647384aa4c6f69",
+  "training_folder": "harambot_delay_20261211_provenance/trained/rollerblade_normal",
+  "selected_file": "harambot_delay_20261211_provenance/blend90/rollerblade_normal/model.zip",
+  "selected_step": 102400,
+  "model_sha256": "06cae3e2b1412c29060b45ae7b87a858383cb87b5d265ac6d73ac460649ee5ec",
+  "norm_sha256": "8b00de16a042fdecc9b6512da98661739931adae1ac09361a18a01da098e218a",
+  "actor_delta_l2": 0.1253223866224289,
+  "simulation_only": true
+}

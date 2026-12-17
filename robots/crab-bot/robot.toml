@@ -1,0 +1,27 @@
+# The Crab Bot Mini in the repository's tools (Robot Studio's robot menu; see studio/studio/robot.py).
+id = "crab-mini"
+name = "Crab Mini"
+frame = { forward = "+x", left = "+y", up = "+z" }
+
+[gym]
+manifest = "gym/robots/crab-mini.toml"
+also = ["gym/bundles/crab-lean/*.toml", "gym/bundles/crab-mini/*.toml"]   # its earlier, frozen designs
+
+[studio]
+hidden = true                        # off Robot Studio's menu (the user, 2026-11-04); builds and checks still run
+adapter = "robogym"
+port = 8771
+parts = "out_mini/studio"            # .venv/bin/python -m tools.export_parts robots/crab-bot
+checks = "out_mini/checks"           # .venv/bin/python -m checks.run robots/crab-bot (the Checks tab)
+joint_groups = { legs = ["?[MR]_J[012]_joint", "LF_J[012]_joint", "RF_J[012]_joint"], claws = ["?F_J[34]_joint"] }
+
+[build]                              # the Build view: the priced BOM (cad/bom.py writes it) and the docs
+bom = "out_mini/bom.json"
+bom_script = "cad/bom.py"
+bom_env = { VARIANT = "mini" }
+docs = ["README.md", "spec.md", "docs/mini.md", "docs/*.md"]
+
+# How its generated outputs (out*/: STEP, meshes, MJCF, tree.json) are rebuilt: each step runs the repository's
+# Python with these arguments, in this folder (or in `cwd` under it), in order (tools/integration_test.py).
+[[build.cad]]
+run = "cad/crab_mini.py"

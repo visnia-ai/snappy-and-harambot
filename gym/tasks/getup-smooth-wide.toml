@@ -1,0 +1,92 @@
+# `getup-smooth` with getup's reach and the smoothness priced in gradually (2026-10-21). getup-smooth's action reaches
+# 1.2 rad either side of home (scale 0.3 x clip 4.0), getup's 2.0 (0.5 x 4.0). Trained on it, crab-hang2-getup-smooth-s0
+# never got up from its back (0%) or from fallen (6%) through iteration 750 (left side 50%, right 69%: the starts that
+# lie nearly upright), the up axis flat at -0.19 while the exploration noise fell to its floor. The plain getup's policy
+# (crab-hd1910-getup-s0, the original HD-1910 crab) moved 8-11 joints 1.9-2.0 rad from home rising from its back or a
+# side; from the back 56% of its get-up samples had a joint past 1.2 rad (rollout, 16 worlds a case). Here: getup's
+# range (scale 0.5, clip 4.0), the slow filter kept (0.3, ~3 Hz), and the three smoothness prices (action_rate,
+# joint_vel, wobble) at a fifth of their weight until 40% of the run, all of it from 80%, so that the get-up is found
+# first (the plain getup found it between iterations 500 and 750 of 1500) and made smooth after. The evaluation and
+# every other weight are getup-smooth's.
+#
+# `getup`, controlled (the user, 2026-10-21: the get-up flailed its limbs, then turned over all at once): the same
+# starts, rewards and evaluation, with limb speed and action changes priced about ten and six times harder, the body's
+# roll and pitch rate priced (`wobble`), a slower action (0.3 rad per unit, a ~3 Hz filter) and longer episodes (12 s),
+# so getting up slowly costs nothing and a sudden flip does.
+#
+# Get up: back to the standing pose from lying on the back or on a side (or anywhere a drop leaves it), without a
+# reference motion. For robots with none (the crabs; Mico's getup-biped tracks one). The arms may help.
+#
+# Episodes start lying on the back, on the left or the right side (robogym/starts.py: make_lying, dropped that way up
+# with the servos holding about the standing pose), fallen any way (make_fallen), or standing. Nothing ends an episode
+# but the time: a robot that cannot right itself one way must find another. The rewards count how far along it is:
+# the up axis (from -1 on its back to 1 level), then, as far as it is upright, its height and its joints' distance
+# from the standing pose, then standing itself (the skill evaluation's test). Servo heat is priced as walk-v4 prices
+# it: the evaluation's RMS must stay under the continuous rating.
+name = "getup-smooth-wide"
+episode_s = 12.0
+
+[start]
+states = { back = 0.3, side_left = 0.2, side_right = 0.2, fallen = 0.2, home = 0.1 }
+joint_noise = 0.1             # rad, on home
+bank_size = 256               # poses per lying bank (fallen: 1024)
+
+[action]                      # getup's reach: 0.5 rad per unit around home, up to +-2 rad; getup-smooth's filter (~3 Hz)
+scale = 0.5
+clip = 4.0
+filter = 0.3
+
+[rewards]
+upright = 1.0                 # -1 on its back .. 1 level
+rise = 1.0                    # base height / standing height, times how upright
+home_pose = 1.0               # joints near the standing pose, times how upright
+stood = 2.0                   # standing (up axis > 0.93, base > 0.874 heights, every foot down)
+torque = -0.1
+heat = -1.0                   # walk-v4's: servos past heat_margin of their rating (RMS over ~3 s)
+action_rate = -0.3
+joint_vel = -0.01             # (rad/s)^2, mean over joints
+wobble = -0.05                # roll and pitch rate, (rad/s)^2: a 3 rad/s flip costs 0.45 a step
+joint_limit = -1.0
+
+[curriculum]                  # [start, end, floor]: a fifth of the weight until 40% of the run, all of it from 80%
+action_rate = [0.4, 0.8, 0.2]
+joint_vel = [0.4, 0.8, 0.2]
+wobble = [0.4, 0.8, 0.2]
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+home_pose_sigma = 0.1         # rad^2, mean over joints
+
+[termination]                 # only the time ends an episode
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]                    # robogym/evaluate.py: evaluate_skill, from held-out start poses
+seconds = 12.0
+hold_s = 0.4                  # standing (upright, high, every foot down, still) held this long
+falls = "relapse"             # a fall: up, then down again (up axis under 0.5, or base under 0.58 heights, for 0.15 s)
+
+[[evaluate.case]]
+label = "from its back"
+start = "back"
+worlds = 16
+success = "standing"
+
+[[evaluate.case]]
+label = "from left side"
+start = "side_left"
+worlds = 16
+success = "standing"
+
+[[evaluate.case]]
+label = "from right side"
+start = "side_right"
+worlds = 16
+success = "standing"
+
+[[evaluate.case]]
+label = "from fallen"
+start = "fallen"
+worlds = 16
+success = "standing"

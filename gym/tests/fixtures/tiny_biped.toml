@@ -1,0 +1,30 @@
+name = "tiny-biped"
+mjcf = "tiny_biped.xml"
+base_body = "base"
+imu_site = "imu"
+forward = "-y"
+feet = ["left_foot", "right_foot"]
+home = { left_hip = 0.0, right_hip = 0.0, tail_sway = 0.0 }
+
+[contacts]
+head = ["head"]
+
+[servo]
+model = "bam"
+bam = "xl330/m6"
+kp_fw = 1600
+vin = 5.0
+rated_nm = 0.10
+stall_nm = 0.52
+noload_rad_s = 10.8
+
+[[servo.group]]
+joints = ["tail_*"]
+model = "position"
+rated_nm = 0.07
+stall_nm = 0.2
+noload_rad_s = 10.5
+
+[control]
+sim_dt = 0.002
+decimation = 10

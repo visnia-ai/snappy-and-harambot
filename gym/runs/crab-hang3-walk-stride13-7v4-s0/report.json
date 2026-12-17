@@ -1,0 +1,443 @@
+{
+ "robot": "crab-hd1910-hang",
+ "task": "walk-stride13",
+ "model_hash": "1dc788e9c9f3d029",
+ "seconds": 8.0,
+ "worlds_per_command": 8,
+ "mass_kg": 1.238,
+ "home_height_m": 0.0945,
+ "commands": [
+  {
+   "label": "stand",
+   "command": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "commanded": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "achieved": [
+    0.0,
+    -0.0,
+    -0.0008
+   ],
+   "tracking": 0.999,
+   "falls": 0,
+   "mech_power_w": 0.015,
+   "cost_of_transport": null,
+   "feet_duty": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "label": "forward",
+   "command": [
+    2.0,
+    0,
+    0
+   ],
+   "commanded": [
+    0.1891,
+    0.0,
+    0.0
+   ],
+   "achieved": [
+    0.1308,
+    0.0171,
+    -0.013
+   ],
+   "tracking": 0.692,
+   "falls": 0,
+   "mech_power_w": 1.404,
+   "cost_of_transport": 0.88,
+   "feet_duty": [
+    0.567,
+    0.474,
+    0.412,
+    0.508,
+    0.537,
+    0.563
+   ]
+  },
+  {
+   "label": "forward, half",
+   "command": [
+    1.0,
+    0,
+    0
+   ],
+   "commanded": [
+    0.0945,
+    0.0,
+    0.0
+   ],
+   "achieved": [
+    0.0871,
+    -0.0037,
+    0.0084
+   ],
+   "tracking": 0.921,
+   "falls": 0,
+   "mech_power_w": 0.849,
+   "cost_of_transport": 0.8,
+   "feet_duty": [
+    0.532,
+    0.519,
+    0.473,
+    0.542,
+    0.521,
+    0.415
+   ]
+  },
+  {
+   "label": "backward",
+   "command": [
+    -1.2,
+    0,
+    0
+   ],
+   "commanded": [
+    -0.1134,
+    0.0,
+    0.0
+   ],
+   "achieved": [
+    -0.0934,
+    -0.0016,
+    0.0077
+   ],
+   "tracking": 0.823,
+   "falls": 0,
+   "mech_power_w": 1.45,
+   "cost_of_transport": 1.28,
+   "feet_duty": [
+    0.598,
+    0.48,
+    0.498,
+    0.527,
+    0.588,
+    0.543
+   ]
+  },
+  {
+   "label": "sideways",
+   "command": [
+    0,
+    1.0,
+    0
+   ],
+   "commanded": [
+    0.0,
+    0.0945,
+    0.0
+   ],
+   "achieved": [
+    -0.0087,
+    0.0924,
+    0.0233
+   ],
+   "tracking": 0.977,
+   "falls": 0,
+   "mech_power_w": 1.051,
+   "cost_of_transport": 0.93,
+   "feet_duty": [
+    0.516,
+    0.534,
+    0.549,
+    0.491,
+    0.554,
+    0.503
+   ]
+  },
+  {
+   "label": "sideways, right",
+   "command": [
+    0,
+    -1.0,
+    0
+   ],
+   "commanded": [
+    0.0,
+    -0.0945,
+    0.0
+   ],
+   "achieved": [
+    0.0057,
+    -0.0776,
+    -0.0138
+   ],
+   "tracking": 0.821,
+   "falls": 0,
+   "mech_power_w": 0.837,
+   "cost_of_transport": 0.89,
+   "feet_duty": [
+    0.555,
+    0.509,
+    0.482,
+    0.535,
+    0.544,
+    0.547
+   ]
+  },
+  {
+   "label": "turn",
+   "command": [
+    0,
+    0,
+    1.0
+   ],
+   "commanded": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "achieved": [
+    0.0099,
+    0.0032,
+    0.9594
+   ],
+   "tracking": 0.959,
+   "falls": 0,
+   "mech_power_w": 1.523,
+   "cost_of_transport": null,
+   "feet_duty": [
+    0.605,
+    0.476,
+    0.448,
+    0.564,
+    0.499,
+    0.492
+   ]
+  },
+  {
+   "label": "turn, right",
+   "command": [
+    0,
+    0,
+    -1.0
+   ],
+   "commanded": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "achieved": [
+    -0.0132,
+    0.0081,
+    -0.9367
+   ],
+   "tracking": 0.937,
+   "falls": 0,
+   "mech_power_w": 1.744,
+   "cost_of_transport": null,
+   "feet_duty": [
+    0.604,
+    0.426,
+    0.472,
+    0.565,
+    0.493,
+    0.508
+   ]
+  }
+ ],
+ "falls": 0,
+ "joints": [
+  {
+   "name": "LM_J0_joint",
+   "rms_over_rated": 0.371,
+   "peak_over_stall": 0.514,
+   "time_over_rated": 0.026,
+   "peak_speed_over_noload": 0.429
+  },
+  {
+   "name": "LM_J1_joint",
+   "rms_over_rated": 0.475,
+   "peak_over_stall": 0.584,
+   "time_over_rated": 0.045,
+   "peak_speed_over_noload": 0.432
+  },
+  {
+   "name": "LM_J2_joint",
+   "rms_over_rated": 0.367,
+   "peak_over_stall": 0.384,
+   "time_over_rated": 0.013,
+   "peak_speed_over_noload": 0.307
+  },
+  {
+   "name": "LR_J0_joint",
+   "rms_over_rated": 0.337,
+   "peak_over_stall": 0.407,
+   "time_over_rated": 0.016,
+   "peak_speed_over_noload": 0.627
+  },
+  {
+   "name": "LR_J1_joint",
+   "rms_over_rated": 0.345,
+   "peak_over_stall": 0.344,
+   "time_over_rated": 0.013,
+   "peak_speed_over_noload": 0.477
+  },
+  {
+   "name": "LR_J2_joint",
+   "rms_over_rated": 0.281,
+   "peak_over_stall": 0.349,
+   "time_over_rated": 0.016,
+   "peak_speed_over_noload": 0.46
+  },
+  {
+   "name": "LF_J0_joint",
+   "rms_over_rated": 0.419,
+   "peak_over_stall": 0.389,
+   "time_over_rated": 0.019,
+   "peak_speed_over_noload": 0.395
+  },
+  {
+   "name": "LF_J1_joint",
+   "rms_over_rated": 0.478,
+   "peak_over_stall": 0.468,
+   "time_over_rated": 0.07,
+   "peak_speed_over_noload": 0.406
+  },
+  {
+   "name": "LF_J2_joint",
+   "rms_over_rated": 0.379,
+   "peak_over_stall": 0.338,
+   "time_over_rated": 0.005,
+   "peak_speed_over_noload": 0.372
+  },
+  {
+   "name": "LF_J3_joint",
+   "rms_over_rated": 0.346,
+   "peak_over_stall": 0.354,
+   "time_over_rated": 0.01,
+   "peak_speed_over_noload": 0.331
+  },
+  {
+   "name": "LF_J4_joint",
+   "rms_over_rated": 0.14,
+   "peak_over_stall": 0.215,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.095
+  },
+  {
+   "name": "RM_J0_joint",
+   "rms_over_rated": 0.34,
+   "peak_over_stall": 0.511,
+   "time_over_rated": 0.013,
+   "peak_speed_over_noload": 0.64
+  },
+  {
+   "name": "RM_J1_joint",
+   "rms_over_rated": 0.495,
+   "peak_over_stall": 0.463,
+   "time_over_rated": 0.053,
+   "peak_speed_over_noload": 0.513
+  },
+  {
+   "name": "RM_J2_joint",
+   "rms_over_rated": 0.331,
+   "peak_over_stall": 0.328,
+   "time_over_rated": 0.008,
+   "peak_speed_over_noload": 0.39
+  },
+  {
+   "name": "RR_J0_joint",
+   "rms_over_rated": 0.293,
+   "peak_over_stall": 0.388,
+   "time_over_rated": 0.01,
+   "peak_speed_over_noload": 0.455
+  },
+  {
+   "name": "RR_J1_joint",
+   "rms_over_rated": 0.346,
+   "peak_over_stall": 0.403,
+   "time_over_rated": 0.026,
+   "peak_speed_over_noload": 0.579
+  },
+  {
+   "name": "RR_J2_joint",
+   "rms_over_rated": 0.334,
+   "peak_over_stall": 0.303,
+   "time_over_rated": 0.008,
+   "peak_speed_over_noload": 0.276
+  },
+  {
+   "name": "RF_J0_joint",
+   "rms_over_rated": 0.415,
+   "peak_over_stall": 0.384,
+   "time_over_rated": 0.008,
+   "peak_speed_over_noload": 0.395
+  },
+  {
+   "name": "RF_J1_joint",
+   "rms_over_rated": 0.396,
+   "peak_over_stall": 0.372,
+   "time_over_rated": 0.031,
+   "peak_speed_over_noload": 0.417
+  },
+  {
+   "name": "RF_J2_joint",
+   "rms_over_rated": 0.404,
+   "peak_over_stall": 0.313,
+   "time_over_rated": 0.026,
+   "peak_speed_over_noload": 0.286
+  },
+  {
+   "name": "RF_J3_joint",
+   "rms_over_rated": 0.302,
+   "peak_over_stall": 0.278,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.372
+  },
+  {
+   "name": "RF_J4_joint",
+   "rms_over_rated": 0.082,
+   "peak_over_stall": 0.137,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.072
+  }
+ ],
+ "worst_joint": "RM_J1_joint",
+ "worst_rms_over_rated": 0.495,
+ "feet": [
+  {
+   "name": "LM_foot",
+   "duty": 0.622,
+   "slip_mps": 0.0148
+  },
+  {
+   "name": "LR_foot",
+   "duty": 0.552,
+   "slip_mps": 0.0118
+  },
+  {
+   "name": "LF_claw_pad",
+   "duty": 0.542,
+   "slip_mps": 0.0262
+  },
+  {
+   "name": "RM_foot",
+   "duty": 0.591,
+   "slip_mps": 0.014
+  },
+  {
+   "name": "RR_foot",
+   "duty": 0.592,
+   "slip_mps": 0.0161
+  },
+  {
+   "name": "RF_claw_pad",
+   "duty": 0.571,
+   "slip_mps": 0.0199
+  }
+ ],
+ "iteration": 1000
+}

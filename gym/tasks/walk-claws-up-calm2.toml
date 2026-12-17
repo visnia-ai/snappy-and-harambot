@@ -1,0 +1,120 @@
+# walk-claws-up-calm, second try (2026-10-21). walk-claws-up-calm (tilt -10, bounce -1, wobble -0.3, 60% of starts claws
+# down; crab-hang2-walk-claws-up-calm-s0, 400 iterations from crab-hang2-walk-claws-up-smooth2-s0) took the switch from
+# claws down from 19-21 to 17-19 deg of body tilt and lost tracking (forward 92%, backward 83%, from 108% and 110%).
+# What drives the rush: lifted_contact (-2 a step with both pads on the floor) has the policy tear the claws off the
+# floor at once, the middle legs opening to the wide stance in the same 0.1 s, the body rising to 1.36 standing heights
+# and pitching 18 deg nose down. Here lifted_contact is a quarter as heavy (-0.5; an arm on the floor still ends the
+# episode after the 1.5 s grace), and the body rising is priced (height -5, from -1; 0.36 heights up costs 0.65 a step),
+# with calm's tilt, bounce, wobble and starts. Meant as a fine-tune of crab-hang2-walk-claws-up-smooth2-s0.
+#
+# walk-claws-up-smooth at half its smoothness prices (2026-10-21). Fine-tuned 600 iterations from the same source run, walk-claws-up-smooth
+# (crab-hang2-walk-claws-up-smooth-s0) came out smoother than the dance on every figure but cost tracking beyond the ~10% allowed
+# (robots/crab-hd1910-hang/analysis/smoothness.py, 16 worlds a command, against the source run):
+#   joints 0.98 rad/s RMS (1.62), joint acceleration 29 rad/s^2 (60), the body's roll and pitch rates 14 and 17 deg/s
+#   RMS (22 and 26); tracking forward 97% (118%), backward 63% (109%), sideways 107% (117%), turning 85% (95%), no falls;
+#   tilt walking backward and sideways 12-14 deg RMS (11-12).
+# Here action_rate -0.25, joint_vel -0.01, joint_acc -5e-5 and wobble -0.1 (half of those; the source's: -0.05, none,
+# none, -0.02), to find the trade between them. Meant as a fine-tune of the same source run; everything else is
+# walk-claws-up-smooth's.
+#
+# walk-claws-up-wide, smoother (2026-10-21, the user: "A good baseline of smooth movement is the dance"). Meant as a
+# fine-tune of a walk-claws-up-wide run (crab-hang2-walk-claws-up-wide-s0); its [home] (pose B, the wide stance), its
+# [start] (the claws-down transition starts, with 1.5 s to lift the claws) and everything else are kept, except:
+#
+# - smoothness priced much harder. Measured on the source run (robots/crab-hd1910-hang/analysis/smoothness.py, 16
+#   worlds, stand/forward/backward/sideways/turn at the task's top speeds), walking: joints 1.8-2.3 rad/s RMS, joint
+#   acceleration 69-83 rad/s^2 RMS (the dance, crab-hang2-crab-dance-wide2-s0: 1.2 rad/s, 47 rad/s^2), the filtered
+#   action changing 0.17-0.20 a step, the body's roll and pitch rates 18-44 deg/s RMS with peaks of 56-108 deg/s, and
+#   10-12 deg of tilt RMS walking backward and sideways (the dance: 5). At the source's weights action_rate (-0.05) and
+#   wobble (-0.02) cost about 0.002 and 0.015 a step, against about 5 of reward walking. Here action_rate -0.5,
+#   joint_vel -0.02, the new joint_acc -1e-4 (mean squared joint acceleration) and wobble -0.2, as walk-v4-smooth;
+# - no [curriculum]: in a fine-tune the still_* weights would fall back to a quarter of their value and ramp up again.
+#
+# The claws' fingers are not locked here (held up, they are not feet). The goal: smoothness toward the dance's figures,
+# tracking within ~10% of the source run, no new falls.
+name = "walk-claws-up-calm2"
+episode_s = 20.0
+
+[start]                       # (transitions: where a skill switch hands the robot over)
+states = { home = 0.4, robot_home = 0.6 }    # walk-claws-up-smooth2: 0.6, 0.4
+joint_noise = 0.08
+
+[home]                        # pose B and the wide stance, as walk-claws-up-wide
+"LF_J0_joint" = -0.5236
+"LF_J1_joint" = -2.8798
+"LF_J2_joint" = -1.2741
+"LF_J3_joint" = -0.5411
+"RF_J0_joint" = 0.5236
+"RF_J1_joint" = -2.8798
+"RF_J2_joint" = 1.2741
+"RF_J3_joint" = 0.5411
+"LM_J0_joint" = -0.45
+"RM_J0_joint" = 0.45
+"LM_J1_joint" = 0.4
+"RM_J1_joint" = -0.4
+"LM_J2_joint" = -1.469
+"RM_J2_joint" = 1.469
+
+[commands]
+forward = [-1.5, 2.0]
+sideways = [-1.0, 1.0]
+turn = [-1.0, 1.0]            # rad/s
+standing_share = 0.2
+focus_share = 0.4
+resample_s = [4.0, 8.0]
+
+[action.bounds]               # the arm roll (J1) within +-180 deg, as walk-claws-up-wide
+"?F_J1_joint" = [-3.1416, 3.1416]
+
+[rewards]
+progress = 1.0
+track_velocity = 0.75
+track_turn = 2.0
+air_time = 1.0
+pose = 1.0
+alive = 0.1
+tilt = -10.0                  # walk-claws-up-smooth2: -3.0
+bounce = -1.0                 # -0.2
+wobble = -0.3                 # walk-claws-up-smooth2: -0.1
+height = -5.0                 # walk-claws-up-smooth2: -1.0
+torque = -0.1
+over_rated = -0.3
+heat = -1.0
+joint_speed = -0.5
+action_rate = -0.25           # source -0.05; walk-claws-up-smooth: -0.5
+joint_vel = -0.01             # walk-claws-up-smooth: -0.02
+joint_acc = -5.0e-5           # walk-claws-up-smooth: -1e-4
+joint_limit = -5.0
+slip = -0.15
+posture = -0.3
+fell = -10.0
+still_joints = -1.0
+still_base = -2.0
+still_feet = -1.5
+still_action = -10.0
+lifted_contact = -0.5         # walk-claws-up-smooth2: -2.0
+lifted_height = 0.5
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+air_time_s = 0.12
+clock_hz = 2.0
+pose_moving_rad = 0.5
+pose_standing_rad = 0.15
+gait_feet = ["*_foot"]
+lifted_feet = ["*_claw_pad"]
+lift_height = 0.4
+
+[contacts]
+arms = ["subtree:LF_shoulder_link", "subtree:RF_shoulder_link"]
+
+[termination]
+floor_contact_grace_s = 1.5
+max_tilt_deg = 60.0
+min_height = 0.4
+floor_contact = ["arms"]
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5

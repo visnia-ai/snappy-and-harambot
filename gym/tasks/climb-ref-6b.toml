@@ -1,0 +1,118 @@
+# climb-ref-6, holding the robot's heading and with room to fall behind and catch up (2026-10-22): meant as a fine-tune
+# of a climb-ref-6 policy. Trained 1000 iterations on climb-ref-6 (crab-hang2-climb-ref-6-s0), the crab followed the
+# climb for about 25 s (claws on the top, body raised) but fell behind the reference's forward travel (3-10 cm) while
+# turning about 25 deg and drifting 10 cm sideways (no term tracks the heading), and strayed past max_position_error
+# (0.6 standing heights) at 24.8 s from every standing start; an episode then ends, so a policy never practises
+# catching up. Here: track_heading (the reference's heading), the stray limits about twice as loose (position 1.5
+# heights, height 0.6, gravity 0.5), track_position twice as heavy. Nothing else changes.
+#
+# (climb-ref-6:)
+# Climbing a 6 cm step by tracking a scripted climb known to work in this sim (2026-10-22, the user: "revisit climbing
+# step using heuristics you come up with such feeling out height with claws and gaining leverage"; the climb-step tasks
+# never trained: their policies learned to stand still before the riser).
+#
+# The reference (the robot's [references.climb6]; for crab-hd1910-hang: robots/crab-hd1910-hang/analysis/
+# climb_search.py's controller, played by climb_replay.py 60 --reference climb6) is a blind, sensor-triggered crawl in
+# robogym's own physics and servo model: feet and claw pads placed by inverse kinematics in the body frame, lowered until
+# they touch; a claw stepping forward is blocked by the riser, slides up it until free (the highest point the riser
+# pushed it back at is the step's height), goes over and down onto the top; the other claw follows; the body is raised
+# until the belly clears the sensed top (more when an arm touches the ground) and crawls on (body forward, rear pair,
+# middle pair, each claw), the claws on the top for support, each foothold kept clear of the edge (re-anchored by where
+# feet land, by leg odometry and a foot that lands on the riser's slope stepping again), the legs coming up pair by pair;
+# on the top it eases into the standing pose. 58.6 s; its stages and what each needed: climb_search.py's docstring.
+#
+# The reference was recorded where it happens: the robot standing at x -0.25 m, y -2.0 m (the steps band's middle),
+# facing +x, the riser's foot at x -0.02 and its top edge at 0 (the terrain is climb-step-padded's with both risers 6 cm).
+# [reference] in_place keeps every start there (robogym/starts.py): a point of the climb as recorded, or standing at its
+# first frame; track_position and max_position_error hold the robot to where the reference is, as track_height (world
+# height) does to how high, so standing still before the riser strays from it.
+#
+# As backflip-ref and jump-ref: the actions move each joint around the reference's own angle (act_on_reference), so a
+# policy that outputs nothing plays the climb open-loop; training adds what keeps it on the reference with the
+# randomised robot. Starts: standing at the start (a third) or anywhere along the climb (the climb is slow, so a point
+# of it at rest is nearly a state it passes through). The evaluation: robots/crab-hd1910-hang/analysis/policy_eval.py
+# RUN climb (all four feet and both claw pads on the top and standing, nominal and randomised robots).
+#
+# Fine-tuned from crab-hang2-climb-ref-6-s0 (crab-hang2-climb-ref-6b-s0, stopped at iteration 500): at 250 it strayed
+# at 49 s instead of 24.8 but still got no rear foot onto the top; at 500 it no longer reached the step.
+name = "climb-ref-6b"
+episode_s = 60.0
+
+[terrain]                     # climb-step-padded's, the two risers 6 cm (climb_search.py terrain_cfg(0.06))
+length = 16.0
+cell = 0.02
+seed = 0
+taper = 0.3
+start_margin = 0.5
+start_end_margin = 6.0
+
+[[terrain.band]]
+name = "steps"
+kind = "steps"
+width = 3.0
+share = 1.0
+risers = [0.06, 0.06]
+tread = 0.5
+
+[[terrain.band]]              # flat ground under the origin, so MuJoCo Warp sizes its contact buffers on the flat
+name = "pad"                  # (climb-step-padded.toml's header)
+kind = "flat"
+width = 4.0
+share = 0.0
+
+[start]
+states = { home = 0.35, reference = 0.65 }
+joint_noise = 0.03
+reference_noise = 0.03
+
+[reference]
+name = "climb6"
+in_place = true
+in_place_noise = 0.005        # m, in x and y
+act_on_reference = true
+home_at_start = true
+lead_s = 0.02
+grace_s = 0.5
+max_height_error = 0.6        # heights (54 mm; climb-ref-6: 0.4)
+max_gravity_error = 0.5       # squared distance of unit gravity vectors (41 deg apart; climb-ref-6: 0.3)
+max_position_error = 1.5      # heights (135 mm; climb-ref-6: 0.6)
+
+[action]
+scale = 0.5                   # +-1.5 rad around the reference's angle
+clip = 3.0
+filter = 0.3                  # as the scripted controller's
+
+[rewards]
+track_pose = 1.0
+track_height = 1.0
+track_orientation = 1.0
+track_position = 2.0          # climb-ref-6: 1.0
+track_heading = 1.0
+torque = -0.05
+action_rate = -0.1
+joint_vel = -0.002
+heat = -0.5
+fell = -5.0                   # strayed from the reference
+
+[params]
+track_pose_sigma = 0.1        # rad^2 per joint
+track_height_sigma = 0.05
+track_gravity_sigma = 0.1
+track_position_sigma = 0.1
+track_heading_sigma = 0.03      # rad^2 (10 deg off: 0.4)
+heat_s = 3.0
+heat_margin = 0.8
+
+[termination]                 # only straying from the reference ends an episode
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]
+seconds = 60.0
+hold_s = 0.4
+
+[[evaluate.case]]
+label = "from standing"
+start = "home"
+worlds = 8
+success = "standing"

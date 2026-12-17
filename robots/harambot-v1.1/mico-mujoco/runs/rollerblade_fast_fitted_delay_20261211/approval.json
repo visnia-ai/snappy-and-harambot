@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "max_forward_speed": 0.35,
+  "max_turn_speed": 0.3,
+  "arc_speed": 0.14,
+  "simulation_only": true,
+  "reviewed": "2026-12-11T21:25:11.658206+00:00",
+  "speed_trials": [
+    16,
+    16
+  ],
+  "one_leg_and_turn_trials": [
+    20,
+    20
+  ],
+  "continuous_sequences": [
+    4,
+    4
+  ],
+  "body_model_hash": "fa9640f15a664ae4",
+  "skating_model_hash": "edeb27bf1996f95e",
+  "model_sha256": "518d83167948b6ff25db8aafc2b7cdb93d1f9840ea126255b2a7e0d76f7e45db",
+  "normal_run": "rollerblade_normal_fitted_delay_20261211",
+  "fast_run": "rollerblade_fast_fitted_delay_20261211",
+  "arc_run": "rollerblade_arc_fitted_delay_20261211",
+  "braking_run": "rollerblade_brake_fitted_delay_20261211",
+  "evidence": "harambot_delay_20261211_provenance/skating/blend90"
+}

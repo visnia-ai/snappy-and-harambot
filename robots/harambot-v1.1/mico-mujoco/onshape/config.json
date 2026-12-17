@@ -1,0 +1,11 @@
+{
+    // onshape-to-robot export of the Harambot assembly (mates named dof_<joint>; see mico/onshape_import.py)
+    "url": "https://cad.onshape.com/documents/94e6e3d97ebc5a168aa1af26/w/e9f14ee59f3f7383950da53a/e/5cbd04d01d1f984f885ef95b",
+    "output_format": "mujoco",
+    "robot_name": "mico",
+    "output_filename": "robot",
+    "assets_directory": "meshes",
+    // collisions are simple shapes added by mico/model_builder.py
+    "no_collision_meshes": true,
+    "merge_stls": false
+}

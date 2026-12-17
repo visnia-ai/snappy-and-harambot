@@ -1,0 +1,31 @@
+.venv/
+__pycache__/
+# Training output stays out, but for the policies Robot Studio plays (2026-12-16: a fresh checkout had none):
+# the run picked for each skill in runs/studio_policies.json, plus somersault_four_fit_20261214, whose policy is the
+# somersault in the robot bundle (../out_robot_walk_lift2m_sym). A skill that changes run changes here in the same commit.
+/runs/*
+!/runs/studio_policies.json
+!/runs/walk_lift2m_sym_20261203/
+!/runs/posture_jerk_20a_20261212/
+!/runs/getup_clockless_20261212/
+!/runs/recovery_clockless_20261212/
+!/runs/run_smooth_20261213/
+!/runs/knuckle_walk_fitted_delay_20261211/
+!/runs/pushup_clockless_20261212/
+!/runs/somersault_clockless_20261212/
+!/runs/reverse_somersault_clockless_20261212/
+!/runs/dance_clockless_20261212/
+!/runs/kick_clockless_20261212/
+!/runs/chest_beat_clockless_20261212/
+!/runs/rollerblade_normal_fitted_delay_20261211/
+!/runs/rollerblade_arc_fitted_delay_20261211/
+!/runs/rollerblade_fast_fitted_delay_20261211/
+!/runs/rollerblade_brake_fitted_delay_20261211/
+!/runs/somersault_four_fit_20261214/
+runs_*.log
+*.gif
+.pytest_cache/
+.env
+
+# Generated detachable skating accessory meshes and mass metadata
+cad/rollerblades/

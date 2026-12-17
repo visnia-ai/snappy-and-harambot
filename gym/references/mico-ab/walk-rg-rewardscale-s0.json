@@ -1,0 +1,344 @@
+{
+ "robot": "mico",
+ "task": "walk-biped-uniform",
+ "model_hash": "e32dd140fb997cc0",
+ "seconds": 10.0,
+ "worlds_per_command": 16,
+ "mass_kg": 1.087,
+ "home_height_m": 0.1887,
+ "commands": [
+  {
+   "label": "stand",
+   "command": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "commanded": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "achieved": [
+    0.0,
+    0.0,
+    -0.001
+   ],
+   "tracking": 0.999,
+   "falls": 0,
+   "mech_power_w": 0.007,
+   "cost_of_transport": null
+  },
+  {
+   "label": "forward",
+   "command": [
+    1.32,
+    0,
+    0
+   ],
+   "commanded": [
+    0.2491,
+    0.0,
+    0.0
+   ],
+   "achieved": [
+    0.2139,
+    0.0011,
+    0.0039
+   ],
+   "tracking": 0.859,
+   "falls": 0,
+   "mech_power_w": 7.599,
+   "cost_of_transport": 3.33
+  },
+  {
+   "label": "forward, half",
+   "command": [
+    0.66,
+    0,
+    0
+   ],
+   "commanded": [
+    0.1245,
+    0.0,
+    0.0
+   ],
+   "achieved": [
+    0.102,
+    0.0131,
+    -0.0387
+   ],
+   "tracking": 0.819,
+   "falls": 0,
+   "mech_power_w": 3.194,
+   "cost_of_transport": 2.91
+  },
+  {
+   "label": "backward",
+   "command": [
+    -0.53,
+    0,
+    0
+   ],
+   "commanded": [
+    -0.1,
+    0.0,
+    0.0
+   ],
+   "achieved": [
+    -0.0001,
+    0.0,
+    -0.0005
+   ],
+   "tracking": 0.001,
+   "falls": 0,
+   "mech_power_w": 0.003,
+   "cost_of_transport": null
+  },
+  {
+   "label": "sideways",
+   "command": [
+    0,
+    0.42,
+    0
+   ],
+   "commanded": [
+    0.0,
+    0.0793,
+    0.0
+   ],
+   "achieved": [
+    -0.0,
+    0.0003,
+    -0.0022
+   ],
+   "tracking": 0.003,
+   "falls": 0,
+   "mech_power_w": 0.003,
+   "cost_of_transport": null
+  },
+  {
+   "label": "sideways, right",
+   "command": [
+    0,
+    -0.42,
+    0
+   ],
+   "commanded": [
+    0.0,
+    -0.0793,
+    0.0
+   ],
+   "achieved": [
+    -0.0002,
+    -0.0004,
+    0.0064
+   ],
+   "tracking": 0.006,
+   "falls": 0,
+   "mech_power_w": 0.006,
+   "cost_of_transport": null
+  },
+  {
+   "label": "turn",
+   "command": [
+    0,
+    0,
+    0.6
+   ],
+   "commanded": [
+    0.0,
+    0.0,
+    0.6
+   ],
+   "achieved": [
+    -0.0001,
+    -0.0002,
+    0.006
+   ],
+   "tracking": 0.01,
+   "falls": 0,
+   "mech_power_w": 0.007,
+   "cost_of_transport": null
+  },
+  {
+   "label": "turn, right",
+   "command": [
+    0,
+    0,
+    -0.6
+   ],
+   "commanded": [
+    0.0,
+    0.0,
+    -0.6
+   ],
+   "achieved": [
+    0.0046,
+    0.0101,
+    -0.245
+   ],
+   "tracking": 0.408,
+   "falls": 0,
+   "mech_power_w": 0.397,
+   "cost_of_transport": null
+  }
+ ],
+ "falls": 0,
+ "joints": [
+  {
+   "name": "left_hip_yaw",
+   "rms_over_rated": 0.522,
+   "peak_over_stall": 0.982,
+   "time_over_rated": 0.069,
+   "peak_speed_over_noload": 0.387
+  },
+  {
+   "name": "left_hip_roll",
+   "rms_over_rated": 0.838,
+   "peak_over_stall": 0.844,
+   "time_over_rated": 0.231,
+   "peak_speed_over_noload": 0.132
+  },
+  {
+   "name": "left_hip_pitch",
+   "rms_over_rated": 0.948,
+   "peak_over_stall": 0.86,
+   "time_over_rated": 0.287,
+   "peak_speed_over_noload": 0.33
+  },
+  {
+   "name": "left_knee",
+   "rms_over_rated": 1.727,
+   "peak_over_stall": 1.324,
+   "time_over_rated": 0.447,
+   "peak_speed_over_noload": 0.816
+  },
+  {
+   "name": "left_ankle",
+   "rms_over_rated": 0.914,
+   "peak_over_stall": 0.807,
+   "time_over_rated": 0.272,
+   "peak_speed_over_noload": 0.531
+  },
+  {
+   "name": "right_hip_yaw",
+   "rms_over_rated": 0.471,
+   "peak_over_stall": 0.875,
+   "time_over_rated": 0.053,
+   "peak_speed_over_noload": 0.322
+  },
+  {
+   "name": "right_hip_roll",
+   "rms_over_rated": 0.94,
+   "peak_over_stall": 0.803,
+   "time_over_rated": 0.248,
+   "peak_speed_over_noload": 0.171
+  },
+  {
+   "name": "right_hip_pitch",
+   "rms_over_rated": 1.071,
+   "peak_over_stall": 1.218,
+   "time_over_rated": 0.194,
+   "peak_speed_over_noload": 0.512
+  },
+  {
+   "name": "right_knee",
+   "rms_over_rated": 1.592,
+   "peak_over_stall": 1.329,
+   "time_over_rated": 0.442,
+   "peak_speed_over_noload": 0.74
+  },
+  {
+   "name": "right_ankle",
+   "rms_over_rated": 0.911,
+   "peak_over_stall": 0.959,
+   "time_over_rated": 0.184,
+   "peak_speed_over_noload": 0.653
+  },
+  {
+   "name": "left_shoulder_pitch",
+   "rms_over_rated": 0.661,
+   "peak_over_stall": 0.732,
+   "time_over_rated": 0.144,
+   "peak_speed_over_noload": 0.362
+  },
+  {
+   "name": "left_shoulder_roll",
+   "rms_over_rated": 0.652,
+   "peak_over_stall": 0.634,
+   "time_over_rated": 0.149,
+   "peak_speed_over_noload": 0.384
+  },
+  {
+   "name": "left_elbow",
+   "rms_over_rated": 0.608,
+   "peak_over_stall": 0.728,
+   "time_over_rated": 0.111,
+   "peak_speed_over_noload": 0.355
+  },
+  {
+   "name": "right_shoulder_pitch",
+   "rms_over_rated": 1.117,
+   "peak_over_stall": 1.012,
+   "time_over_rated": 0.211,
+   "peak_speed_over_noload": 0.623
+  },
+  {
+   "name": "right_shoulder_roll",
+   "rms_over_rated": 0.565,
+   "peak_over_stall": 0.644,
+   "time_over_rated": 0.106,
+   "peak_speed_over_noload": 0.301
+  },
+  {
+   "name": "right_elbow",
+   "rms_over_rated": 0.264,
+   "peak_over_stall": 0.311,
+   "time_over_rated": 0.005,
+   "peak_speed_over_noload": 0.144
+  },
+  {
+   "name": "neck_yaw",
+   "rms_over_rated": 0.754,
+   "peak_over_stall": 0.749,
+   "time_over_rated": 0.179,
+   "peak_speed_over_noload": 0.421
+  },
+  {
+   "name": "neck_pitch",
+   "rms_over_rated": 0.618,
+   "peak_over_stall": 0.884,
+   "time_over_rated": 0.098,
+   "peak_speed_over_noload": 0.324
+  },
+  {
+   "name": "neck_roll",
+   "rms_over_rated": 0.803,
+   "peak_over_stall": 0.773,
+   "time_over_rated": 0.182,
+   "peak_speed_over_noload": 0.473
+  },
+  {
+   "name": "tail_sway",
+   "rms_over_rated": 0.049,
+   "peak_over_stall": 0.084,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.306
+  }
+ ],
+ "worst_joint": "left_knee",
+ "worst_rms_over_rated": 1.727,
+ "feet": [
+  {
+   "name": "left_foot_collision",
+   "duty": 0.908,
+   "slip_mps": 0.0124
+  },
+  {
+   "name": "right_foot_collision",
+   "duty": 0.937,
+   "slip_mps": 0.0166
+  }
+ ]
+}

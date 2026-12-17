@@ -1,0 +1,67 @@
+# Get up: back to the standing pose from lying on the floor, from sitting, or from anywhere along a reference motion,
+# by tracking that motion. Mico's getup task (robots/mico/mico-mujoco/mico/env.py: GETUP_REWARDS, task_config("getup"),
+# MicoWalkEnv._getup_terms) in robogym's terms, so robogym and Mico's own trainer can be compared on the same robot.
+#
+# The reference is the robot's own ([references.getup] in its manifest; Mico's: scripts/getup_reference.py, prone ->
+# hands by the head -> push up -> all fours -> squats of decreasing lean -> walk_ready, 12 s). An episode tracks it
+# from its start (lying or sitting), from a random point of it (DeepMimic-style: every stage practised from the start of
+# training), or from its end (standing: stay up). Straying from it ends the episode, but not during the first 2 s:
+# a robot lying any other way first rolls face down. Reward weights are Mico's, converted from its sums over 20 servos
+# and metres to robogym's per-joint means and standing heights (each line says how); Mico stands 0.189 m tall.
+name = "getup-biped"
+episode_s = 14.0              # Mico 14 s
+
+[start]
+states = { fallen = 0.35, sit = 0.1, reference = 0.45, home = 0.1 }    # Mico's init_states (walk_ready = home)
+joint_noise = 0.1             # Mico init_joint_noise, rad (home and sit)
+reference_noise = 0.05        # Mico: +-0.05 rad on a point of the reference
+base_speed = 0.53             # heights/s: Mico init_base_velocity 0.1 m/s (home and sit)
+base_spin = 0.3               # Mico init_base_angvel, rad/s
+
+[reference]
+name = "getup"
+grace_s = 2.0                 # Mico track_grace
+max_height_error = 0.424      # heights: Mico track_max_height_error 0.08 m
+max_gravity_error = 1.2       # Mico track_max_gravity_error (squared distance of unit gravity vectors)
+
+[action]                      # every joint moves around home, 2 rad per unit (Mico full_action_scale 2.0), unfiltered
+scale = 2.0
+clip = 1.0                    # Mico clips the policy's output to +-1
+filter = 1.0
+
+[rewards]
+track_pose = 1.0              # Mico 1.0
+track_height = 1.0            # Mico 1.0
+track_orientation = 1.0       # Mico 1.0
+torque = -0.023               # Mico torques -0.002, sum over 20 of (tau / 0.69 N m)^2 = -0.002 * 20 * (0.52 / 0.69)^2
+                              # times robogym's mean of (tau / 0.52 N m)^2 (0.69: BAM's XL330 stall at 5 V; 0.52: ROBOTIS's)
+action_rate = -0.08           # Mico -0.004, summed over 20 actions
+joint_vel = -0.0004           # Mico -2e-5, summed over 20 joints
+fell = -5.0                   # Mico termination -5 (here: strayed from the reference)
+
+[params]
+clock_hz = 2.0                # Mico's observation carries its gait clock in every task
+track_pose_sigma = 0.05       # rad^2 per joint: Mico track_pose_sigma 1.0 summed over 20 servos
+track_height_sigma = 0.0562   # heights^2: Mico track_height_sigma 0.002 m^2 / 0.1887^2
+track_gravity_sigma = 0.2     # Mico track_gravity_sigma
+
+[termination]                 # only straying from the reference ends an episode (Mico's)
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]                    # robogym/evaluate.py: evaluate_skill (and Mico's scripts/vet.py, the same cases)
+seconds = 14.0
+hold_s = 0.4                  # standing (Mico's skill controller: upright, high, feet down, still) held this long
+falls = "relapse"             # a fall: up, then down again (up axis under 0.5, or base under 0.11 m, for 0.15 s)
+
+[[evaluate.case]]
+label = "from fallen"
+start = "fallen"
+worlds = 16
+success = "standing"
+
+[[evaluate.case]]
+label = "from sitting"
+start = "sit"
+worlds = 8
+success = "standing"

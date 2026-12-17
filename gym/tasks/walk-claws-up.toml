@@ -1,0 +1,97 @@
+# `walk-v4-still` on four legs, the claws held up off the floor: the front supports aren't needed.
+#
+# The arms are held raised in front ([home]: the claw pads up beside the face, 18 cm above the floor on the HD-1910
+# crab), and the middle legs' hips turned forward to carry the front. With the claws up the crab's centre of mass is
+# barely behind its middle feet: x = +15 mm against the feet's +18 mm in this pose, level (+12 mm against +1 mm with
+# the legs at home, where it tips onto its forearms when the arms are raised). It has to lean back, or keep moving.
+# Actions, the observation and the pose terms are about this pose, and episodes start in it (settled: it stands, the
+# rear feet nearly unloaded). Any part of an arm touching the floor ends the episode (a task [contacts] group): the
+# first run, which only priced the claw pads, rested on its forearms, pitched 22 degrees forward, and never walked
+# (crab-hd1910-walk-claws-up-s0, stopped at iteration 415). `lifted_height` pays for keeping the pads up; the
+# standing terms count only the four legs' feet (params.gait_feet).
+#
+# (walk-v4-still:) Told to stand, the HD-1910 crab's walk-v4 policy stepped in place; four terms, counted only while
+# told to stand, price joint speed, base motion, feet off the ground and action changes, ramped in through training.
+# (walk-v4:) `heat` penalises each servo's running RMS torque past 80% of its continuous rating.
+# (walk-v3:) 40% of commands go straight along the direction tracked worst at the moment.
+name = "walk-claws-up"
+episode_s = 20.0
+
+[home]                        # the arms raised in front (left; the right mirrors), the middle hips turned forward
+"LF_J0_joint" = -0.92
+"LF_J1_joint" = -0.6
+"LF_J2_joint" = 1.3
+"LF_J3_joint" = 0.6
+"RF_J0_joint" = 0.92
+"RF_J1_joint" = -0.6
+"RF_J2_joint" = -1.3
+"RF_J3_joint" = -0.6
+"LM_J0_joint" = -0.45
+"RM_J0_joint" = 0.45
+
+[commands]
+forward = [-1.5, 2.0]
+sideways = [-1.0, 1.0]
+turn = [-1.0, 1.0]            # rad/s
+standing_share = 0.2
+focus_share = 0.4
+resample_s = [4.0, 8.0]
+
+[action.bounds]               # the arm roll (J1) within +-180 deg: the claws held up, never back over the body (the user,
+"?F_J1_joint" = [-3.1416, 3.1416]   # 2026-10-21; crab-hd1910-hang's J1 turns -272..+80 deg, the original's stops at -86)
+
+[rewards]
+progress = 1.0
+track_velocity = 0.75
+track_turn = 0.4
+air_time = 1.0
+pose = 1.0
+alive = 0.1
+tilt = -3.0
+bounce = -0.2
+wobble = -0.02
+height = -1.0
+torque = -0.1
+over_rated = -0.3
+heat = -1.0
+joint_speed = -0.5
+action_rate = -0.05
+joint_limit = -5.0
+slip = -0.15
+posture = -0.3
+fell = -10.0
+still_joints = -1.0
+still_base = -2.0
+still_feet = -1.5
+still_action = -10.0
+lifted_contact = -2.0         # share of the claw pads on the ground
+lifted_height = 0.5           # claw pads at least lift_height up (each capped at 1)
+
+[curriculum]
+still_joints = [0.2, 0.6, 0.25]
+still_base = [0.2, 0.6, 0.25]
+still_feet = [0.2, 0.6, 0.25]
+still_action = [0.2, 0.6, 0.25]
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+air_time_s = 0.12
+clock_hz = 2.0
+pose_moving_rad = 0.5
+pose_standing_rad = 0.15
+gait_feet = ["*_foot"]        # the four legs' toes
+lifted_feet = ["*_claw_pad"]  # held up
+lift_height = 0.4             # standing heights (3.7 cm on crab-hd1910)
+
+[contacts]                    # every part of each arm, against the floor
+arms = ["subtree:LF_shoulder_link", "subtree:RF_shoulder_link"]
+
+[termination]
+max_tilt_deg = 60.0
+min_height = 0.4
+floor_contact = ["arms"]
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5

@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-15",
+  "authorization": "User explicitly approved this C001 model download in the parent task",
+  "source": "ZennixTek (reseller); file original author unverified",
+  "page": "https://www.zennixtek.com/products/feetech-sts-3032-c001-servo-motor",
+  "url": "https://cdn.shopify.com/s/files/1/0696/3832/4277/files/FEETECH-STS-3032-C001.stp?v=1780453992",
+  "file": "FEETECH-STS-3032-C001.stp",
+  "bytes": 2987468,
+  "sha256": "1fd28b5a9919c31cc7462178d3ac9547fabe73b33a14cbb41d49f5b5a6193949",
+  "verification": "Case, mounting ears and shaft envelope match Feetech drawing; bare servo only. Horn/plug/cable geometry absent.",
+  "step_header": {
+    "assembly": "STS3032_20190118_ASM",
+    "date": "2020-06-09",
+    "author": "WUSALT01",
+    "schema": "AP214"
+  },
+  "frame": {
+    "axis": "z",
+    "axis_xy": [
+      183.0832498088,
+      167.7758470386
+    ],
+    "case_bottom_z": -22.75,
+    "case_main_top_z": 4.75,
+    "shoulder_z": 5.75,
+    "spline_tip_z": 9.15
+  },
+  "measured": {
+    "case_mm": [
+      23,
+      12,
+      27.5
+    ],
+    "ear_envelope_mm": [
+      32,
+      12,
+      1.5
+    ],
+    "ear_hole_diameter_mm": 2.5,
+    "ear_hole_centres_spacing_mm": [
+      28,
+      7
+    ],
+    "ear_z": [
+      -2.25,
+      -0.75
+    ],
+    "bare_height_mm": 31.9,
+    "spline_crest_diameter_mm": 4.93
+  },
+  "caveats": [
+    "Horn not included in STEP; installed horn stack must be verified",
+    "Connectors and cables not included; port envelopes/anchors remain provisional",
+    "Manufacturer nominal spline diameter 4.95 mm overrides 4.93 mm model crest for mating design",
+    "Vendor file is not independently established as maker authored"
+  ]
+}

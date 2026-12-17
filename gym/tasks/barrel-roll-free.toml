@@ -1,0 +1,61 @@
+# `barrel-roll-wide` with the roll's orientation as the goal and the shape left to the policy (2026-10-21). On
+# barrel-roll-wide (crab-hang2-barrel-roll-wide-s0, stopped at ~1060 iterations) no world ever turned past level (up
+# axis 0.999 at its lowest): played open-loop, the reference's tuck keeps the crab level, so following its joints
+# closely (track_pose 0.5 at 0.15 rad^2) leaves nothing to push the body over, and an episode ended once the body
+# lagged the reference by 60 degrees (max_gravity_error 1.0), before a world could find a push. Here the policy is paid
+# mostly for the body's orientation, with a sigma loose enough to pay a world lagging by up to ~90 degrees (1.0, was
+# 0.15). The tuck is only a hint (track_pose 0.1 at 1.0 rad^2) and the height a loose one. Nothing ends an episode
+# but its time, and action changes are priced lower (-0.1, was -0.3) while it learns to push: the legs must lever the
+# body over each edge. barrel-roll-wide's action (+-3.6 rad around home), starts and reference are kept. The
+# evaluation's "standing" success cannot tell a roll from standing still: check the rollout for the up axis going below
+# -0.8 and back.
+name = "barrel-roll-free"
+episode_s = 7.0
+
+[start]
+states = { home = 0.6, reference = 0.4 }
+joint_noise = 0.05
+reference_noise = 0.05
+
+[reference]
+name = "roll"
+grace_s = 0.5
+max_height_error = 100.0      # heights (never: only time ends an episode)
+max_gravity_error = 5.0       # squared distance of unit gravity vectors (at most 4: never)
+
+[action]                      # barrel-roll: 0.5 and 2.0 (+-1.0 rad)
+scale = 0.8
+clip = 4.5                    # +-3.6 rad around home: the tuck's 3.19 on the legs' J2
+filter = 0.3                  # ~3 Hz: smooth
+
+[rewards]
+track_pose = 0.1
+track_height = 0.5
+track_orientation = 3.0
+torque = -0.05
+action_rate = -0.1
+joint_vel = -0.005
+heat = -0.5
+fell = -5.0                   # (never ends: see [reference])
+
+[params]
+clock_hz = 1.0
+track_pose_sigma = 1.0        # rad^2 per joint (a hint of the tuck)
+track_height_sigma = 0.2
+track_gravity_sigma = 1.0     # pays a world lagging the roll by up to ~90 deg
+heat_s = 3.0
+heat_margin = 0.8
+
+[termination]                 # only straying from the reference ends an episode
+max_tilt_deg = 180.0
+min_height = 0.0
+
+[evaluate]
+seconds = 7.0
+hold_s = 0.4
+
+[[evaluate.case]]
+label = "from standing"
+start = "home"
+worlds = 16
+success = "standing"

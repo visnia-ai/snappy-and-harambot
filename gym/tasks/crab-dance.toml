@@ -1,0 +1,102 @@
+# 2026-10-21: [home] is pose B (the user's pick: each arm upright in front of the face, the thumbs toward the
+# body; robots/crab-hd1910-hang/analysis/raised_arms.py), and the yaws swing 0.2 rad each way about 0.15 forward of it
+# (from B a left upper arm meets the middle hip 0.17 back). Swept kinematically over a beat: no clash, the claws 5.9 cm up
+# at their lowest, J1 -159..-131 deg. The figures below were measured about the old [home].
+#
+# The crab dance: bouncing side to side on the four legs while waving both claws above the head. A style move
+# ([[style.move]], as expressive.toml's dance) about walk-claws-up's raised-arm pose ([home], copied from there).
+#
+# The legs' J1s sway the body: the same offset on every leg's J1 (the right legs mirror J1, so this slides all four
+# toes the same way under the body, which moves the other way), once a second; mirrored J1 offsets twice a second
+# bob it, a bounce at each side. On crab-hd1910-hang (bundle b2efe2c501e7e8d0), from this [home], 0.2 rad of J1 moves
+# a middle toe 9-10 mm across and 3-5 mm up or down relative to the base (kinematics), so the 0.35 rad sway is about
+# 16 mm each way with a few degrees of roll, the 0.15 rad bounce about 3 mm. The claws wave in turn: each lift (J1,
+# turning the same way on both sides) rises while the other falls, the yaws (J0) swinging both pads across together,
+# so each pad traces a loop over the head; the fingers snap twice a beat. The claws never touch the floor (any part
+# of an arm on the floor ends the episode, a [contacts] group as in walk-claws-up).
+#
+# The claws wave 0.1-0.6 rad of J1 above walk-claws-up's pose, never below it: there the claws rest right over the
+# middle legs, and any lower (or swung back without rising) they press into the middle thigh and calf (arms-up-swing
+# .toml has the numbers). Played open-loop (evaluate_style, zero policy, 4 worlds) it keeps style 0.99, tilt 2.7 deg
+# RMS, no falls, the legs' J1 and J2 at 0.71-0.75 of their continuous rating (RMS), the base drifting 4.7 cm in 8 s;
+# 1.3x the amplitudes put them at 0.89-0.92.
+#
+# The sway is the base moving, so still_base is light here (-0.05; expressive's -0.2 would charge the intended sway,
+# about 1.1 a step unweighted, against the style's 2.0); still_feet keeps the toes down, so it dances in place.
+# The legs' J0 and J2 hold home. The action moves each joint around the move's reference: a policy that outputs
+# nothing already plays it open-loop (evaluate_style with a zero policy is the baseline).
+name = "crab-dance"
+episode_s = 10.0
+
+[home]                        # pose B: each arm upright in front of the face, the middle hips turned forward
+"LF_J0_joint" = -0.5236         # pose B (the user's pick, 2026-10-21; robots/crab-hd1910-hang/analysis/raised_arms.py):
+"LF_J1_joint" = -2.8798         # -30, -165, -73, -31 deg, each arm upright in front of the face, the claw up, the white
+"LF_J2_joint" = -1.2741         # plate out; the claws 8.1 cm up at their lowest, the centre of mass 24 mm inside the four
+"LF_J3_joint" = -0.5411         # feet. (Until then -0.92, -0.6, 1.3, 0.6: made for the arm before the elbows-out standing
+"RF_J0_joint" = 0.5236          # pose and the claw's flip, it folded the forearms up and back over the shell.)
+"RF_J1_joint" = -2.8798
+"RF_J2_joint" = 1.2741
+"RF_J3_joint" = 0.5411
+"LM_J0_joint" = -0.45
+"RM_J0_joint" = 0.45
+
+[style]
+switch_s = [4.0, 8.0]         # one move: the move input stays 0
+
+[[style.move]]                # sway and bounce on the legs, the claws waving in turn overhead, snapping
+name = "crab dance"
+joint = [
+  { joints = ["LM_J1_joint", "LR_J1_joint"], sin1 = 0.35, sin2 = 0.15 },
+  { joints = ["RM_J1_joint", "RR_J1_joint"], sin1 = 0.35, sin2 = -0.15 },
+  { joints = ["?[MR]_J0_joint", "?[MR]_J2_joint"] },
+  # the claws apart and upright (the user, 2026-10-21): elbows and wrists opened 0.25 and 0.3 from pose B, the claws
+  # about 200 mm apart (B: 97, leaning 20 deg in over the face); they wave side to side together on the wrists, bob
+  # on the rolls twice a beat, the yaws swaying a little (from B the upper arm meets the middle hip 0.17 back)
+  { joints = ["LF_J2_joint"], offset = 0.25 },
+  { joints = ["RF_J2_joint"], offset = -0.25 },
+  { joints = ["LF_J3_joint"], offset = 0.3, sin1 = 0.25 },
+  { joints = ["RF_J3_joint"], offset = -0.3, sin1 = 0.25 },
+  { joints = ["LF_J1_joint", "RF_J1_joint"], sin2 = 0.1 },
+  { joints = ["LF_J0_joint", "RF_J0_joint"], sin1 = 0.08 },
+  { joints = ["LF_J4_joint"], offset = -0.3, sin2 = 0.3 },
+  { joints = ["RF_J4_joint"], offset = 0.3, sin2 = -0.3 },
+]
+
+[action]
+filter = 0.5                  # ~6 Hz: the motion has 2 Hz in it
+
+[action.bounds]               # the arm roll (J1) within +-180 deg: the claws held up, never back over the body (the user,
+"?F_J1_joint" = [-3.1416, 3.1416]   # 2026-10-21; crab-hd1910-hang's J1 turns -272..+80 deg, the original's stops at -86)
+
+[rewards]
+style = 2.0
+style_residual = -0.1
+alive = 0.1
+tilt = -2.0
+height = -0.5
+still_base = -0.05
+still_feet = -0.5
+torque = -0.1
+heat = -1.0
+action_rate = -0.05
+joint_limit = -1.0
+fell = -10.0
+
+[params]
+clock_hz = 1.0                # one sway (left and back) a second
+style_sigma = 0.05            # rad^2, mean over the style joints
+heat_s = 3.0
+heat_margin = 0.8
+gait_feet = ["*_foot"]        # the four legs' toes
+
+[contacts]                    # every part of each arm, against the floor
+arms = ["subtree:LF_shoulder_link", "subtree:RF_shoulder_link"]
+
+[termination]
+max_tilt_deg = 60.0
+min_height = 0.4
+floor_contact = ["arms"]
+
+[evaluate_style]
+seconds = 8.0
+worlds = 8

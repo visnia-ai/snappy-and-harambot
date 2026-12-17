@@ -1,0 +1,15 @@
+# Remote GPU profiles. Copy to ~/.config/robotics/remote.toml and fill in yours; never commit your copy.
+# `robogym remote ...` and Mico's scripts/remote.py read it ($ROBOTICS_REMOTE picks a profile; see gym/robogym/remote.py).
+
+default = "my-server"
+
+[profiles.my-server]
+host = "my-server"                         # an ssh alias from ~/.ssh/config (user, key and host name live there)
+root = "/data/me-robotics"                 # where the repository is synced on the server
+gpus = [0]                                 # the only devices you may use there: agreed with the server's other users
+env = "uv-sync"                            # "uv-sync": `robogym remote setup` runs uv sync at root;
+                                           # "prebuilt": root/.venv is installed by hand, never uv-synced
+uv = "uv"                                  # the uv executable on the server, if it isn't on PATH give its path
+uv_cache = ""                              # UV_CACHE_DIR on the server ("" = uv's default)
+mem_fraction = 0.3                         # share of a GPU a JAX run reserves: others use the GPU too
+layout = "workspace"                       # "workspace": the whole repository at root; "gym": only gym/ at root

@@ -1,0 +1,174 @@
+{
+ "read": "2026-12-09 12:33-12:36, https://cart.jlcpcb.com, the user's account, Quote & Order step (nothing saved to the cart)",
+ "files_commit": "fab7d88",
+ "options": {
+  "layers": 4,
+  "size_mm": [
+   52.8,
+   52.0
+  ],
+  "boards": 5,
+  "thickness_mm": 1.6,
+  "finish": "LeadFree HASL",
+  "outer_copper_oz": 1,
+  "inner_copper_oz": 0.5,
+  "via_covering": "Plugged",
+  "pcba_type": "Economic",
+  "side": "Top",
+  "assembled": 2,
+  "tooling_holes": "Added by Customer",
+  "confirm_parts_placement": "No"
+ },
+ "parts_detected": 29,
+ "parts_confirmed": 29,
+ "lib_type": {
+  "Basic": 15,
+  "Extended": 14
+ },
+ "polarised_parts_agreeing_with_silkscreen": 19,
+ "quote_usd": {
+  "pcb": 13.1,
+  "special_offer": 8.0,
+  "surface_finish": 5.1,
+  "via_covering": 0.0,
+  "pcba": 66.48,
+  "setup": 8.24,
+  "stencil": 1.55,
+  "components": 20.23,
+  "extended_components_fee": 30.9,
+  "smt_assembly": 0.73,
+  "hand_soldering": 3.61,
+  "manual_assembly": 0.36,
+  "nitrogen_reflow": 0.86,
+  "total": 79.58
+ },
+ "build_days": {
+  "pcb": "3",
+  "assembly": "3-4"
+ },
+ "weight_g": 380.1,
+ "quote_usd_five_assembled": {
+  "read": "2026-12-09 12:54, the same quote with PCBA Qty 5, then set back to 2",
+  "pcb": 13.1,
+  "pcba": 87.39,
+  "setup": 8.24,
+  "stencil": 1.55,
+  "components": 39.88,
+  "extended_components_fee": 30.9,
+  "smt_assembly": 1.44,
+  "hand_soldering": 3.61,
+  "manual_assembly": 0.86,
+  "nitrogen_reflow": 0.91,
+  "total": 100.49,
+  "weight_g": 527.1
+ },
+ "extended_fee_per_type_usd": 3.09,
+ "shipping_usd_luxembourg": {
+  "quote_form_0.17kg": {
+   "Global Standard Direct Line": 8.75,
+   "DHL Express": 22.86,
+   "DHL Express (DDP)": 22.86,
+   "UPS Worldwide Express Saver": 23.47,
+   "FedEx Express (DDP)": 26.54,
+   "FedEx Express": 27.8,
+   "EuroPacket": 25.75
+  },
+  "cart_0.38kg": {
+   "Global Standard Direct Line": 13.06,
+   "DHL Express": 22.86,
+   "DHL Express (DDP)": 22.86,
+   "UPS Worldwide Express Saver": 23.47,
+   "FedEx Express (DDP)": 26.54,
+   "FedEx Express": 27.8,
+   "EuroPacket": 28.45
+  },
+  "business_days": {
+   "Global Standard Direct Line": "12-16",
+   "DHL Express": "2-4",
+   "DHL Express (DDP)": "2-4",
+   "UPS Worldwide Express Saver": "5-7",
+   "FedEx Express (DDP)": "5-7",
+   "FedEx Express": "5-7",
+   "EuroPacket": "5-8"
+  }
+ },
+ "cart": {
+  "saved": "2026-12-09 about 13:10",
+  "merchandise_usd": 79.58,
+  "shipping_usd_dhl_express": 22.86,
+  "coupons_usd_estimated": -10.0,
+  "subtotal_usd": 92.44,
+  "est_shipping_date": "2026-12-15",
+  "weight_kg": 0.38,
+  "product_description": "DIY Hobby Circuit Board - HS Code 902300",
+  "checkout": "opened; stops at an empty shipping address form; no duty or VAT shown before an address; nothing entered",
+  "ordered": "submitted for review by the user on 2026-12-11 15:22"
+ },
+ "checkout_2026_12_11_usd": {
+  "address": "the user's home in Luxembourg (Individual Customer, Residential address), saved to the account at their word",
+  "merchandise": 79.58,
+  "methods": {
+   "Global Standard Direct Line": {
+    "shipping": 13.96,
+    "vat": 15.91,
+    "customs_duty": 6.51,
+    "union_handling_fee": 4.34,
+    "grand_total": 120.3,
+    "business_days": "12-16"
+   },
+   "DHL Express (IOSS)": {
+    "shipping": 23.56,
+    "vat": 17.54,
+    "grand_total": 120.68,
+    "business_days": "2-4",
+    "due_at_destination": "customs duty, union handling fee, carrier fees"
+   },
+   "UPS Worldwide Express Saver (IOSS)": {
+    "shipping": 24.18,
+    "vat": 17.64,
+    "grand_total": 121.4,
+    "business_days": "5-7",
+    "due_at_destination": "customs duty, union handling fee, carrier fees"
+   },
+   "FedEx Express (IOSS)": {
+    "shipping": 31.54,
+    "vat": 18.9,
+    "grand_total": 130.02,
+    "business_days": "5-7",
+    "due_at_destination": "customs duty, union handling fee, carrier fees"
+   },
+   "FedEx Express (DDP)": {
+    "shipping": 27.6,
+    "vat": 20.07,
+    "customs_duty": 6.51,
+    "union_handling_fee": 4.34,
+    "grand_total": 138.1,
+    "business_days": "5-7"
+   },
+   "DHL Express (DDP)": {
+    "shipping": 23.9,
+    "vat": 19.44,
+    "customs_duty": 6.51,
+    "union_handling_fee": 4.34,
+    "disbursement_fee": 8.27,
+    "grand_total": 142.04,
+    "business_days": "2-4"
+   }
+  },
+  "coupon_usd_not_applied": 15.0,
+  "submitted": false
+ },
+ "order_2026_12_11": {
+  "submitted_by": "the user",
+  "submitted": "2026-12-11 15:22",
+  "status_when_read": "15:28: Reviewed, both lines Approved, awaiting payment",
+  "merchandise_usd": 79.58,
+  "shipping_method": "DHL Express (IOSS)",
+  "shipping_usd": 23.56,
+  "vat_usd": 17.54,
+  "order_total_usd": 120.68,
+  "paid": false,
+  "remark": "none on the order; sent through the order page's chat at 15:29 (22 holes free of solder; three 1.152 mm holes unplated tooling holes), no answer yet when recorded",
+  "due_at_delivery": "customs duty, Union handling fee, carrier's fee (JLCPCB's note on IOSS methods)"
+ }
+}

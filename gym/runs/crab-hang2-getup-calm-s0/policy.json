@@ -1,0 +1,182 @@
+{
+ "robot": "crab-hd1910-hang",
+ "task": "getup-calm",
+ "model_hash": "5c632b276e2c2474",
+ "control_hz": 50,
+ "observation": [
+  [
+   "gyro",
+   3
+  ],
+  [
+   "gravity",
+   3
+  ],
+  [
+   "joint_pos_minus_home",
+   22
+  ],
+  [
+   "joint_vel",
+   22
+  ],
+  [
+   "last_action",
+   22
+  ],
+  [
+   "command_fwd_side_turn_normalised",
+   3
+  ]
+ ],
+ "clock_hz": 0.0,
+ "action": "target = home + action_scale * action (the filtered action), clipped to joint limits",
+ "action_scale": 0.5,
+ "action_filter": 0.3,
+ "action_filter_rule": "action += action_filter * (network_output - action), once per control step",
+ "joints": [
+  "LM_J0_joint",
+  "LM_J1_joint",
+  "LM_J2_joint",
+  "LR_J0_joint",
+  "LR_J1_joint",
+  "LR_J2_joint",
+  "LF_J0_joint",
+  "LF_J1_joint",
+  "LF_J2_joint",
+  "LF_J3_joint",
+  "LF_J4_joint",
+  "RM_J0_joint",
+  "RM_J1_joint",
+  "RM_J2_joint",
+  "RR_J0_joint",
+  "RR_J1_joint",
+  "RR_J2_joint",
+  "RF_J0_joint",
+  "RF_J1_joint",
+  "RF_J2_joint",
+  "RF_J3_joint",
+  "RF_J4_joint"
+ ],
+ "home": [
+  -0.1,
+  0.7,
+  -2.46901,
+  0.25,
+  0.7,
+  -2.46901,
+  -0.69421,
+  -1.00043,
+  0.16697,
+  -1.47083,
+  -0.0,
+  0.1,
+  -0.7,
+  2.46901,
+  -0.25,
+  -0.7,
+  2.46901,
+  0.69421,
+  -1.00043,
+  -0.16697,
+  1.47083,
+  0.0
+ ],
+ "limits": [
+  [
+   -0.65,
+   0.425
+  ],
+  [
+   -0.85,
+   1.475
+  ],
+  [
+   -2.725,
+   1.775
+  ],
+  [
+   -0.125,
+   1.5
+  ],
+  [
+   -0.85,
+   1.575
+  ],
+  [
+   -2.725,
+   1.775
+  ],
+  [
+   -2.1,
+   -0.1
+  ],
+  [
+   -4.725,
+   1.375
+  ],
+  [
+   -1.525,
+   1.45
+  ],
+  [
+   -2.075,
+   1.45
+  ],
+  [
+   -1.575,
+   -0.0
+  ],
+  [
+   -0.425,
+   0.65
+  ],
+  [
+   -1.475,
+   0.85
+  ],
+  [
+   -1.775,
+   2.725
+  ],
+  [
+   -1.5,
+   0.125
+  ],
+  [
+   -1.575,
+   0.85
+  ],
+  [
+   -1.775,
+   2.725
+  ],
+  [
+   0.1,
+   2.1
+  ],
+  [
+   -4.725,
+   1.375
+  ],
+  [
+   -1.45,
+   1.525
+  ],
+  [
+   -1.45,
+   2.075
+  ],
+  [
+   0.0,
+   1.575
+  ]
+ ],
+ "network_output_clip": 4.0,
+ "command_scale": [
+  1e-06,
+  1e-06,
+  1e-06
+ ],
+ "home_height_m": 0.08986
+}

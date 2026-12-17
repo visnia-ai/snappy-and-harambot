@@ -1,0 +1,18 @@
+{
+  "source_run": "rollerblade_fast_20261120_54a0c8ba",
+  "source_sha256": "e52e2cc73148b883f1a2b46b3281574d75b326e526cf40d90d82fd43b54b3547",
+  "training_folder": "harambot_delay_20261211_provenance/trained/rollerblade_fast",
+  "selected_file": "harambot_delay_20261211_provenance/blend90/rollerblade_fast/model.zip",
+  "selected_step": null,
+  "model_sha256": "518d83167948b6ff25db8aafc2b7cdb93d1f9840ea126255b2a7e0d76f7e45db",
+  "norm_sha256": "a22bd1e59d996466556d29bab50abe0c35fbd3a9a5fedf10a0ba071371c80d2e",
+  "actor_delta_l2": 0.11346729844808578,
+  "simulation_only": true,
+  "checkpoint_interpolation": {
+    "steps": [
+      67200,
+      102400
+    ],
+    "final_fraction": 0.9
+  }
+}

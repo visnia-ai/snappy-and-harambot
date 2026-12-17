@@ -1,0 +1,109 @@
+# walk-v4-still-straight-tr, lowering the claws from the wide claws-up stance (walk-claws-up-wide, 2026-10-21) instead of pose B's
+# narrower one. Meant as a short fine-tune of a walk-v4-still-straight-tr run; everything else is walk-v4-still-straight-tr's.
+#
+# `walk-v4-still-straight` with trained transitions (the user, 2026-10-21: in Studio's skills mode, switching from walking with the
+# claws down tipped the crab forward, the policy never having started anywhere but its own pose). A share of episodes starts
+# in pose B, the claws raised (pose_of:walk-claws-up-hang), so it learns to lower them while keeping its balance.
+# Meant as a short fine-tune of a walk-v4-still-straight run.
+#
+# `walk-v4-still`, holding its heading: the same task with `track_turn` five times heavier (0.4 -> 2.0), meant as a
+# fine-tune of a walk-v4-still policy.
+#
+# Tracking counts only the linear speed. Trained on walk-v4-still, crab-hd1910-hang (bundle b2efe2c501e7e8d0;
+# crab-hang-walk-v4-still-s0, 1500 iterations) tracked every direction (forward 64%, backward 53%, sideways and
+# turns 96-125%) but turned while walking straight: -0.18 rad/s told to go forward at full speed, -0.13 at half,
+# -0.06 to -0.07 sideways; walk-v4-still's track_turn (0.4, tolerance 0.5 rad/s) charged 0.18 rad/s only 0.05 a
+# step. Here it costs about 0.24. Fine-tuning the claws-up walk on the same change (walk-claws-up-straight.toml,
+# crab-hang-walk-claws-up-straight-ft-s0) took its forward turn from -0.96 to +0.05 rad/s and kept every direction.
+# Nothing else changes.
+#
+# (walk-v4-still:) `walk-v4`, standing still when told to stand.
+#
+# Told to stand (a zero command), the HD-1910 crab's walk-v4 policy (crab-hd1910-walk-v4-claw-s1) stepped in place:
+# 8.6 touchdowns a second, joints at 0.63 rad/s RMS (its half-speed walk: 2.1), the body swaying at 2.3 cm/s RMS and
+# turning 0.44 rad in 18 s (`robogym still`, 8 worlds, 20 s). Nothing in walk-v4 priced it: track_velocity's tolerance
+# is a standing height per second, joint_speed counts only past 80% of the servo's no-load speed, and pose and
+# posture only the distance from the standing pose. Here four terms, counted only while told to stand, price joint
+# speed, base motion, feet off the ground and action changes; they start at a quarter of their weight and grow to all
+# of it between 20% and 60% of the run (as the exploration noise falls to its final level), so the walk is learned
+# first; and a fifth of the commands are "stand" instead of a tenth.
+#
+# (walk-v4:) Walk at a commanded velocity within the servos' continuous rating: `walk-v3`, plus a heating penalty.
+#
+# Every walk-v3 run of the XL330 crab, on MuJoCo's servo and on BAM's, ran its hardest-worked servos at 113-199% of
+# their continuous rating (RMS), though standing still needs 34% at most: the policy's choice of gait and of how hard
+# it pushes, not the robot's weight. walk-v3's torque terms were too weak to matter (over_rated, averaged over 22
+# servos, cost a servo at twice its rating 0.014 a step) and scored moments, not the sustained load that heats a
+# servo. `heat` penalises each servo's running RMS torque past 80% of its rating.
+#
+# (walk-v3:) Walk at a commanded velocity: `walk-v2`, plus practice aimed at the weakest direction.
+#
+# Every `walk-v2` run ended with one direction behind the rest (sideways at 61-81%, or
+# backward), a different one each run: whichever it learned last, still climbing when the
+# run stopped. Here 40% of commands go straight along a single direction, chosen in
+# proportion to how badly the training worlds are currently tracking it.
+name = "walk-v4-still-straight-tr-wide"
+episode_s = 20.0
+
+[start]                       # (transitions: where a skill switch hands the robot over)
+states = { home = 0.6, "pose_of:walk-claws-up-wide" = 0.4 }
+joint_noise = 0.08
+
+[commands]
+forward = [-1.5, 2.0]
+sideways = [-1.0, 1.0]
+turn = [-1.0, 1.0]            # rad/s
+standing_share = 0.2          # walk-v4: 0.1
+focus_share = 0.4           # share of commands aimed at whichever direction is tracked worst right now
+resample_s = [4.0, 8.0]
+
+[rewards]
+progress = 1.0
+track_velocity = 0.75
+track_turn = 2.0             # walk-v4-still: 0.4
+air_time = 1.0
+pose = 1.0
+alive = 0.1
+tilt = -3.0
+bounce = -0.2
+wobble = -0.02
+height = -1.0
+torque = -0.1
+over_rated = -0.3
+heat = -1.0
+joint_speed = -0.5
+action_rate = -0.05
+joint_limit = -5.0
+slip = -0.15
+posture = -0.3
+fell = -10.0
+# Standing still (only while told to stand). At walk-v4's stepping in place (above; 45% of the feet off the ground)
+# they would cost 0.39, 0.27, 0.68 and 0.03 a step, against 2.25 a step of reward for standing still at home. The
+# exploration noise at the end of a run (0.25) costs 0.20, 0.28, 0.31 and 0.07 standing at home, 0.69, 0.60, 0.68 and
+# 0.11 stepping as walk-v4 does.
+still_joints = -1.0           # mean squared joint speed, (rad/s)^2
+still_base = -2.0             # (horizontal speed / standing height)^2 + angular speed^2
+still_feet = -1.5             # share of feet off the ground
+still_action = -10.0          # mean squared change of the filtered action per step
+
+[curriculum]                  # [start, end, floor]: from floor x the weight, ramped to all of it over that share of the run
+still_joints = [0.2, 0.6, 0.25]
+still_base = [0.2, 0.6, 0.25]
+still_feet = [0.2, 0.6, 0.25]
+still_action = [0.2, 0.6, 0.25]
+
+[params]
+heat_s = 3.0                  # the running RMS's time constant
+heat_margin = 0.8             # penalised past this share of the continuous rating
+air_time_s = 0.12
+clock_hz = 2.0
+pose_moving_rad = 0.5         # how far joints may wander from the standing pose while walking
+pose_standing_rad = 0.15
+
+[termination]
+max_tilt_deg = 60.0
+min_height = 0.4
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5

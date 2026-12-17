@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+# Training output stays out, but for the policies Robot Studio plays (2026-12-15: a fresh checkout had none, and a film
+# was made from October's walk): the run picked for each skill of a robot.toml, its policy and figures only. A skill
+# that changes run changes here in the same commit (gym/tests/test_studio_and_remote.py checks it).
+runs/*
+!runs/crab-hang3-walk-stride13-7v4-s0/
+!runs/crab-hang2-walk-claws-up-smooth2-s0/
+!runs/crab-hang3-crab-dance-late2-7v4-s0/
+!runs/crab-hang3-arms-up-swing-late2-7v4-s0/
+!runs/crab-hang2-getup-calm-s0/
+!runs/crab-hang2-backflip2-ref-s0/
+!runs/crab-hang2-barrel-roll2-ref-s0/
+!runs/crab-hang2-salute2-ref-s0/
+!runs/crab-hang2-jump-ref-s0/
+!runs/crab-hang2-grasp-carry-v3-m5-s0/
+!runs/crab-hang2-grasp-seek-adopt-v3/
+!runs/crab-hang2-follow-lead-v2-s0/
+runs/*/*
+!runs/*/config.json
+!runs/*/policy.json
+!runs/*/policy.onnx
+!runs/*/report.json

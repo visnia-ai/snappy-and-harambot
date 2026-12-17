@@ -1,0 +1,123 @@
+# `walk-v4-still` over rough ground, steps and ramps: one height field of bands side by side (robogym/scene.py),
+# each running along x. Episodes start at a random point of a band (by share), set down on the ground there; the
+# height terms and the termination measure the base against the ground under it. The policy is blind (body sense
+# only, as on the flat): it has to cope with what its feet meet.
+#
+# Sizes are for the HD-1910 crab (9.1 cm standing, toes 1-2 cm off the floor in its walk): rough ground 2 cm
+# peak-to-peak; steps up, up, down, down with risers of 1-2 cm on 50 cm treads; trapezoid ramps at 10 and 15
+# degrees up to a 6 cm plateau. The evaluation (evaluate_terrain) walks each band along +x from just before its
+# first feature, at each forward command.
+#
+# (walk-v4-still:) four standing-still terms, counted only while told to stand, ramped in through training.
+# (walk-v4:) `heat` penalises each servo's running RMS torque past 80% of its continuous rating.
+# (walk-v3:) 40% of commands go straight along the direction tracked worst at the moment.
+name = "walk-terrain"
+episode_s = 20.0
+
+[terrain]
+length = 16.0                 # m along x
+cell = 0.02                   # m
+seed = 0
+taper = 0.3                   # m: each band fades to flat over this at its sides
+start_margin = 0.5            # m: starts this far inside a band's sides
+start_end_margin = 3.0        # m: and this far from the field's ends
+
+[[terrain.band]]
+name = "flat"
+kind = "flat"
+width = 1.5
+share = 0.1
+
+[[terrain.band]]
+name = "rough"
+kind = "rough"
+width = 2.5
+share = 0.3
+amplitude = 0.02              # m, peak to peak
+wavelength = 0.08             # m
+
+[[terrain.band]]
+name = "steps"
+kind = "steps"
+width = 2.5
+share = 0.25
+risers = [0.01, 0.02]         # m
+tread = 0.5                   # m
+
+[[terrain.band]]
+name = "ramp 10"
+kind = "ramp"
+width = 2.0
+share = 0.15
+slope_deg = 10.0
+rise = 0.06                   # m
+flat = 0.6                    # m: bottom and top
+
+[[terrain.band]]
+name = "ramp 15"
+kind = "ramp"
+width = 2.0
+share = 0.2
+slope_deg = 15.0
+rise = 0.06
+flat = 0.6
+
+[commands]
+forward = [-1.5, 2.0]
+sideways = [-1.0, 1.0]
+turn = [-1.0, 1.0]            # rad/s
+standing_share = 0.2
+focus_share = 0.4
+resample_s = [4.0, 8.0]
+
+[rewards]
+progress = 1.0
+track_velocity = 0.75
+track_turn = 0.4
+air_time = 1.0
+pose = 1.0
+alive = 0.1
+tilt = -3.0
+bounce = -0.2
+wobble = -0.02
+height = -1.0
+torque = -0.1
+over_rated = -0.3
+heat = -1.0
+joint_speed = -0.5
+action_rate = -0.05
+joint_limit = -5.0
+slip = -0.15
+posture = -0.3
+fell = -10.0
+still_joints = -1.0
+still_base = -2.0
+still_feet = -1.5
+still_action = -10.0
+
+[curriculum]
+still_joints = [0.2, 0.6, 0.25]
+still_base = [0.2, 0.6, 0.25]
+still_feet = [0.2, 0.6, 0.25]
+still_action = [0.2, 0.6, 0.25]
+
+[params]
+heat_s = 3.0
+heat_margin = 0.8
+air_time_s = 0.12
+clock_hz = 2.0
+pose_moving_rad = 0.5
+pose_standing_rad = 0.15
+
+[termination]
+max_tilt_deg = 60.0
+min_height = 0.4              # of the standing height, above the ground under the base
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5
+
+[evaluate_terrain]            # robogym/evaluate.py: evaluate_terrain
+seconds = 12.0
+worlds = 8                    # per band and command
+commands = [["forward", [2.0, 0.0, 0.0]], ["forward, half", [1.0, 0.0, 0.0]]]    # heights/s, rad/s

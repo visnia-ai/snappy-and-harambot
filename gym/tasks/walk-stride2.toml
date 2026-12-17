@@ -1,0 +1,104 @@
+# walk-stride trained from scratch, with the gait priced harder (2026-12-10). The fine-tune crab-hang3-walk-stride-s0
+# (1000 iterations from crab-hang2-walk-v4-smooth2-s0, at that run's final exploration noise of 0.25) levelled the
+# body (lean 0.9 deg roll, 1.6 pitch walking forward; 4.1 and 5.2 before) and stopped the sideways slide (0.010 m/s;
+# 0.031), but kept the old gait: each leg still down 3.0 times a second (twice per cycle of the 1.5 Hz clock), a
+# stride of 62 mm (56), and the claws' roll servos (?F_J1) at 139-159% of their rating (RMS) forward and turning
+# (robots/crab-hd1910-hang/analysis/gait.py). A resumed run cannot explore more than its source ended with, so this
+# one starts from nothing (exploration 0.7 falling to 0.25) with the tripod's timing worth more (contact_phase 2.0),
+# touchdowns dearer (step_count -1.5), heat priced three times harder from 70% of the rating, and the standing-still
+# and smoothness prices ramped in (as walk-v4-still did). Everything else is walk-stride's:
+#
+# walk-v4-smooth2 in longer strides, level and straight (2026-12-10, the user: "retrain the walking policy so that the
+# limbs move smoother in longer strides, compared to current shuffling and with straight directions (currently snappy
+# tends to lean and slightly rotate rather than straight line)"). Meant as a fine-tune of a walk-v4-smooth2 run
+# (crab-hang2-walk-v4-smooth2-s0); its [start], command ranges, locked fingers and smoothness prices are kept.
+#
+# Measured on that run, on the design of 2026-12-09 (1dc788e9c9f3d029; robots/crab-hd1910-hang/analysis/gait.py, 16
+# worlds, 8.5 s a command): each leg down 2.0-3.5 times a second, 0.15-0.23 s in the air, a stride of 39-58 mm;
+# walking forward at full speed the body leaning 4.1 deg in roll and 5.2 in pitch, sliding sideways at 0.031 m/s and
+# ending 29% of its path off the line; the heading 11-29 deg off after 8.5 s in every straight command. Nothing priced
+# it: track_velocity's tolerance was half the top speed (0.09 m/s: 0.031 m/s sideways cost 11% of the term),
+# track_turn's 0.5 rad/s (0.06 rad/s: 1.4%), tilt -3.0 on the squared tilt (6.6 deg: 0.04 a step), and air_time paid
+# any step longer than 0.12 s. Here:
+#
+# - straight: the tolerances set by the task (velocity_sigma 0.35 heights/s, 0.033 m/s; turn_sigma 0.15 rad/s);
+# - level: tilt -30;
+# - strides: a step earns from 0.22 s in the air (air_time_s; paid up to 0.42 s), every touchdown costs
+#   (step_count -0.5: 18 touchdowns a second over the six feet cost 0.18 a step, 9 cost 0.09), the gait clock runs at
+#   1.5 Hz (2.0), and the feet keep to it in two tripods (contact_phase, phase_first: the left rear leg, the left
+#   claw's pad and the right middle leg stand in the clock's first half, the other three in its second), so both
+#   sides step alike: a full-speed walk (0.19 m/s) then moves 126 mm a cycle.
+name = "walk-stride2"
+episode_s = 20.0
+
+[start]                       # (transitions: where a skill switch hands the robot over)
+states = { home = 0.6, "pose_of:walk-claws-up-wide" = 0.4 }
+joint_noise = 0.08
+
+[commands]
+forward = [-1.5, 2.0]
+sideways = [-1.0, 1.0]
+turn = [-1.0, 1.0]            # rad/s
+standing_share = 0.2
+focus_share = 0.4
+resample_s = [4.0, 8.0]
+
+[action.bounds]               # the claws' fingers locked at the standing pose's 0.0 rad (the claw pads are feet)
+"?F_J4_joint" = [0.0, 0.0]
+
+[rewards]
+progress = 1.0
+track_velocity = 1.5          # walk-v4-smooth2: 0.75, at a tolerance of 1.0 heights/s
+track_turn = 2.0
+air_time = 1.0
+contact_phase = 2.0           # walk-stride: 0.5
+step_count = -1.5             # walk-stride: -0.5
+pose = 1.0
+alive = 0.1
+tilt = -30.0                  # walk-v4-smooth2: -3.0
+bounce = -0.2
+wobble = -0.1
+height = -1.0
+torque = -0.1
+over_rated = -0.3
+heat = -3.0                   # walk-stride: -1.0
+joint_speed = -0.5
+action_rate = -0.25
+joint_vel = -0.01
+joint_acc = -5.0e-5
+joint_limit = -5.0
+slip = -0.15
+posture = -0.3
+fell = -10.0
+still_joints = -1.0
+still_base = -2.0
+still_feet = -1.5
+still_action = -10.0
+
+[curriculum]                  # from scratch: the walk first, then standing still and the smoothness prices (as walk-v4-still's)
+still_joints = [0.2, 0.6, 0.25]
+still_base = [0.2, 0.6, 0.25]
+still_feet = [0.2, 0.6, 0.25]
+still_action = [0.2, 0.6, 0.25]
+action_rate = [0.2, 0.6, 0.2]
+joint_vel = [0.2, 0.6, 0.2]
+joint_acc = [0.2, 0.6, 0.2]
+
+[params]
+heat_s = 3.0
+heat_margin = 0.7             # walk-stride: 0.8
+air_time_s = 0.22             # walk-v4-smooth2: 0.12
+clock_hz = 1.5                # walk-v4-smooth2: 2.0
+phase_first = [1, 2, 3]       # crab-hd1910-hang's feet: LM, LR, LF pad, RM, RR, RF pad -> LR, LF pad, RM
+velocity_sigma = 0.35         # heights/s (walk-v4-smooth2: 1.0, half the top command)
+turn_sigma = 0.15             # rad/s (0.5)
+pose_moving_rad = 0.5
+pose_standing_rad = 0.15
+
+[termination]
+max_tilt_deg = 60.0
+min_height = 0.4
+
+[disturb]
+push_every_s = [5.0, 10.0]
+push_speed = 1.5

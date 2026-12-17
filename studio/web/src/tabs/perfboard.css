@@ -1,0 +1,69 @@
+.perfboard-tab {
+  --hp-board: #236955;
+  --hp-edge: #b99d6d;
+  --hp-gold: #caa962;
+  --hp-solder: #d1d8dc;
+  --hp-red: #d92f3c;
+  --hp-black: #32363e;
+  --hp-purple: #9d64e4;
+  --hp-shell: #dcd6c8;
+  --hp-cap: #344f65;
+  --hp-stripe: #c0cfd8;
+  --hp-shrink: #555d67;
+  --hp-xt: #e5b442;
+  --hp-mark: #e5eee1;
+  --hp-bonnet: #d8d9cd;
+  --hp-imu: #285481;
+  --hp-trace: #929e86;
+  --hp-5v: #eb873d;
+  --hp-sda: #459ed6;
+  --hp-scl: #dfbd48;
+  --hp-tx: #4bb5ac;
+  --hp-rx: #a390d8;
+  --foreground: var(--text);
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 20px 10px;
+  position: relative;
+}
+.perfboard-tab .hp-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.perfboard-tab .hp-title { font-weight: 500; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.perfboard-tab .hp-title .muted { font-weight: 400; font-size: 12px; white-space: nowrap; }
+.perfboard-tab .hp-actions, .perfboard-tab .hp-sides { display: flex; align-items: center; gap: 6px; }
+.perfboard-tab .hp-actions { gap: 12px; }
+.perfboard-tab .hp-sides button[aria-pressed='true'] { background: var(--panel-2); border-color: var(--muted); }
+.perfboard-tab .hp-inspect { width: 215px; max-width: 100%; }
+.perfboard-tab .hp-stage { flex: 1; min-height: 180px; position: relative; isolation: isolate; overflow: hidden; }
+.perfboard-tab canvas.hp-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.perfboard-tab canvas.hp-canvas:active { cursor: grabbing; }
+.perfboard-tab .hp-side { position: absolute; top: 14px; left: 0; pointer-events: none; z-index: 2; color: var(--muted); font-size: 12px; }
+.perfboard-tab .hp-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.perfboard-tab .hp-label { position: absolute; color: var(--text); white-space: nowrap; transform: translate(-50%, -50%); font-size: 12px; }
+.perfboard-tab .hp-label.quiet { color: var(--muted); }
+.perfboard-tab .hp-label.selected { font-weight: 500; }
+.perfboard-tab .hp-hint { position: absolute; bottom: 10px; right: 0; pointer-events: none; color: var(--muted); font-size: 12px; }
+.perfboard-tab .hp-loading { position: absolute; inset: 45% 0 auto; text-align: center; }
+.perfboard-tab .hp-error { position: absolute; inset: 45% 10% auto; text-align: center; color: var(--bad); }
+.perfboard-tab:has(.hp-error) .hp-loading { display: none; }
+.perfboard-tab .hp-detail { display: flex; flex-direction: column; gap: 4px; padding-top: 9px; min-height: 49px; }
+.perfboard-tab .hp-detail-name { font-weight: 500; }
+.perfboard-tab .hp-detail-text { font-size: 12px; max-width: 1000px; }
+.perfboard-tab .hp-foot { padding-top: 7px; font-size: 11px; }
+.perfboard-tab .hp-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.app:has(.perfboard-tab) { grid-template-columns: minmax(0, 1fr); }
+.app:has(.perfboard-tab) .topbar { min-width: 0; }
+.app:has(.perfboard-tab) .topbar nav { min-width: 0; overflow-x: auto; }
+@media (max-width: 650px) {
+  .app:has(.perfboard-tab) { grid-template-rows: 84px minmax(0, 1fr); }
+  .app:has(.perfboard-tab) .topbar { flex-wrap: wrap; gap: 0; padding: 6px 12px; align-content: center; }
+  .app:has(.perfboard-tab) .topbar nav { flex-basis: 100%; width: 100%; }
+  .perfboard-tab { padding: 10px 12px; }
+  .perfboard-tab .hp-actions { flex-wrap: wrap; gap: 6px; max-width: 100%; min-width: 0; }
+  .perfboard-tab .hp-inspect { width: 180px; }
+}
+@media (pointer: coarse) {
+  .perfboard-tab .hp-sides button, .perfboard-tab .hp-inspect { min-height: 44px; }
+}
+.perfboard-tab .hp-board { margin-left: 4px; max-width: 260px; font-weight: 400; }

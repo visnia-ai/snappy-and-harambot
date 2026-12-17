@@ -1,0 +1,254 @@
+{
+  "campaign": "posture_jerk_20261212_provenance",
+  "source": "checkpoints/feedback11",
+  "original": "posture_stable_20261212",
+  "model_sha256": "0eca1ee9d3716bda6b7aa1e1629d20ec0ea9ffaf51799b438e085bcf063f2ad1",
+  "simulation_only": true,
+  "results": {
+    "10A/posture": {
+      "candidate": {
+        "n": 120,
+        "pass_count": 120,
+        "completed": 120,
+        "falls": 0,
+        "settled": 120,
+        "joint_jitter": 0,
+        "command_jitter": 0,
+        "peak_a": 7.31128,
+        "peak_20ms_a": 4.55911,
+        "over_budget": 0,
+        "max_allowed_50hz_a": 5.99997,
+        "failures": []
+      },
+      "baseline": {
+        "n": 120,
+        "pass_count": 0,
+        "completed": 0,
+        "falls": 120,
+        "settled": 0,
+        "joint_jitter": 20,
+        "command_jitter": 16,
+        "peak_a": 7.99733,
+        "peak_20ms_a": 4.71174,
+        "over_budget": 0,
+        "max_allowed_50hz_a": null
+      },
+      "comparison": {
+        "completed_pairs": 0
+      }
+    },
+    "10A/rise": {
+      "candidate": {
+        "n": 120,
+        "pass_count": 120,
+        "completed": 120,
+        "falls": 0,
+        "settled": 120,
+        "joint_jitter": 0,
+        "command_jitter": 0,
+        "peak_a": 6.9651,
+        "peak_20ms_a": 5.09455,
+        "over_budget": 0,
+        "max_allowed_50hz_a": 5.99997,
+        "failures": []
+      },
+      "baseline": {
+        "n": 120,
+        "pass_count": 0,
+        "completed": 0,
+        "falls": 120,
+        "settled": 0,
+        "joint_jitter": 2,
+        "command_jitter": 8,
+        "peak_a": 7.97877,
+        "peak_20ms_a": 4.75281,
+        "over_budget": 0,
+        "max_allowed_50hz_a": null
+      },
+      "comparison": {
+        "completed_pairs": 0
+      }
+    },
+    "15A/posture": {
+      "candidate": {
+        "n": 120,
+        "pass_count": 120,
+        "completed": 120,
+        "falls": 0,
+        "settled": 120,
+        "joint_jitter": 0,
+        "command_jitter": 0,
+        "peak_a": 9.08555,
+        "peak_20ms_a": 6.447,
+        "over_budget": 0,
+        "max_allowed_50hz_a": 8.99992,
+        "failures": []
+      }
+    },
+    "15A/rise": {
+      "candidate": {
+        "n": 120,
+        "pass_count": 120,
+        "completed": 120,
+        "falls": 0,
+        "settled": 120,
+        "joint_jitter": 0,
+        "command_jitter": 0,
+        "peak_a": 8.18247,
+        "peak_20ms_a": 5.36435,
+        "over_budget": 0,
+        "max_allowed_50hz_a": 8.99999,
+        "failures": []
+      }
+    },
+    "20A/posture": {
+      "candidate": {
+        "n": 120,
+        "pass_count": 120,
+        "completed": 120,
+        "falls": 0,
+        "settled": 120,
+        "joint_jitter": 0,
+        "command_jitter": 0,
+        "peak_a": 9.5218,
+        "peak_20ms_a": 5.80305,
+        "over_budget": 0,
+        "max_allowed_50hz_a": 11.99964,
+        "failures": []
+      },
+      "baseline": {
+        "n": 120,
+        "pass_count": 3,
+        "completed": 37,
+        "falls": 82,
+        "settled": 38,
+        "joint_jitter": 72,
+        "command_jitter": 117,
+        "peak_a": 14.26668,
+        "peak_20ms_a": 12.11963,
+        "over_budget": 0,
+        "max_allowed_50hz_a": 11.99997
+      },
+      "comparison": {
+        "completed_pairs": 37,
+        "energy_j": [
+          74.78374,
+          37.23589
+        ],
+        "jerk_rise": [
+          3.97537,
+          1.57453
+        ],
+        "jerk_sit": [
+          1.66377,
+          1.10774
+        ]
+      }
+    },
+    "20A/rise": {
+      "candidate": {
+        "n": 120,
+        "pass_count": 120,
+        "completed": 120,
+        "falls": 0,
+        "settled": 120,
+        "joint_jitter": 0,
+        "command_jitter": 0,
+        "peak_a": 9.56892,
+        "peak_20ms_a": 5.80565,
+        "over_budget": 0,
+        "max_allowed_50hz_a": 11.92408,
+        "failures": []
+      },
+      "baseline": {
+        "n": 120,
+        "pass_count": 5,
+        "completed": 39,
+        "falls": 79,
+        "settled": 39,
+        "joint_jitter": 97,
+        "command_jitter": 115,
+        "peak_a": 15.41842,
+        "peak_20ms_a": 13.01302,
+        "over_budget": 0,
+        "max_allowed_50hz_a": 11.99999
+      },
+      "comparison": {
+        "completed_pairs": 39,
+        "energy_j": [
+          46.16644,
+          25.48194
+        ],
+        "jerk_rise": [
+          3.28961,
+          1.58324
+        ]
+      }
+    },
+    "numpy_check/10A": {
+      "n": 80,
+      "pass_count": 79,
+      "completed": 79,
+      "falls": 1,
+      "settled": 79,
+      "joint_jitter": 0,
+      "command_jitter": 0,
+      "peak_a": 7.19097,
+      "peak_20ms_a": 5.23996,
+      "over_budget": 0,
+      "max_allowed_50hz_a": 5.99996,
+      "failures": [
+        [
+          "posture",
+          "rough",
+          12,
+          731253,
+          0.0
+        ]
+      ]
+    },
+    "numpy_check/15A": {
+      "n": 80,
+      "pass_count": 80,
+      "completed": 80,
+      "falls": 0,
+      "settled": 80,
+      "joint_jitter": 0,
+      "command_jitter": 0,
+      "peak_a": 9.04805,
+      "peak_20ms_a": 6.40174,
+      "over_budget": 0,
+      "max_allowed_50hz_a": 8.99998,
+      "failures": []
+    },
+    "numpy_check/20A": {
+      "n": 80,
+      "pass_count": 80,
+      "completed": 80,
+      "falls": 0,
+      "settled": 80,
+      "joint_jitter": 0,
+      "command_jitter": 0,
+      "peak_a": 9.449,
+      "peak_20ms_a": 5.81676,
+      "over_budget": 0,
+      "max_allowed_50hz_a": 11.99991,
+      "failures": []
+    },
+    "battery_default/20A": {
+      "n": 240,
+      "pass_count": 240,
+      "completed": 240,
+      "falls": 0,
+      "settled": 240,
+      "joint_jitter": 0,
+      "command_jitter": 0,
+      "peak_a": 9.55485,
+      "peak_20ms_a": 5.82579,
+      "over_budget": 0,
+      "max_allowed_50hz_a": null,
+      "failures": []
+    }
+  },
+  "report": "../posture_jerk_20261212_provenance/RESULTS.md"
+}

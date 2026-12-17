@@ -1,0 +1,52 @@
+# Harambot v1.1 in the repository's tools (Robot Studio's robot menu; see studio/studio/robot.py). A copy of Mico
+# (robots/mico) on Feetech HD-1910-C001 servos; its code is still the `mico` package, so it opens in its own studio
+# (port 8769), not in the one that has Mico open.
+id = "harambot-v1.1"
+name = "Harambot v1.1"
+frame = { forward = "-y", left = "+x", up = "+z" }   # Mico's frame (robots/mico/CLAUDE.md)
+
+[studio]
+adapter = "mico.studio_adapter:MicoRobot"
+project = "mico-mujoco"
+port = 8769
+parts = "mico-mujoco/cad"            # export_parts.py writes them
+
+# AI mode's Mac end (ios/README.md, "AI mode"), on while Studio runs: the Codex agent on the owner's ChatGPT
+# subscription, with its own Codex sign-in. The Hardware tab shows its pairing QR code and the sign-in.
+[[studio.services]]
+name = "AI bridge"
+run = "ios/ai_bridge.py"
+# The Codex agent's model, pinned (reasoning effort "low" is set in ai_planner.py). Voice: "dictation" (the iPhone
+# transcribes and reads answers aloud) while the GPT realtime voice is off; "realtime" brings it back.
+args = ["--model", "gpt-6.3-astra", "--voice", "dictation"]
+port = 8771                          # left alone if a bridge already listens there
+info = ["--studio-info"]
+
+[hardware_status]
+ssh = "harambot@harambot.local"
+probe = "hardware/studio_probe.py"
+python = "harambot/.venv/bin/python"  # relative to the remote user's home
+controls = "harambot/hardware"       # installed Pi runtime, relative to the remote user's home
+bundle = "../out_robot_walk_lift2m_sym"  # policies Studio runs (2026-12-04: the symmetric 2M walk of the 2026-12-03 robot
+#                                        # runs; remove the line for ../out_robot, the old walk). 2026-12-15: back from
+#                                        # ../out_robot_walk_tiles_dense_sym, which walked worse on the robot (the user)
+# pose_planner = "hardware/pose_setup.py"  # off 2026-12-04 (the user): Studio's button starts the runtime as the
+#                                          # terminal run does (its own 3 s ramp, then stand/walk and the policies)
+shutdown = true
+camera = { rotation = 180 }          # the Hardware tab's feed (studio/hardware_camera.py); the nose camera is mounted
+#                                    # socket-up, so its picture is upside down (docs/front_head.md)
+
+[build]
+docs = ["CLAUDE.md", "docs/fasteners.md", "mico-mujoco/README.md", "docs/bearings.md", "docs/rollerblades.md"]
+
+# How its generated outputs are rebuilt (tools/integration_test.py), as Mico's.
+[[build.cad]]
+run = "export_parts.py"
+[[build.cad]]
+run = "export_mujoco.py"
+[[build.cad]]
+run = "-m mico.model_builder"
+cwd = "mico-mujoco"
+[[build.cad]]
+run = "scripts/getup_reference.py --save"
+cwd = "mico-mujoco"

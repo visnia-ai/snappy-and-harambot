@@ -1,0 +1,199 @@
+{
+ "robot": "crab-hd1910-hang",
+ "task": "crab-dance-late2",
+ "kind": "style",
+ "model_hash": "1dc788e9c9f3d029",
+ "seconds": 8.0,
+ "worlds_per_command": 8,
+ "mass_kg": 1.238,
+ "home_height_m": 0.0945,
+ "cases": [
+  {
+   "label": "crab dance",
+   "worlds": 8,
+   "rms_error_rad": 0.0606,
+   "rms_error_moving_rad": 0.0653,
+   "swing_share": 0.961,
+   "in_step": 0.99,
+   "style_reward": 0.93,
+   "drift_m": 0.0224,
+   "heading_change_rad": 0.049,
+   "tilt_rms_deg": 4.17,
+   "falls": 0
+  }
+ ],
+ "commands": [
+  {
+   "label": "crab dance",
+   "command": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tracking": 0.99,
+   "falls": 0,
+   "mech_power_w": null,
+   "cost_of_transport": null
+  }
+ ],
+ "falls": 0,
+ "joints": [
+  {
+   "name": "LM_J0_joint",
+   "rms_over_rated": 0.932,
+   "peak_over_stall": 0.538,
+   "time_over_rated": 0.322,
+   "peak_speed_over_noload": 0.148
+  },
+  {
+   "name": "LM_J1_joint",
+   "rms_over_rated": 1.132,
+   "peak_over_stall": 0.559,
+   "time_over_rated": 0.554,
+   "peak_speed_over_noload": 0.248
+  },
+  {
+   "name": "LM_J2_joint",
+   "rms_over_rated": 0.616,
+   "peak_over_stall": 0.382,
+   "time_over_rated": 0.102,
+   "peak_speed_over_noload": 0.173
+  },
+  {
+   "name": "LR_J0_joint",
+   "rms_over_rated": 0.428,
+   "peak_over_stall": 0.24,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.088
+  },
+  {
+   "name": "LR_J1_joint",
+   "rms_over_rated": 0.292,
+   "peak_over_stall": 0.258,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.261
+  },
+  {
+   "name": "LR_J2_joint",
+   "rms_over_rated": 0.458,
+   "peak_over_stall": 0.253,
+   "time_over_rated": 0.001,
+   "peak_speed_over_noload": 0.109
+  },
+  {
+   "name": "LF_J0_joint",
+   "rms_over_rated": 0.082,
+   "peak_over_stall": 0.083,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.093
+  },
+  {
+   "name": "LF_J1_joint",
+   "rms_over_rated": 0.171,
+   "peak_over_stall": 0.1,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.148
+  },
+  {
+   "name": "LF_J2_joint",
+   "rms_over_rated": 0.129,
+   "peak_over_stall": 0.1,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.077
+  },
+  {
+   "name": "LF_J3_joint",
+   "rms_over_rated": 0.142,
+   "peak_over_stall": 0.084,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.167
+  },
+  {
+   "name": "LF_J4_joint",
+   "rms_over_rated": 0.32,
+   "peak_over_stall": 0.154,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.37
+  },
+  {
+   "name": "RM_J0_joint",
+   "rms_over_rated": 0.96,
+   "peak_over_stall": 0.573,
+   "time_over_rated": 0.332,
+   "peak_speed_over_noload": 0.174
+  },
+  {
+   "name": "RM_J1_joint",
+   "rms_over_rated": 1.086,
+   "peak_over_stall": 0.472,
+   "time_over_rated": 0.552,
+   "peak_speed_over_noload": 0.233
+  },
+  {
+   "name": "RM_J2_joint",
+   "rms_over_rated": 0.76,
+   "peak_over_stall": 0.581,
+   "time_over_rated": 0.195,
+   "peak_speed_over_noload": 0.187
+  },
+  {
+   "name": "RR_J0_joint",
+   "rms_over_rated": 0.311,
+   "peak_over_stall": 0.152,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.055
+  },
+  {
+   "name": "RR_J1_joint",
+   "rms_over_rated": 0.233,
+   "peak_over_stall": 0.191,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.221
+  },
+  {
+   "name": "RR_J2_joint",
+   "rms_over_rated": 0.337,
+   "peak_over_stall": 0.204,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.104
+  },
+  {
+   "name": "RF_J0_joint",
+   "rms_over_rated": 0.075,
+   "peak_over_stall": 0.051,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.09
+  },
+  {
+   "name": "RF_J1_joint",
+   "rms_over_rated": 0.17,
+   "peak_over_stall": 0.109,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.168
+  },
+  {
+   "name": "RF_J2_joint",
+   "rms_over_rated": 0.149,
+   "peak_over_stall": 0.12,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.087
+  },
+  {
+   "name": "RF_J3_joint",
+   "rms_over_rated": 0.143,
+   "peak_over_stall": 0.083,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.17
+  },
+  {
+   "name": "RF_J4_joint",
+   "rms_over_rated": 0.333,
+   "peak_over_stall": 0.161,
+   "time_over_rated": 0.0,
+   "peak_speed_over_noload": 0.375
+  }
+ ],
+ "worst_joint": "LM_J1_joint",
+ "worst_rms_over_rated": 1.132,
+ "iteration": 800
+}

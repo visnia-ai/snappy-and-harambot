@@ -1,0 +1,19 @@
+# Snappy v1 (robots/crab-hd1910-hang) with the servo driver board (parts/boards/servo-driver) in place of its hub,
+# bus adapter and UBEC: a proof of concept beside Snappy v1, which stays as it is. Its own CAD build
+# (cad/snappy_board.py: Snappy v1's CAD script with the board fitted, written to this folder's out/) and its own
+# checks (checks_config.py); no training.
+id = "snappy-v1-board"
+name = "Snappy v1 + driver board"
+frame = { forward = "+x", left = "+y", up = "+z" }
+
+[studio]
+adapter = "design"
+port = 8786
+mjcf = "out/mjcf/crab_hd1910.xml"                     # .venv/bin/python robots/snappy-v1-board/cad/snappy_board.py
+parts = "out/studio"                                  # written by the same build
+checks = "out/checks"                                # .venv/bin/python -m checks.run robots/snappy-v1-board
+home = { file = "out/tree.json", key = "home" }
+joint_groups = { legs = ["?[MR]_J[012]_joint"], arms = ["?F_J[0-4]_joint"] }
+
+[build]
+docs = ["README.md"]
