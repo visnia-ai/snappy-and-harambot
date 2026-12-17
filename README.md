@@ -9,6 +9,12 @@
 Small, cute robots you can 3d print & build at home: Snappy, a crab that waves its claws and blinks at you, and Harambot, a
 wide-eyed monkey that walks, dances and does somersaults.
 
+<p align="center">
+  <a href="https://x.com/pierrebarreau05/status/2133629398301503555"><img src="docs/images/harambot-video.jpg" width="360" alt="Video on X: Harambot, a 3D-printed robot monkey, steps out of a glowing portal under the words “Then I got a real body.”"></a>
+  <br>
+  <a href="https://x.com/pierrebarreau05/status/2133629398301503555">▶ Watch Harambot in action on X (43 s)</a>
+</p>
+
 ## Contents
 
 - [The robots](#the-robots)
