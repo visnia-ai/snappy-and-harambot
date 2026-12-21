@@ -168,7 +168,7 @@ def traffic():
     sweep(71, 0.67, 444, 60, 0.253, 0.74)
 
 
-def footsteps(timeline=race, monkey_contacts=None):
+def footsteps(timeline=race, monkey_contacts=None, insert=0):
     extra = len(timeline["frame"]) - len(race["frame"])
     for name in ["Snappy", "Harambot"]:
         snappy = name == "Snappy"
@@ -195,15 +195,16 @@ def footsteps(timeline=race, monkey_contacts=None):
                 strength *= 0.28
             if (182 <= f < 201) and snappy:
                 strength *= 0.22
-            if extra and 225 <= f < 380:
+            if extra and 225 <= f < 380 + insert:
+                beat = f - insert
                 if (
                     monkey_contacts is not None
                     and not snappy
-                    and (249 <= f < 290 or 363 <= f < 380)
+                    and (249 <= beat < 290 or 363 <= beat < 380)
                 ):
                     strength *= 0.83
                 else:
-                    strength *= 1.24 if snappy and 326 <= f <= 354 else 0.22
+                    strength *= 1.24 if snappy and 326 <= beat <= 354 else 0.22
             rate = (0.55 if 305 + extra <= f < 345 + extra else 1) * rng.uniform(
                 0.93, 1.08
             )
@@ -231,7 +232,7 @@ def footsteps(timeline=race, monkey_contacts=None):
                 )
 
 
-def engines():
+def engines(boosts=True):
     # A bright geared motor and a low one with independent wind-ups and gear changes.
     motor(
         72,
@@ -243,8 +244,8 @@ def engines():
             (130, 205),
             (142, 133),
             (202, 152),
-            (210, 261),
-            (224, 327),
+            (210, 261 if boosts else 161),
+            (224, 327 if boosts else 172),
             (228, 236),
             (259, 277),
             (274, 235),
@@ -273,10 +274,10 @@ def engines():
             (72, 63),
             (111, 137),
             (139, 142),
-            (151, 185),
-            (160, 309),
-            (168, 220),
-            (190, 261),
+            (151, 185 if boosts else 151),
+            (160, 309 if boosts else 159),
+            (168, 220 if boosts else 164),
+            (190, 261 if boosts else 175),
             (195, 167),
             (233, 129),
             (259, 172),
@@ -505,13 +506,14 @@ def master(bus, name):
     wavfile.write(OUT / name, SR, np.rint(sig * 32767).astype("<i2"))
 
 
-def score(original=True):
+def score(original=True, boosts=True):
     traffic()
     if original:
         footsteps()
-    engines()
-    boost(152, 0.62, (83, 87, 90, 95))
-    boost(207, -0.62, (73, 78, 82, 85, 90))
+    engines(boosts)
+    if boosts:
+        boost(152, 0.62, (83, 87, 90, 95))
+        boost(207, -0.62, (73, 78, 82, 85, 90))
     rhythm()
     shutter()
     victory()

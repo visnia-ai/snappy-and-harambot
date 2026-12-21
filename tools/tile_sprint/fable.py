@@ -1,4 +1,4 @@
-"""Fable adaptation of Banana Run. The two cuts share the race and the paper timing."""
+"""English square and portrait editions of The Monkey & the Crab."""
 
 import argparse
 import math
@@ -12,7 +12,8 @@ from pathlib import Path
 import cv2 as cv
 import gag
 import numpy as np
-from effects import HEIGHT, W, ease, paint_race, prepare
+import pickup
+from effects import HEIGHT, W, blend, ease, ground, prepare
 from effects import OUT as BASE
 from finish import encode, ready
 from graphics import (
@@ -31,22 +32,27 @@ from graphics import (
 from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter1d
 
-ROOT = gag.OUT / "fable"
+PLATES = gag.OUT / "fable"
+ROOT = PLATES / "arcade"
+EXPORT = BASE / "the-monkey-and-the-crab"
+EXTRA = 43
+LIVE = 540 + EXTRA
+NAME = "Monkey-and-Crab"
+PREVIOUS = dict(np.load(PLATES / "race.npz"))
 ART = Path(__file__).with_name("fable.svg")
 FONTS = Path("/System/Library/Fonts/Supplemental")
 FPS = 30
-TURN = 530
-PAPER = 544
-STRIKE = 585
-PEN = 594
-LAST = 646
+TURN = 530 + EXTRA
+PAPER = 544 + EXTRA
+STRIKE = 585 + EXTRA
+PEN = 594 + EXTRA
+LAST = 646 + EXTRA
 DARK = "#1d3331"
 RUST = "#ab3c23"
 BRASS = "#ae7832"
 INK_RED = (181, 42, 30)
-LANGS = ("EN", "FR")
 RACE = dict(np.load(ROOT / "race.npz"))
-CUT = {**RACE, "cuts": np.r_[RACE["cuts"], 540], "frame": np.arange(LAST + 1)}
+CUT = {**RACE, "cuts": np.r_[RACE["cuts"], LIVE], "frame": np.arange(LAST + 1)}
 PROGRESS = gaussian_filter1d(RACE["front"], 3.8, axis=1) / RACE["finish"]
 
 
@@ -98,9 +104,9 @@ def cast_tag(snappy, french, duel):
     rim = (155, 33, 24) if snappy else (206, 115, 13)
     name = "SNAPPY" if snappy else "HARAMBOT"
     role = (
-        ("LA TORTUE" if snappy else "LE LIÈVRE")
+        ("LE CRABE" if snappy else "LE SINGE")
         if french
-        else ("THE TORTOISE" if snappy else "THE HARE")
+        else ("THE CRAB" if snappy else "THE MONKEY")
     )
     cy = h // 2
     radius = 69 if duel else 88
@@ -138,7 +144,7 @@ def cast_tag(snappy, french, duel):
     ]:
         d.ellipse(((cx - r) * k, (cy - r) * k, (cx + r) * k, (cy + r) * k), c)
     creature = artwork(
-        "tortoise" if snappy else "hare", round(radius * k * (1.9 if snappy else 1.55))
+        "crab" if snappy else "monkey", round(radius * k * (1.86 if snappy else 1.47))
     )
     canvas.alpha_composite(
         creature, (cx * k - creature.width // 2, cy * k - creature.height // 2)
@@ -149,7 +155,7 @@ def cast_tag(snappy, french, duel):
 def cast(im, n, wide, french):
     if n < 24:
         y = 917 if wide else 1446
-        for snappy, x in [(True, 255), (False, 825)]:
+        for snappy, x in [(False, 255), (True, 825)]:
             sprite(im, cast_tag(snappy, french, True), x, y, 0.897)
         sprite(im, label("VS", 53, WHITE, GOLD), 543, y, theta=5)
     else:
@@ -240,13 +246,13 @@ def book(french, wide):
         4 if wide else 5,
     )
     if wide:
-        title = "Le Lièvre et la Tortue" if french else "The Hare & the Tortoise"
+        title = "Le Singe et le Crabe" if french else "The Monkey & the Crab"
         typeset(d, 540, 186, title, fit(title, 91, 903, index=1), DARK)
     else:
         first, last = (
-            ("Le Lièvre", "et la Tortue") if french else ("The Hare", "& the Tortoise")
+            ("Le Singe", "et le Crabe") if french else ("The Monkey", "& the Crab")
         )
-        typeset(d, 540, 355, first, face(146, index=1), DARK)
+        typeset(d, 540, 355, first, fit(first, 146, 904, index=1), DARK)
         typeset(d, 540, 505, last, fit(last, 148, 904, index=1), DARK)
     ornament(d, 244 if wide else 619)
     art = artwork("", 932 if wide else 982)
@@ -438,6 +444,7 @@ def page(n, french, wide):
     # Small glints on the banana and the trophy flag.
     sx = (932 if wide else 982) / 1000
     for x, y, beat in [(379, 234, 548), (463, 252, 557), (757, 90, 615)]:
+        beat += EXTRA
         if not beat < n < beat + 13:
             continue
         pos = np.rint([540 + (x - 500) * sx, ay + y * sx]).astype(int)
@@ -468,20 +475,42 @@ def flip(original, new, n):
     return out
 
 
-def source(n):
-    return BASE if n < 201 else ROOT if n < 480 else gag.OUT
+def plate_source(n):
+    if n < 72:
+        return BASE, n, True
+    if 267 <= n < 329:
+        return PLATES, n - EXTRA, True
+    return ROOT, n, False
+
+
+def clean_frame(n):
+    folder, i, flipped = plate_source(n)
+    im, _ = prepare(i, root=folder)
+    return cv.flip(im, 1) if flipped else im
 
 
 def layers(n, proof=False, clean=None):
-    im, mask = prepare(n, root=source(n), proof=proof)
+    folder, i, flipped = plate_source(n)
+    im, mask = prepare(i, root=folder, proof=proof)
     if clean:
-        clean[False].write(im.tobytes())
-        clean[True].write(im[420:1500].tobytes())
-    if gag.FIRST <= n < gag.BACK:
-        return gag.overlay(n, im, mask, camera=RACE["camera"][n])
-    tick = n - gag.OFFSET if n >= gag.BACK else n
-    im = paint_race(tick, im, mask)
-    speedfx(tick, im)
+        image = cv.flip(im, 1) if flipped else im
+        clean[False].write(image.tobytes())
+        clean[True].write(image[420:1500].tobytes())
+    if 267 <= n < 329:
+        # Match the saved 3D throw, including its world-space wake. All lettering is added later.
+        return cv.flip(
+            gag.overlay(i, im, mask, camera=PREVIOUS["camera"][i], boosts=False), 1
+        )
+    if 329 <= n < gag.BACK + EXTRA:
+        return gag.overlay(n - EXTRA, im, mask, camera=RACE["camera"][n], boosts=False)
+    clock = n - EXTRA - gag.OFFSET if n >= gag.BACK + EXTRA else min(n, 223)
+    if flipped:
+        im, mask = cv.flip(im, 1), cv.flip(mask, 1)
+    blend(im, ground(clock, mask, camera=RACE["camera"][n], boosts=False, reverse=True))
+    if 72 <= n < 92:
+        speedfx(n, im)
+    if 148 <= n < 182 or 201 <= n < pickup.REEL:
+        blend(im, np.asarray(pickup.box(n, RACE["camera"][n], mask)))
     return im
 
 
@@ -489,30 +518,33 @@ def picture(n, french, wide, im=None):
     if n >= PAPER:
         return page(n, french, wide)
     if im is None:
-        im = layers(min(n, 539))
-    if n < 72:
+        im = layers(min(n, LIVE - 1))
+    if n < 93:
         base = im[420:1500].copy() if wide else im.copy()
         prestart(base, n, lambda img, i, w: cast(img, i, w, french))
         return base
-    if n < 93:
-        return gag.hud(im, n, wide)
-    if n < 459:
+    if n < 459 + EXTRA:
         base = im[420:1500].copy() if wide else im.copy()
+        if pickup.REEL <= n < pickup.REVEAL:
+            blend(base, np.asarray(pickup.reel(n, wide)))
+        t = n - EXTRA
         alpha = max(
-            1 - ease(224, 231, n),
-            ease(248, 253, n) * (1 - ease(281, 286, n)),
-            ease(326, 332, n) * (1 - ease(350, 354, n)),
-            ease(390, 398, n),
-        ) * (1 - ease(421, 434, n))
+            1 - ease(194, 201, n),
+            ease(248, 253, t) * (1 - ease(281, 286, t)),
+            ease(326, 332, t) * (1 - ease(350, 354, t)),
+            ease(390, 398, t),
+        ) * (1 - ease(421, 434, t))
         if alpha > 0.01:
             leaderboard(base, n, 91 if wide else 253, PROGRESS, alpha * ease(90, 99, n))
         return base
-    frame = min(n, 539)
+    frame = min(n, LIVE - 1)
     base = composite(
         im,
-        frame - gag.OFFSET,
+        frame - EXTRA - gag.OFFSET,
         wide,
-        finish_mask=source(frame) / "masks" / f"{frame:04d}.png",
+        finish_mask=ROOT / "masks" / f"{frame:04d}.png",
+        reverse=True,
+        two_shot=True,
         french=french,
     )
     return flip(base, page(n, french, wide), n) if n >= TURN else base
@@ -522,31 +554,29 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--follow", action="store_true")
     args = parser.parse_args()
+    EXPORT.mkdir(parents=True, exist_ok=True)
     with ExitStack() as stack:
         feeds = {}
         clean = {}
         for wide, h, version in [(True, W, "X"), (False, HEIGHT, "Vertical")]:
             clean[wide] = stack.enter_context(
-                encode("Clean-" + version, h, ROOT, RACE, "Banana-Fable", "Race.wav")
+                encode("Clean-" + version, h, EXPORT, RACE, NAME, "Race.wav")
             )
-            for lang in LANGS:
-                feeds[wide, lang] = stack.enter_context(
-                    encode(lang + "-" + version, h, ROOT, CUT, "Banana-Fable")
-                )
+            feeds[wide] = stack.enter_context(
+                encode("EN-" + version, h, EXPORT, CUT, NAME)
+            )
         start = time.monotonic()
         for n in CUT["frame"]:
-            if n < 540:
+            if n < LIVE:
+                root, frame, _ = plate_source(n)
                 deadline = time.monotonic() + 120
-                while not ready(n, source(n)):
+                while not ready(frame, root):
                     if not args.follow or time.monotonic() > deadline:
                         raise RuntimeError(f"No finished image for frame {n}")
                     time.sleep(0.65)
                 im = layers(n, clean=clean)
             for wide in (False, True):
-                en = picture(n, False, wide, im)
-                fr = en if n < 24 or 72 <= n < 459 else picture(n, True, wide, im)
-                feeds[wide, "EN"].write(en.tobytes())
-                feeds[wide, "FR"].write(fr.tobytes())
+                feeds[wide].write(picture(n, False, wide, im).tobytes())
             if n % 25 == 0 or n == LAST:
                 print(f"Frame {n} in {time.monotonic() - start:.1f}s", flush=True)
 

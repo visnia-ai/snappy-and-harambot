@@ -1,4 +1,4 @@
-"""Policy-driven look-back and recovery for the hare, matched to the banana cut."""
+"""Policy-driven look-back, approach to the banana and chase for Harambot."""
 
 import json
 
@@ -38,13 +38,16 @@ def run_turn():
             return [0.196, 0, 0]
         if i < 820:
             return [0, 0, -1.9]
-        if i < 893:
+        # Step back along the lane to inspect the fruit before turning for the tape.
+        if i < 890:
+            return [0.066, -0.166, 0.71]
+        if i < 953:
             return [0, 0, 0]
-        if i < 980:
+        if i < 1019:
             return [0, 0, 1.9]
         return [0.215, 0, 0]
 
-    for i in range(1125):
+    for i in range(1185):
         t = (i - 135) * 0.02
         if t < 0:
             env.body_control.stand_pose.levels = (
@@ -95,17 +98,17 @@ def acting(n, q):
         (277, [-4, -61, 2]),
         (284, [16, -14, 0]),
         (290, [33, 17, -2]),
-        (302, [38, 17, 1]),
-        (310, [47, 13, -11]),
-        (318, [43, 20, 13]),
-        (328, [46, 12, 8]),
-        (341, [45, 14, -5]),
-        (355, [47, 13, 9]),
-        (358, [48, 14, 9]),
-        (365, [-9, 48, -7]),
-        (369, [1, 39, 2]),
-        (373, [3, 44, -2]),
-        (380, [-3, 55, 0]),
+        (302, [38, 18, 1]),
+        (310, [47, 22, -11]),
+        (318, [44, 26, 13]),
+        (328, [47, 22, 8]),
+        (341, [45, 21, -5]),
+        (355, [47, 21, 9]),
+        (358, [48, 21, 9]),
+        (365, [-9, 34, -7]),
+        (369, [1, 27, 2]),
+        (373, [3, 31, -2]),
+        (380, [-3, 42, 0]),
         (390, [2, 22, 0]),
         (399, [-3, 0, 0]),
     ]
@@ -130,7 +133,7 @@ def retime(monkey, ticks, source):
     d = mj.MjData(m)
     old = dict(np.load(PARENT / f"{tag}.npz"))
     vel = np.empty(m.nv)
-    for n in range(201, 540) if monkey else range(294, 435):
+    for n in range(201, 540) if monkey else range(294, 459):
         u = ticks[n]
         lo = int(u)
         a, b = source[lo : lo + 2]
@@ -155,7 +158,7 @@ def retime(monkey, ticks, source):
 
 
 def camera(n, s, h):
-    x = s[n, 0]
+    x, y, _ = s[n]
     a, b, _ = h[n]
     if 249 <= n < 286:
         r = blend(249, 285, n)
@@ -182,10 +185,10 @@ def camera(n, s, h):
     if 304 <= n < 327:
         r = blend(304, 327, n)
         return (
-            [a - 0.051, b - 0.111, 0.160],
-            -145 + 7 * r,
-            10 - 7 * r,
-            0.61 - 0.04 * r,
+            [a + 0.005, b - 0.098, 0.169],
+            -53 + 12 * r,
+            12 - 5 * r,
+            0.595 - 0.042 * r,
             52,
             10,
             -0.01,
@@ -193,10 +196,10 @@ def camera(n, s, h):
     if 327 <= n < 354:
         r = blend(327, 354, n)
         return (
-            [(x + a) / 2 + 0.074, -0.005, 0.137],
-            -83 - 19 * r,
-            64 - 15 * r,
-            1.282 - 0.064 * r,
+            [(x + a) / 2 + 0.064, -0.005, 0.137],
+            -88 - 9 * r,
+            64 - 11 * r,
+            1.255 - 0.043 * r,
             48,
             8,
             -0.03,
@@ -204,8 +207,8 @@ def camera(n, s, h):
     if 354 <= n < 380:
         r = blend(358, 366, n)
         return (
-            [a - 0.052 + 0.069 * r, b - 0.048, 0.297 + 0.024 * r],
-            -103 + 19 * r,
+            [a + 0.002 + 0.028 * r, b - 0.053, 0.297 + 0.024 * r],
+            -73 + 14 * r,
             -8 + 11 * r,
             0.335 - 0.083 * r,
             56,
@@ -215,13 +218,38 @@ def camera(n, s, h):
     if 380 <= n < 415:
         r = blend(380, 415, n)
         return (
-            [(x + a) / 2 + 0.055, 0, 0.175],
-            -65 + 42 * r,
-            23 - 10 * r,
-            1.32 - 0.072 * r,
-            46,
+            [(x + a) / 2 + 0.06, 0, 0.152],
+            -100 + 10 * r,
+            28 - 5 * r,
+            1.17 - 0.11 * r,
+            58,
             8,
             -0.04,
+        )
+    if 415 <= n < 435:
+        r = blend(415, 435, n)
+        return (
+            [1.735, 0, 0.146],
+            -103 + 12 * r,
+            49 + 15 * r,
+            1.30 - 0.10 * r,
+            52,
+            8,
+            0.0,
+        )
+    if 435 <= n < 480:
+        r = blend(435, 459, n)
+        return ([1.83 + 0.08 * r, 0, 0.1], -90, 89.97, 1.275 - 0.165 * r, 96, 11, 0.0)
+    if n >= 480:
+        r = blend(480, 539, n)
+        return (
+            [x + 0.031, y + 0.109, 0.168],
+            -23 - 11 * r,
+            10 - 8 * r,
+            0.75 - 0.066 * r,
+            48,
+            3.8,
+            -0.064,
         )
     return None
 
@@ -239,41 +267,43 @@ def main():
             (266, 724),
             (271, 742),
             (286, 810),
-            (293, 828),
-            (310, 852),
-            (354, 883),
-            (363, 893),
-            (380, 944),
-            (394, 987),
-            (415, 1006),
-            (435, 1026),
-            (447, 1043),
+            (289, 818.8),
+            (304, 859),
+            (320, 904),
+            (354, 943),
+            (363, 953),
+            (380, 990),
+            (394, 1019),
+            (415, 1031),
+            (435, 1042),
             (459, 1051),
             (466, 1051),
-            (477, 1073),
-            (539, 1123),
+            (479, 1072),
+            (539, 1179),
         ],
         np.arange(201, 540),
     )
     st = OLD["tick"].copy()
-    st[294:435] = track(
+    st[294:459] = track(
         [
             (293, st[293]),
             (305, 702),
-            (327, 765),
-            (353, 846),
-            (380, 866),
-            (415, 885),
-            (435, st[435]),
+            (327, 755),
+            (353, 851),
+            (380, 883),
+            (415, 904),
+            (435, 921),
+            (459, st[459]),
+            (466, st[466]),
         ],
-        np.arange(294, 435),
+        np.arange(294, 459),
     )
     h, high = retime(True, ht, walk["qpos"])
     s, claw = retime(False, st, np.load(OUT / "Snappy.npz")["qpos"])
     np.savez(DEST / "banana.npz", **dict(np.load(PARENT / "banana.npz")))
     cam = OLD["camera"].copy()
     smooth_s, smooth_h = [gaussian_filter1d(x, 3.8, axis=0) for x in [s, h]]
-    for n in range(249, 415):
+    for n in range(249, 540):
         xyz, *settings = camera(n, smooth_s, smooth_h)
         cam[n] = np.r_[xyz, settings]
     cuts = OLD["cuts"].copy()

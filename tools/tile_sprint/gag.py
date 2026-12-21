@@ -147,7 +147,7 @@ def love(n, im, reverse=False):
         if t < 0:
             continue
         if reverse:
-            x, drift, angle = 1080 - x, -drift, -angle
+            x, drift, angle = 1200 - x, -drift, -angle
         r = ease(0, 4, t) * (1 + 0.12 * np.sin(0.9 * (t - 4)))
         sprite(
             im,
@@ -164,7 +164,7 @@ def love(n, im, reverse=False):
             sprite(
                 im,
                 diamond(GOLD),
-                ([529, 702] if reverse else [270, 440])[i],
+                ([610, 812] if reverse else [270, 440])[i],
                 1109 + i * 27,
                 0.37 * np.sin(k * np.pi / 14),
                 1,
@@ -195,13 +195,16 @@ def realisation(n, im):
             sprite(im, diamond(GOLD), 525 + j * 101, 603, 0.35 * size, visible, -20 * j)
 
 
-def overlay(n, im, mask, camera=None):
+def overlay(n, im, mask, camera=None, boosts=True):
     # The start and finish use the original edit's clock. This insert gets its own cameras.
     if n < FIRST or n >= BACK:
         raise ValueError("outside the trick sequence")
     clock = 312 if 286 <= n < 327 else min(281, n + 6)
     layer = ground(
-        clock, mask, camera=camera if camera is not None else RACE["camera"][n]
+        clock,
+        mask,
+        camera=camera if camera is not None else RACE["camera"][n],
+        boosts=boosts,
     )
     blend(im, layer)
     if 233 <= n < (249 if camera is not None else 258):

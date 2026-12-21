@@ -11,8 +11,8 @@ from PIL import Image
 OUT = Path(__file__).resolve().parents[2] / "out/tile-sprint/banana"
 
 
-def toss(folder=OUT, first=259):
-    dest = folder / "Banana-Toss.mov"
+def toss(folder=OUT, first=259, reverse_to=None):
+    dest = (reverse_to or folder) / "Banana-Toss.mov"
     for frame in range(first, first + 60):
         with Image.open(folder / "toss" / f"{frame:04d}.png") as im:
             assert im.mode == "RGBA" and im.size == (1080, 1080)
@@ -35,7 +35,8 @@ def toss(folder=OUT, first=259):
             "60",
             "-an",
             "-vf",
-            "scale=out_color_matrix=bt709:out_range=tv,format=yuva444p10le",
+            ("hflip," if reverse_to else "")
+            + "scale=out_color_matrix=bt709:out_range=tv,format=yuva444p10le",
             "-c:v",
             "prores_ks",
             "-profile:v",
@@ -75,6 +76,8 @@ def toss(folder=OUT, first=259):
     for k in (0, 266 - first, 276 - first, 289 - first, 297 - first, 302 - first, 59):
         with Image.open(folder / "toss" / f"{k + first:04d}.png") as src:
             ref = np.asarray(src.getchannel("A"), int)
+        if reverse_to:
+            ref = ref[:, ::-1]
         assert np.mean(np.abs(alpha[k] - ref)) < 1
         assert np.min(alpha[k]) == 0 and np.max(alpha[k]) == 255
     print("60 frames of ProRes 4444 with alpha", dest)

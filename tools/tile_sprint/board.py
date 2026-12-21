@@ -36,27 +36,115 @@ BANANA_SHOTS = SHOTS[:8] + [
 ]
 
 
-FABLE_SHOTS = BANANA_SHOTS.copy()
-FABLE_SHOTS[1:3] = [
-    (38, "The tortoise", "Push in on Snappy as he blinks."),
-    (53, "The hare", "Catch Harambot glancing across."),
+# Start frame, representative image and direction for each story beat.
+FABLE_SHOTS = [
+    (0, 7, "Grid", "Harambot left. Snappy right."),
+    (24, 35, "The crab", "Catch Snappy blinking."),
+    (48, 56, "The monkey", "Hold on Harambot looking across."),
+    (72, 96, "Launch", "Let Harambot start first."),
+    (112, 127, "In the lead", "Track the lead from the side."),
+    (139, 171, "The box", "Leave an empty tile ahead of Snappy."),
+    (182, 190, "Eyes forward", "Stay with Harambot out in front."),
+    (201, 205, "Approach", "Frame Snappy walking into the box."),
+    (220, 222, "Pickup", "Break the box in post."),
+    (227, 239, "The draw", "Keep the top third free for the reel."),
+    (259, 263, "Banana!", "Let the winning item settle."),
+    (267, 282, "The reveal", "Open the claw and match cut to fruit."),
+    (292, 306, "The lead", "Show Harambot half a metre ahead."),
+    (309, 324, "Look back", "Start turning after the release."),
+    (329, 338, "Bounce", "Film the landing separately."),
+    (347, 356, "Distracted", "Step back and look down at the fruit."),
+    (370, 395, "Overtaken", "Pause 50 cm short of the finish."),
+    (397, 409, "Caught out", "Snap the head towards the crab."),
+    (423, 446, "The chase", "Shoot across both lanes from the side."),
+    (458, 468, "Approach", "Show the gap opening up."),
+    (478, 502, "Finish", "Leave half a tile to Harambot at the line."),
+    (523, 558, "Winner", "Keep Harambot behind Snappy in frame."),
+    (573, 610, "The fable", "Turn the page to La Fontaine."),
+    (628, 674, "The correction", "Cross out one word to reveal the joke."),
 ]
-FABLE_SHOTS[9:12] = [
-    (263, "The lead", "Show Harambot half a metre ahead."),
-    (281, "Look back", "Turn only once the banana is in flight."),
-    (311, "Distracted", "Pause facing back. Look down at the fruit."),
-]
-FABLE_SHOTS[13:15] = [
-    (366, "Caught out", "Snap the head towards the passing crab."),
-    (388, "The chase", "Turn back to the tape and hurry."),
-]
-FABLE_SHOTS.insert(11, (295, "The bounce", "Film the landing as a separate insert."))
-FABLE_SHOTS.extend(
-    [
-        (566, "The fable", "Turn the page to La Fontaine."),
-        (625, "The correction", "Cross out the word and add the joke."),
-    ]
-)
+
+
+def finish_reference():
+    """Annotate the actual crossing for the phone, keeping all marks off the video."""
+    import fable
+
+    frame = int((fable.RACE["front"][0] >= fable.RACE["finish"]).nonzero()[0][0])
+    margin = round(
+        100 * (fable.RACE["front"][0, frame] - fable.RACE["front"][1, frame])
+    )
+    with Image.open(fable.ROOT / "masks" / f"{frame:04d}.png") as ids:
+        masks = ids.crop((0, 420, 1080, 1500))
+    navy, white, gold = "#0c1323", "#f8fbff", "#ffce42"
+    page = Image.new("RGB", (1224, 1760), navy)
+    page.paste(Image.fromarray(fable.clean_frame(frame)[420:1500]), (72, 231))
+    draw = ImageDraw.Draw(page)
+
+    def text(x, y, msg, size, colour=white, font="Arial Bold.ttf", anchor="lt"):
+        face = ImageFont.truetype(str(fable.FONTS / font), size)
+        draw.text((x, y), msg, font=face, fill=colour, anchor=anchor)
+
+    text(
+        72,
+        51,
+        "THE MONKEY & THE CRAB     /     SHOT 21     /     OVERHEAD",
+        29,
+        "#7ceef5",
+    )
+    text(69, 107, "Finish spacing", 90, font="Arial Black.ttf")
+    for i in range(6):
+        for j in range(3):
+            if (i + j) % 2 == 0:
+                x, y = 976 + 29 * i, 106 + 29 * j
+                draw.rectangle((x, y, x + 28, y + 28), fill=gold)
+
+    # The leftmost point of each visible silhouette is the edge nearest the tape.
+    mid = 231 + 535
+    bounds = []
+    for channel, name, colour in [("R", "SNAPPY", "#ff6f56"), ("G", "HARAMBOT", gold)]:
+        alpha = masks.getchannel(channel)
+        left = alpha.getbbox()[0]
+        _, top, _, bottom = alpha.crop((left, 0, left + 3, 1080)).getbbox()
+        x, y = 72 + left, 231 + (top + bottom) // 2
+        bounds.append(x)
+        for ly in range(min(y, mid), max(y, mid), 19):
+            draw.line((x, ly, x, ly + 11), navy, 7)
+            draw.line((x, ly, x, ly + 11), gold, 3)
+        draw.line((x - 90, y, x, y), navy, 7)
+        draw.line((x - 90, y, x, y), colour, 3)
+        draw.ellipse((x - 11, y - 11, x + 11, y + 11), colour, navy, 4)
+        draw.rounded_rectangle((x - 310, y - 31, x - 64, y + 31), radius=10, fill=navy)
+        text(x - 187, y, name, 33, colour, anchor="mm")
+    left, right = bounds
+    centre = (left + right) // 2
+    draw.line((left, mid, right, mid), navy, 12)
+    draw.line((left, mid, right, mid), gold, 6)
+    for x, dx in [(left, 22), (right, -22)]:
+        draw.polygon([(x, mid), (x + dx, mid - 15), (x + dx, mid + 15)], fill=gold)
+    draw.rounded_rectangle(
+        (centre - 96, mid - 43, centre + 96, mid + 43), radius=13, fill=gold
+    )
+    text(centre, mid, f"{margin} cm", 42, navy, "Arial Black.ttf", "mm")
+    text(72, 1372, "Match the first claw touch", 49)
+    text(
+        72,
+        1454,
+        "Hold Harambot about 50 cm from the tape as Snappy passes.",
+        36,
+        white,
+        "Arial.ttf",
+    )
+    text(
+        72,
+        1510,
+        "As the claw crosses, leave 30–35 cm to Harambot’s front edge.",
+        36,
+        white,
+        "Arial.ttf",
+    )
+    draw.line((72, 1600, 1152, 1600), fill="#3e4e67", width=3)
+    text(72, 1650, "If the gap closes too soon, extend Harambot’s pause.", 36, gold)
+    page.save(fable.EXPORT / "Finish-reference.png")
 
 
 def main(proof=False, banana=False, with_fable=False):
@@ -65,10 +153,10 @@ def main(proof=False, banana=False, with_fable=False):
     if with_fable:
         import fable
 
-        shots = FABLE_SHOTS
-        folder = fable.ROOT
-        cuts = [*fable.RACE["cuts"], fable.TURN, fable.STRIKE]
-        cuts.insert(10, 266)
+        shots = [row[1:] for row in FABLE_SHOTS]
+        folder = fable.EXPORT
+        folder.mkdir(parents=True, exist_ok=True)
+        cuts = [row[0] for row in FABLE_SHOTS]
         cut = {"cuts": cuts}
     elif banana:
         import gag
@@ -97,7 +185,9 @@ def main(proof=False, banana=False, with_fable=False):
     write(
         72,
         52,
-        "SNAPPY   /   HARAMBOT                                     SIMULATION     +     CAMERA GUIDE",
+        "HARAMBOT   /   SNAPPY                                     SIMULATION     +     CAMERA GUIDE"
+        if with_fable
+        else "SNAPPY   /   HARAMBOT                                     SIMULATION     +     CAMERA GUIDE",
         bold,
         29,
         ice,
@@ -105,9 +195,14 @@ def main(proof=False, banana=False, with_fable=False):
     write(
         68,
         102,
-        "BANANA FABLE" if with_fable else "BANANA RUN" if banana else "TILE SPRINT",
+        "THE MONKEY & THE CRAB"
+        if with_fable
+        else "BANANA RUN"
+        if banana
+        else "TILE SPRINT",
         black,
-        102,
+        87 if with_fable else 102,
+        limit=1310,
     )
     for i in range(8):
         for j in range(3):
@@ -126,16 +221,13 @@ def main(proof=False, banana=False, with_fable=False):
     for index, (start, (n, title, note)) in enumerate(
         zip(cut["cuts"], shots, strict=True)
     ):
-        root = (
-            fable.source(n)
-            if with_fable
-            else folder
-            if banana and n >= gag.FIRST
-            else OUT
-        )
-        if with_fable and n >= fable.TURN:
-            frame = fable.page(n, False, True)
+        if with_fable:
+            if n >= fable.TURN or 150 <= n < 182 or 201 <= n < 267:
+                frame = fable.picture(n, False, True)
+            else:
+                frame = fable.clean_frame(n)[420:1500]
         else:
+            root = folder if banana and n >= gag.FIRST else OUT
             image, _ = prepare(
                 n, proof and not (root / "frames" / f"{n:04d}.png").exists(), root=root
             )
@@ -162,11 +254,14 @@ def main(proof=False, banana=False, with_fable=False):
         limit=1656,
     )
     if proof:
+        (folder / "proof").mkdir(exist_ok=True)
         base.resize((720, round(height * 0.4)), Image.Resampling.LANCZOS).save(
             folder / "proof" / "board.jpg", quality=92
         )
     else:
         base.save(folder / "Camera-guide.png")
+        if with_fable:
+            finish_reference()
 
 
 if __name__ == "__main__":

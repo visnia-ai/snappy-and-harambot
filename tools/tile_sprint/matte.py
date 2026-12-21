@@ -12,7 +12,7 @@ monkey = set(np.load(OUT / "monkey.npz")["bodies"][1:])
 assert all(bpy.data.objects.get(str(name)) is not None for name in crab | monkey)
 for ob in scene.objects:
     if ob.type == "MESH":
-        ident = ob.parent.name if ob.parent else ob.name
+        ident = ob.parent.name if ob.parent and ob.parent.type == "MESH" else ob.name
         ob.color = (
             int(ident in crab),
             int(ident in monkey),

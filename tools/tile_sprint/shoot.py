@@ -19,7 +19,7 @@ from circuit import ball, paint, room
 from workshop import material, mesh, robot, scene
 
 
-def snappy(take, extra=0):
+def snappy(take, extra=0, pickup=0):
     folder = ROOT / "robots/crab-hd1910-hang/out/studio"
     parts = json.loads((folder / "parts.json").read_text())["parts"]
     binary = (folder / "parts.bin").read_bytes()
@@ -101,6 +101,16 @@ def snappy(take, extra=0):
         looks = (
             [(231, 1), (235, 0.29), (242, 0.48), (257, 0.48), (264, 1)] if extra else []
         )
+        if pickup:
+            looks = [
+                (237, 1),
+                (240, 0.10),
+                (242, 1),
+                (250, 1),
+                (254, 0.53),
+                (259, 1),
+                *((i + pickup, s) for i, s in looks),
+            ]
         for index, scale in [
             (0, 1),
             (29, 1),
@@ -120,7 +130,7 @@ def snappy(take, extra=0):
     spot([0.0825, -0.001, 0.10567], [0.00025, 0.00072, 0.00072], paint("a0eafa", 0.6))
 
 
-def prize(data):
+def prize(data, pickup=0):
     """Whole banana from the previous short. Keep the bent stem and dark blossom."""
     from fruit import skin, whole
 
@@ -135,13 +145,13 @@ def prize(data):
     ob.rotation_mode = "QUATERNION"
     last = None
     for i, (p, r, scale) in enumerate(zip(data["xyz"], data["rot"], data["scale"])):
-        if i < 234 or i > 350:
+        if i < 234 + pickup or i > 350 + pickup:
             continue
         # Settle the actual curved surface on the tiles, even during the bounce.
         height = -np.min(np.einsum("ni,i->n", verts, r[2])) * scale
         ob.location = (
             *p[:2],
-            height + max(0, p[2] - 0.020) if i >= 289 else max(p[2], height),
+            height + max(0, p[2] - 0.020) if i >= 289 + pickup else max(p[2], height),
         )
         q = Matrix(r).to_quaternion()
         if last is not None:
@@ -188,14 +198,19 @@ def main():
     parser.add_argument("--end", type=int)
     parser.add_argument("--banana", action="store_true")
     parser.add_argument("--fable", action="store_true")
+    parser.add_argument("--pickup", action="store_true")
     parser.add_argument("--save", action="store_true")
     parser.add_argument("--cpu", action="store_true")
     args = parser.parse_args(
         sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     )
+    if args.pickup:
+        args.fable = True
     if args.fable:
         args.banana = True
         OUT = OUT / "banana" / "fable"
+        if args.pickup:
+            OUT = OUT / "arcade"
     elif args.banana:
         OUT = OUT / "banana"
     bpy.ops.object.select_all(action="SELECT")
@@ -251,10 +266,19 @@ def main():
     ):
         scene.timeline_markers.new(label, frame=int(i))
     robot(dict(np.load(OUT / "monkey.npz")))
-    snappy(dict(np.load(OUT / "crab.npz")), scene.frame_end - 407)
+    pickup = scene.frame_end - 539 if args.pickup else 0
+    snappy(dict(np.load(OUT / "crab.npz")), scene.frame_end - 407, pickup)
     if args.banana:
-        prize(dict(np.load(OUT / "banana.npz")))
+        prize(dict(np.load(OUT / "banana.npz")), pickup)
     room()
+    if args.pickup:
+        # Reverse the physical lanes and the camera together, before adding any graphics.
+        rig = bpy.data.objects.new("Opposite lanes", None)
+        scene.collection.objects.link(rig)
+        for obj in list(scene.objects):
+            if obj != rig and obj.parent is None:
+                obj.parent = rig
+        rig.scale.y = -1
     camera(race["camera"])
     folder = OUT / ("proof" if args.test else "frames")
     folder.mkdir(exist_ok=True, parents=True)

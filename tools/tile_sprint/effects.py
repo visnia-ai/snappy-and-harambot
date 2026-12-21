@@ -36,7 +36,7 @@ def project(frame, xyz, camera=None):
     return [540, 960] + local[..., :2] * (W * lens / 36) / np.maximum(0.05, depth)
 
 
-def floor_art(n):
+def floor_art(n, boosts=True, reverse=False):
     # Every decal is two dimensional in the plane of the floor. No new geometry
     # or collision objects in either controller's simulation.
     polys = []
@@ -57,6 +57,8 @@ def floor_art(n):
     if n < 145:
         opacity = 1 - ease(112, 145, n)
         for yc, col in [(-0.30, RED), (0.30, GOLD)]:
+            if reverse:
+                yc = -yc
             for d in (-1, 1):
                 y = yc + 0.223 * d
                 rect(-0.42, -0.325, y - 0.005, y + 0.005, col, 0.95 * opacity)
@@ -81,10 +83,14 @@ def floor_art(n):
                     WHITE,
                     (0.74 if k % 5 == 0 else 0.48) * fade,
                 )
-    for x, y, col, mark, who in [
-        (0.438, 0.30, CYAN, 152, H),
-        (0.906, -0.34, RED, 207, S),
-    ]:
+    for x, y, col, mark, who in (
+        [
+            (0.438, 0.30, CYAN, 152, H),
+            (0.906, -0.34, RED, 207, S),
+        ]
+        if boosts
+        else []
+    ):
         vis = ease(mark - 39, mark - 27, n) * (1 - ease(mark + 17, mark + 38, n))
         if vis < 0.005:
             continue
@@ -150,8 +156,8 @@ def floor_art(n):
     return polys
 
 
-def ground(n, mask, camera=None):
-    polys = floor_art(n)
+def ground(n, mask, camera=None, boosts=True, reverse=False):
+    polys = floor_art(n, boosts, reverse)
     canvas = np.zeros((HEIGHT, W, 4), np.uint8)
     if polys:
         positions = np.array([p for p, c in polys])

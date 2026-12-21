@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+  <title>Electric mystery chest and spinning prize reel</title>
+  <defs>
+    <linearGradient id="glass" x2=".8" y2="1">
+      <stop stop-color="#1bade5"/><stop offset=".37" stop-color="#2e5cec"/><stop offset=".7" stop-color="#6c34e8"/><stop offset="1" stop-color="#be47ff"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".09" y2="1">
+      <stop stop-color="#fffcdc"/><stop offset=".36" stop-color="#fff363"/><stop offset=".63" stop-color="#ffce30"/><stop offset="1" stop-color="#ff8f00"/>
+    </linearGradient>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".54" stop-color="#c1fbff"/><stop offset="1" stop-color="#47bfff"/>
+    </linearGradient>
+    <linearGradient id="red" x1=".1" x2=".8" y2="1">
+      <stop stop-color="#ffac52"/><stop offset=".45" stop-color="#ff444e"/><stop offset="1" stop-color="#bb0745"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" x2=".7" y2="1">
+      <stop stop-color="#6cffee"/><stop offset="1" stop-color="#00b893"/>
+    </linearGradient>
+    <linearGradient id="berry" x2="0" y2="1">
+      <stop stop-color="#ff8bd6"/><stop offset="1" stop-color="#ed155f"/>
+    </linearGradient>
+    <g id="corner">
+      <path d="M1 62V1H62V17L46 32H29V47L17 62Z" fill="url(#gold)" stroke="#fffcbd" stroke-width="2"/>
+      <path d="M7 39V8H38" stroke="#fff" stroke-width="4" fill="none"/>
+      <circle cx="18" cy="18" r="6" fill="#631e79"/><circle cx="18" cy="17" r="3" fill="white"/>
+    </g>
+    <path id="hook" d="M83 96C94 43 198 30 217 93Q229 135 183 155Q171 161 170 178H128Q125 140 156 125Q183 111 173 98Q157 78 135 96L126 113L82 107Z"/>
+    <path id="spark" d="M0-20Q2-3 15 0Q2 3 0 20Q-2 3-15 0Q-2-3 0-20" fill="#fffce1" stroke="none"/>
+  </defs>
+  <g id="box">
+    <rect width="300" height="300" fill="#211755"/>
+    <rect x="7" y="7" width="286" height="286" rx="29" fill="url(#glass)" stroke="#81fff8" stroke-width="10"/>
+    <path d="M16 125L136 15H179L15 179ZM102 285L284 99V124L128 285Z" fill="#e1fdff" opacity=".14"/>
+    <path d="M75 26H225L274 75V225L225 274H75L26 225V75Z" stroke="#9cdfff" stroke-width="3" opacity=".76" fill="none"/>
+    <path d="M112 12H188M287 104V195M105 288H196M12 102V192" stroke="#fafff8" stroke-linecap="round" stroke-width="6"/>
+    <use href="#corner"/><use href="#corner" transform="translate(300 0) rotate(90)"/>
+    <use href="#corner" transform="translate(300 300) rotate(180)"/><use href="#corner" transform="translate(0 300) rotate(270)"/>
+    <g stroke="#19134b" stroke-width="16" stroke-linejoin="round" transform="translate(0 9)">
+      <use href="#hook" fill="#39176f"/><rect x="126" y="196" width="46" height="43" rx="12" fill="#39176f"/>
+    </g>
+    <g fill="url(#gold)" stroke="#fffbe1" stroke-width="5">
+      <use href="#hook"/><rect x="126" y="196" width="46" height="43" rx="12"/>
+    </g>
+    <use href="#spark" transform="translate(57 179) scale(.8)"/>
+    <use href="#spark" transform="translate(234 192)"/>
+    <use href="#spark" transform="translate(103 227) scale(.48)"/>
+  </g>
+  <g stroke="#111938" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <g id="banana">
+      <path d="M45 79L38 44L66 34L85 48L78 78Q102 149 199 154Q240 156 268 131L282 142Q259 238 165 241Q62 247 47 128L51 98Z" fill="url(#gold)"/>
+      <path d="M69 94C100 190 209 199 268 144Q228 211 139 192Q70 176 69 94" fill="#fff78c" stroke="none"/>
+      <path d="M76 128Q125 229 252 174Q108 264 76 128" fill="#ea8419" stroke="none"/>
+      <path d="M59 106Q76 175 136 204M175 207Q218 205 249 182" stroke="#fffad6" stroke-width="7" fill="none"/>
+      <path d="M45 74L77 65L74 43L46 48Z" fill="#91bd20" stroke-width="4"/>
+      <path d="M44 53L40 42L69 34L80 43Z M260 138L270 130L282 142L276 158Z" fill="#62351c" stroke-width="6"/>
+      <use href="#spark" transform="translate(174 72) scale(1.7)"/>
+      <use href="#spark" transform="translate(214 103)"/>
+    </g>
+    <g id="magnet" transform="rotate(-27 150 150)">
+      <path d="M40 43H109V166A41 41 0 1 0 191 166V43H260V166A110 110 0 0 1 40 166Z" fill="url(#red)"/>
+      <path d="M40 43H109V105H40ZM191 43H260V105H191Z" fill="url(#ice)"/>
+      <path d="M59 130V166Q59 211 99 241M211 126V170" stroke="#ffe0bd" stroke-width="11" fill="none"/>
+      <path d="M48 54H93M199 54H245" stroke="white" stroke-width="6"/>
+    </g>
+    <g id="gem">
+      <path d="M18 104L75 42H223L280 104L150 264Z" fill="#11caf9"/>
+      <path d="M18 104L75 42L99 104ZM150 42L198 104L222 42M99 104L150 264L198 104Z" fill="#abfff9" stroke-width="5"/>
+      <path d="M18 104H280L150 264L198 105H99L150 264Z" fill="#3171dc" stroke-width="6"/>
+      <path d="M99 104L150 42L198 104" fill="#3ba5ec" stroke-width="6"/>
+      <path d="M17 104H282" stroke-width="7"/>
+      <use href="#spark" transform="translate(88 98) scale(2.4)"/>
+    </g>
+    <g id="heart">
+      <path d="M149 260C105 201 25 193 25 106Q27 38 95 38Q135 38 149 76Q167 36 208 38Q276 39 275 111C271 190 191 207 149 260Z" fill="url(#berry)"/>
+      <path d="M51 111Q48 62 99 66" stroke="#fff5ea" stroke-width="17" fill="none"/>
+      <path d="M155 229L211 181" stroke="#b91250" stroke-width="9"/>
+      <use href="#spark" transform="translate(218 91) scale(1.7)"/>
+    </g>
+    <g id="cherry">
+      <path d="M77 192Q78 96 190 38Q208 80 206 185" fill="none" stroke-width="19"/>
+      <path d="M77 192Q78 96 190 38Q208 80 206 185" fill="none" stroke="#98d640" stroke-width="6"/>
+      <path d="M173 52Q142 9 56 48Q94 124 173 52" fill="url(#mint)"/>
+      <path d="M84 55L145 59" stroke="#2f724c" stroke-width="5"/>
+      <circle cx="86" cy="199" r="65" fill="url(#red)"/>
+      <circle cx="207" cy="192" r="66" fill="url(#red)"/>
+      <path d="M48 196q1-25 27-32M173 187q3-24 26-31" fill="none" stroke="#ffe9d6" stroke-width="16"/>
+    </g>
+    <g id="bell">
+      <circle cx="151" cy="51" r="24" fill="url(#gold)"/>
+      <circle cx="150" cy="237" r="29" fill="#ef5f24"/>
+      <path d="M69 153Q62 61 150 61Q239 61 232 155Q231 190 266 213L265 236H34V213Q69 186 69 153Z" fill="url(#gold)"/>
+      <path d="M56 207H244" stroke-width="8"/>
+      <path d="M95 158Q93 100 135 91" stroke="white" stroke-width="16" fill="none"/>
+    </g>
+    <g id="glove" transform="rotate(-18 150 150)">
+      <path d="M90 217Q49 191 49 136V85C49 8 221 1 241 81Q254 164 203 216Z" fill="url(#red)"/>
+      <path d="M55 104Q6 117 45 172L84 206H145Q131 147 101 148Q99 101 55 104" fill="url(#red)"/>
+      <rect x="74" y="208" width="144" height="61" rx="12" fill="url(#ice)"/>
+      <path d="M84 75Q104 50 145 56" stroke="white" stroke-width="13" fill="none"/>
+      <path d="M103 236H188" stroke-width="8"/>
+    </g>
+  </g>
+</svg>

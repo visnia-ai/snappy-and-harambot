@@ -360,7 +360,7 @@ def confetti(n, im):
         cv.fillConvexPoly(im, q[j], palette[j % len(palette)], cv.LINE_AA)
 
 
-def victory(im, n, wide, french=False):
+def victory(im, n, wide, french=False, two_shot=False):
     t = n - 348
     confetti(n, im)
     # Reveal the winner after the camera flash, with room for the robot to blink.
@@ -369,7 +369,11 @@ def victory(im, n, wide, french=False):
     p = ease(2, 8, t)
     s = p * (1 + 0.11 * math.exp(-0.13 * max(0, t - 8)) * math.sin(0.52 * (t - 8)))
     y = 185 if wide else 421
-    sprite(im, label("SNAPPY", 106, MILK, (199, 234, 255)), 540, y - 49, s, theta=4)
+    # Keep the trailing monkey's face clear in the square crop.
+    x = 686 if two_shot and wide else 540
+    if two_shot and wide:
+        s *= 0.81
+    sprite(im, label("SNAPPY", 106, MILK, (199, 234, 255)), x, y - 49, s, theta=4)
     if t >= 7:
         sprite(
             im,
@@ -379,12 +383,12 @@ def victory(im, n, wide, french=False):
                 (255, 255, 166),
                 ORANGE,
             ),
-            540,
+            x,
             y + 80,
             s * ease(6, 11, t),
             theta=4,
         )
-    if t > 24:
+    if t > 24 and not two_shot:
         r = ease(24, 30, t)
         sprite(
             im,
@@ -405,7 +409,9 @@ def victory(im, n, wide, french=False):
         )
 
 
-def composite(image, n, wide=False, finish_mask=None, french=False):
+def composite(
+    image, n, wide=False, finish_mask=None, french=False, reverse=False, two_shot=False
+):
     offset = 420 if wide else 0
     im = image[420:1500].copy() if wide else image.copy()
     if n <= 92:
@@ -418,8 +424,8 @@ def composite(image, n, wide=False, finish_mask=None, french=False):
         path = OUT / "masks" / f"{n:04d}.png" if finish_mask is None else finish_mask
         mask = cv.imread(str(path), cv.IMREAD_COLOR)[:, :, 2]
         ys, xs = np.where(mask > 128)
-        anchor = np.array([xs.max(), np.median(ys[xs >= xs.max() - 4]) - offset])
-        x, y = np.rint(anchor).astype(int)
+        x = int(xs.min() if reverse else xs.max())
+        y = round(float(np.median(ys[np.abs(xs - x) <= 4]))) - offset
         if t < 14:
             rad = round(35 + 27 * (1 - ease(0, 6, t)))
             cv.circle(im, (x, y), rad + 2, INK, 8, cv.LINE_AA)
@@ -428,11 +434,11 @@ def composite(image, n, wide=False, finish_mask=None, french=False):
             im,
             label(
                 "ARRIVÉE" if french else "FINISH!",
-                78 if finish_mask is None else (46 if french else 53),
+                78 if finish_mask is None else (44 if french else 49),
                 PALE,
                 ORANGE,
             ),
-            300 if finish_mask is None else 888,
+            300 if finish_mask is None else (179 if reverse else 888),
             im.shape[0] / 2 - 10,
             0.94 + 0.12 * ease(0, 4, t),
             1,
@@ -441,7 +447,7 @@ def composite(image, n, wide=False, finish_mask=None, french=False):
         gain = 0.69 * math.exp(-t * 0.73)
         im = cv.convertScaleAbs(im, alpha=1 - gain, beta=255 * gain)
     if n >= 348:
-        victory(im, n, wide, french)
+        victory(im, n, wide, french, two_shot)
     return im
 
 

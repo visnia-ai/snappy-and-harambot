@@ -11,11 +11,11 @@ from PIL import Image
 ART = OUT / "Floor-art"
 
 
-def decal(n, origin, size):
+def decal(n, origin, size, reverse=False):
     # Point the direction of travel up in each graphic. The origin is its centre on the floor.
     w, h = size
     canvas = np.zeros((h * 2, w * 2, 4), np.uint8)
-    for points, col in floor_art(n):
+    for points, col in floor_art(n, reverse=reverse):
         xy = (np.asarray(points) - origin)[:, ::-1]
         pixels = np.rint([w, h] - xy * 4000).astype(np.int32)
         # Exclude stray pieces of the lane ticks outside this particular decal.

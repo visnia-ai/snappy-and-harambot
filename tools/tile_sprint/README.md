@@ -1,26 +1,50 @@
 # Tile Sprint
 
-## Banana Fable
+## The Monkey & the Crab
 
-Snappy plays the tortoise and Harambot plays the hare. This cut adapts Jean de La Fontaine’s *Le Lièvre et la Tortue*, book VI, fable X. The original drawing in `fable.svg` supplies the two race badges and the closing illustration. The English ending revises “steady” to “sneaky”. The French ending revises “partir” to “lancer”. Both corrections are jokes for the film.
+The English cut pairs Harambot on the left with Snappy on the right. The original drawing and icons live in `fable.svg` and `items.svg`. The closing page credits La Fontaine and gives his fable a new punchline.
 
-The original race, Banana Run and Banana Fable are separate cuts. To reproduce them from scratch, follow **Render locally** below first, then **Banana Run**, then the commands here. Use the same shell variables throughout. In addition to the base setup, the illustrated cut needs `rsvg-convert` from librsvg and the macOS Baskerville font. The renderer reuses frames 0–200 from the original race and 480–539 from Banana Run. The new camera, throw, turn and approach are in frames 201–479.
+Start with **Render locally** and **Banana Run** below, keeping the same Python environment and shell variables. The illustrated cut needs `rsvg-convert` from librsvg and the macOS Baskerville font. The turn pass supplies the walking-policy turn, claw close-up and throw. The pickup pass gives Harambot the quicker start, repositions the lanes and adds 43 frames. The countdown and throw reuse unlettered frames with the same horizontal reflection as the Blender rig. The pickup scene supplies both the start of the race and the full chase from the landing through the winner shot.
 
 ```bash
 "$PY" "$DIR/turn.py"
-"$PY" "$DIR/fable_sound.py"
-"$BLENDER" -b --factory-startup --python-exit-code 1 --python "$DIR/shoot.py" -- --fable --start 201 --end 479 --samples 4 --save
+"$BLENDER" -b --factory-startup --python-exit-code 1 --python "$DIR/shoot.py" -- --fable --start 224 --end 285 --samples 4 --save
 SCENE=out/tile-sprint/banana/fable/Tile-Sprint.blend
-"$BLENDER" -b "$SCENE" -s 201 -e 479 --python-exit-code 1 --python "$DIR/matte.py"
+"$BLENDER" -b "$SCENE" -s 224 -e 285 --python-exit-code 1 --python "$DIR/matte.py"
 "$BLENDER" -b "$SCENE" --python-exit-code 1 --python "$DIR/toss.py" -- --side
+"$PY" "$DIR/pickup_timeline.py"
+"$BLENDER" -b --factory-startup --python-exit-code 1 --python "$DIR/shoot.py" -- --pickup --start 72 --end 266 --samples 4 --save
+SCENE=out/tile-sprint/banana/fable/arcade/Tile-Sprint.blend
+"$BLENDER" -b "$SCENE" -s 72 -e 266 --python-exit-code 1 --python "$DIR/matte.py"
+"$BLENDER" -b --factory-startup --python-exit-code 1 --python "$DIR/shoot.py" -- --pickup --start 329 --end 582 --samples 4 --save
+"$BLENDER" -b "$SCENE" -s 329 -e 582 --python-exit-code 1 --python "$DIR/matte.py"
+"$PY" "$DIR/fable_sound.py"
 "$PY" "$DIR/fable.py"
 "$PY" "$DIR/fable_kit.py"
 "$PY" "$DIR/verify.py"
 ```
 
-In `out/tile-sprint/banana/fable/`, the English and French exports are each 647 frames at 30 fps. For each language `X` is square and `Vertical` is 9:16. The two clean filming references end with the 540-frame live-action plan, before the illustrated page. The filming kit includes a camera guide, cast badges, both illustrated endings, audio mixes, floor overlays and a new side-view toss. Its first frame aligns with frame 249 in this edit. Release and landing are frames 17 and 40 of the transparent clip.
+The exports are in `out/tile-sprint/the-monkey-and-the-crab/`. The square and vertical English cuts last exactly 23 seconds at 30 fps. The two clean filming references omit the overlays and end page. The filming kit contains transparent ProRes 4444 clips for the box, both versions of the reel and the throw. It also includes start and finish artwork, a shot list, audio, illustrated end cards and the annotated `Finish-reference.png`. Only a strip of finish tape is needed on the black tiles.
 
-Harambot’s new MuJoCo replay uses the walk controller to turn back after release, pause, then turn towards the finish. `turn.py` paces the two takes independently and poses the head and arms for the reaction. The fruit and grip are animated. At frame 266, Harambot’s torso is about 52 cm ahead of Snappy’s base. At frame 289 the banana lands behind him. The timing, controller commands and finishing margin are specific to this simulated story, with no physical robot validation.
+Harambot steps back about 16 cm to inspect the fruit. For the live shoot, pause him with his torso about 50 cm short of the finish. Turn him back towards the line when Snappy's leading claw is about 20 cm from the stripe. At Snappy's first touch aim for 30–35 cm of clear floor between the tape and Harambot's nearest part, roughly half a 60 cm tile. Adjust the pause to the real gaits. The side and overhead cameras keep both racers in view through the finish.
+
+| Frame | Cue |
+| --- | --- |
+| 72 | Harambot starts on the left |
+| 78 | Snappy sets off on the right |
+| 148 | The floating box appears in Snappy’s lane |
+| 220 | Snappy reaches the box |
+| 227 | Prize reel spins |
+| 259 | Banana selected |
+| 278 | Whole banana appears in the claw |
+| 309 | Release with Harambot ahead by about half a metre |
+| 332 | Banana lands behind Harambot |
+| 383 | Snappy passes while Harambot is looking down |
+| 502 | Snappy crosses with a 33 cm lead in the simulation |
+| 559 | Harambot crosses in the background |
+| 573 | Page turn |
+
+Neither racer collects a speed boost in this cut. The two flat-ground MuJoCo replays are independently paced for the edit. Harambot’s turn uses the walk controller with an animated gaze. Snappy’s grip and the throw are storyboard animation. The timing and race outcome are specific to this simulation.
 
 ## Banana Run
 
