@@ -6,10 +6,18 @@ Everything that turned torque off on 14 Dec, measured in one run so the robot's 
            console on it), the CPU governor, throttling, the kernel's I2C and UART errors
   bus      the servo bus read as the runtime reads it, 50 Hz, for --seconds: alone, then with the IMU thread running,
            then with a busy Python thread (the GIL): misses per ID, whole-bus misses, bus errors, read and write times
+  power    the supply at rest, as every servo reads it: the battery's level, a limb that reads lower than the others (its
+           plug or cable), fault bits, the servos' own stored voltage limits, the Pi's under-voltage flags and how its
+           last run ended (a supply dip that restarts the Pi leaves every servo holding with nothing in charge)
   why      why IMU reads fail: the BNO085 read alone, then while the servos reply, whenever and in turns, through the
            runtime's direct reader and through Adafruit's driver; each phase --seconds at 100 Hz reports (yesterday's
            errors came soonest there). Prints which cause the numbers leave: the reply burst, the driver, the chip
-           restarting (a supply dip), or the I2C link by itself (clock stretching)
+           restarting, or the I2C link by itself
+  paired   A-B-B-A at 50 Hz with torque off. Compare the old extra header read with stopping after a pair,
+           allowing --seconds per block. A restart is a symptom with several possible causes.
+  writes   what a hold adds to that besides motor current: six writes a frame, one a limb, 2 ms apart, as the goals go out,
+           torque off (each servo's own torque limit written back to it, never a goal). On 15 Dec the IMU restarted about
+           every 30-60 s under the server, torque on or off, and not once here in 120 s
   imu      the IMU and the bus together exactly as the runtime runs them, at each --imu-hz: the pass/fail check
 
 Never turns torque on; refuses if any servo is on or if the runtime (server.py) is running (one bus user).
@@ -81,6 +89,9 @@ def system():
         "i2c_clock_hz": i2c_clock_hz(),
         "config_lines": [ln for ln in cfg.splitlines() if ln.strip() and not ln.startswith("#")
                          and any(k in ln for k in keep)],
+        "boots": sh("journalctl --list-boots --no-pager 2>/dev/null | tail -4").splitlines(),
+        "last_boot_end": sh("journalctl -b -1 -n 4 --no-pager -o short-iso 2>/dev/null").splitlines(),
+        "power_log_end": sh(f"tail -n 3 '{HERE / 'logs' / 'power.txt'}' 2>/dev/null").splitlines(),
         "kernel_i2c_uart_errors": sh("(dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null) | grep -iE "
                                      "'i2c|ttyAMA|ttyS0|uart|pl011|under-voltage|throttl' | tail -15").splitlines(),
         "usb_serial": sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*")),
@@ -95,8 +106,44 @@ def system():
     if out["i2c_clock_hz"] and out["i2c_clock_hz"] > 100_000:
         flags.append(f"I2C at {out['i2c_clock_hz'] / 1000:.0f} kHz: as on Harambot, which runs clean; lower it only if "
                      "'why' finds errors with the IMU alone")
-    if "0x0" not in out["throttled"]:
+    if out["throttled"] and not out["throttled"].endswith("=0x0"):
         flags.append(f"throttling or under-voltage seen: {out['throttled']}")
+    out["flags"] = flags
+    return out
+
+
+def power(s):
+    """Every servo's own reading of the supply, torque off: 20 rounds of registers 56-70, and the stored limits."""
+    n = len(s.ids)
+    volts, temps, bits = [[] for _ in range(n)], [None] * n, [0] * n
+    for _ in range(20):
+        for idx in s.limbs.values():
+            for i, d in s.read_effort(idx).items():
+                volts[i].append(d["volt"])
+                temps[i], bits[i] = d["temp"], bits[i] | d["status"]
+        time.sleep(0.02)
+    v = np.array([np.mean(x) if x else np.nan for x in volts])
+    out = {"rail_v": round(float(np.nanmedian(v)), 2), "lowest_v": round(float(np.nanmin(v)), 2),
+           "highest_v": round(float(np.nanmax(v)), 2), "by_id": {int(i): round(float(x), 2) for i, x in zip(s.ids, v)},
+           "by_limb": {k: round(float(np.nanmean(v[idx])), 2) for k, idx in s.limbs.items()},
+           "temp_max_c": max([t for t in temps if t is not None], default=None),
+           "fault_bits": {int(i): b for i, b in zip(s.ids, bits) if b}}
+    # 14, 15, 19 in Feetech's STS/HLS table: highest and lowest input voltage (0.1 V), which faults switch the output
+    # off. Not checked on the HD-1910: reported as they read, nothing is decided on them
+    raw = {}
+    with s.lock:
+        for i in range(n):
+            a, b = s._read_block(i, 14, 2), s._read_block(i, 19, 1)
+            raw[int(s.ids[i])] = (a[0] if a else None, a[1] if a else None, b[0] if b else None)
+    out["registers_14_15_19"] = {str(k): [i for i, r in raw.items() if r == k] for k in set(raw.values())}
+    flags = []
+    if out["rail_v"] < 7.4:
+        flags.append(f"battery at {out['rail_v']} V at rest: charge it (8.2-8.4 V full) before any full-torque move")
+    for i, x in zip(s.ids, v):
+        if np.isfinite(x) and x < out["rail_v"] - 0.25:
+            flags.append(f"ID {int(i)} reads {x:.1f} V, {out['rail_v'] - x:.1f} V under the others: its sensor, or its limb's plug")
+    if out["fault_bits"]:
+        flags.append(f"fault bits with torque off: {out['fault_bits']} (bit 0 voltage, 1 encoder, 2 heat, 3 current, 5 overload)")
     out["flags"] = flags
     return out
 
@@ -182,11 +229,28 @@ def hog(stop, busy_ms=8.0, every_ms=20.0):
         time.sleep(every_ms / 1000)
 
 
-def imu_phase(R, hz, seconds, *, label=None, driver="direct", servos=None, port=None, turns=False, make=None):
+def same_limit_writes(servos, groups, gap_s=0.002):
+    """A frame's goal traffic without a goal: the torque limits, as read now, written back limb by limb. Torque off only."""
+    import hd1910 as hd
+    with servos.lock:
+        limits = [servos._checked_read(i, hd.TORQUE_LIMIT) for i in range(len(servos.ids))]
+
+    def write():
+        for g, idx in enumerate(groups):
+            if g:
+                time.sleep(gap_s)
+            with servos.lock:
+                servos._sync_write(idx, hd.TORQUE_LIMIT[0], 2, [limits[i] for i in idx])
+    return write
+
+
+def imu_phase(R, hz, seconds, *, label=None, driver="direct", servos=None, port=None, turns=False, make=None, writes=None, paired=None):
     """The IMU for `seconds`: alone (servos None), or while the servo bus is read at 50 Hz as the runtime reads it,
     `turns`: the two take turns (as the runtime), else each whenever it likes (as until 14 Dec)."""
     from hardware import Imu
     kw = dict(report_us=int(1e6 / hz), driver=driver, quiet=servos.lock if servos is not None and turns else None)
+    if paired is not None:
+        kw["paired"] = paired
     imu = make(**kw) if make else Imu(R, **kw)
     ages, stop = [], threading.Event()
 
@@ -203,17 +267,36 @@ def imu_phase(R, hz, seconds, *, label=None, driver="direct", servos=None, port=
         imu.error_types.clear()
         imu.recent_errors.clear()
         imu.gaps.clear()
+        imu.read_stats.clear()
+        imu.resets.clear()
+        imu.failure_traces.clear()
+        # Track the whole comparison, excluding startup. The live reader normally
+        # retains ~10 seconds of durations and reports only the last 2 s of rate.
+        imu.poll_ms = collections.deque(maxlen=max(500, int(250*seconds)))
+        start_count = imu.distinct_gyro
+        started = time.monotonic()
         threading.Thread(target=watch, daemon=True).start()
         bus = None
         if servos is None:
             time.sleep(seconds)
         else:
-            bus = bus_phase(servos, port, seconds, label or "", after_read=imu.turn if turns else None)
+            turn = imu.turn if turns else None
+            if writes:
+                def turn():
+                    if turns:
+                        imu.turn()
+                    writes()
+            bus = bus_phase(servos, port, seconds, label or "", after_read=turn)
         stop.set()
+        elapsed = time.monotonic()-started
+        samples = imu.distinct_gyro-start_count
         a = np.asarray([x if np.isfinite(x) else 99 for x in ages])
         return {"phase": label or f"imu {hz:g} Hz", "asked_hz": hz, "driver": driver, "turns": turns, "opened": bool(opened),
-                "measured_hz": round(imu.rate_hz(), 1), "note": imu.report_note, "bad_reads": imu.bad_reads,
+                "observed_s": round(elapsed, 3), "distinct_gyro": samples, "resets_per_min": round(60*imu.chip_resets/elapsed, 3),
+                "measured_hz": round(samples/elapsed, 1), "note": imu.report_note, "bad_reads": imu.bad_reads,
                 "error_types": dict(imu.error_types), "recent_errors": list(imu.recent_errors)[-20:],
+                "read_stats": dict(imu.read_stats), "resets": list(imu.resets),
+                "imu_transfers": list(getattr(imu, "failure_traces", ())),
                 "chip_resets": imu.chip_resets, "reopens": imu.opens - opens, "error_now": imu.error,
                 "poll_ms": {"p50": pct(list(imu.poll_ms), 50), "p95": pct(list(imu.poll_ms), 95),
                             "max": pct(list(imu.poll_ms), 100)},
@@ -239,17 +322,17 @@ def verdict(phases):
     alone, whenever, turns, lib_alone, lib_both = (bad[w[0]] for w in WHY)
     out = []
     if any(p["chip_resets"] for p in phases):
-        out.append("the IMU restarted by itself: its 3.3 V dips. Look at the 3.3 V and ground at the bonnet, not at the I2C clock")
+        out.append("IMU reset reported. Check the reset cause, I2C timing and 3.3 V separately. The reset alone cannot identify a power dip.")
     if turns and not alone:
-        out.append("errors only while servos reply, even in turns: the servo link still reaches the I2C wires: USB cable (plan, step 4)")
+        out.append("Errors in the shared test even when taking turns. Compare a USB cable and check the transfer history.")
     if alone:
-        out.append("errors with the servo bus silent: the I2C link itself: 100 kHz, then the software bus (plan, step 3)")
+        out.append("Errors with the servo bus silent. Compare 100 kHz and a software I2C bus separately.")
     if not alone and not turns and whenever:
-        out.append("the servos' reply burst upsets the IMU: taking turns, which the runtime does now, fixes it")
+        out.append("Errors with overlapping traffic. This sample stayed clean while taking turns. Repeat both conditions.")
     if not alone and not whenever and not turns and (lib_alone or lib_both):
-        out.append("Adafruit's driver was the cause: the runtime's direct reader fixes it")
+        out.append("Observed errors with Adafruit's driver only. Repeat a longer comparison against direct reads.")
     if not any(bad.values()) and not out:
-        out.append("no IMU error in any phase with torque off: what is left needs torque on (the 2-minute hold decides)")
+        out.append("no IMU error in this sample. Compare longer 50 Hz reads with torque off before trying torque on.")
     return out
 
 
@@ -262,15 +345,28 @@ def line(ph):
                 f"{bus['late_reads_used']}, read p99 {bus['read_ms']['p99']} ms" if bus else ""))
 
 
+def server_running(proc="/proc"):
+    """A Python process running server.py. Not pgrep -f: it also finds the shell whose command line only names it, such as
+    the plan's `ssh ... 'pkill -f ... server.py; diag.py'` (15 Dec, the first run on the robot refused)."""
+    for f in Path(proc).glob("[0-9]*/cmdline"):
+        try:
+            argv = f.read_bytes().decode(errors="replace").split("\0")
+        except OSError:
+            continue
+        if Path(argv[0]).name.startswith("python") and any(Path(x).name == "server.py" for x in argv[1:3]):
+            return True
+    return False
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seconds", type=float, default=30)
     ap.add_argument("--imu-hz", type=float, nargs="+", default=[50])
-    ap.add_argument("--only", choices=["system", "bus", "why", "imu"], nargs="+")
+    ap.add_argument("--only", choices=["system", "power", "bus", "why", "writes", "imu", "paired"], nargs="+")
     ap.add_argument("--port", help="the servo port (default: calibration.json's; e.g. /dev/ttyACM0 for USB)")
     a = ap.parse_args()
-    only = set(a.only or ["system", "bus", "why", "imu"])
-    if sh("pgrep -f '[s]erver.py'"):
+    only = set(a.only or ["system", "power", "bus", "why", "writes", "imu"])
+    if server_running():
         sys.exit("the runtime (server.py) is running: stop it first, the bus takes one user")
     cal = json.loads((HERE / "calibration.json").read_text())
     robot = json.loads((HERE / "robot.json").read_text())
@@ -281,7 +377,7 @@ def main():
                                                                       "governors", "throttled", "temp")}))
         for f in report["system"]["flags"]:
             print("  FLAG:", f)
-    if only & {"bus", "why", "imu"}:
+    if only & {"power", "bus", "why", "writes", "imu", "paired"}:
         import hd1910 as hd
         from hardware import Servos
         bus = hd.Bus.open(a.port or cal["port"], timeout=0.002)
@@ -292,6 +388,12 @@ def main():
         on = s.torque_mismatches(False)
         if on:
             sys.exit(f"torque is on at IDs {on}: diag.py only runs with every servo off")
+    if "power" in only:
+        report["power"] = p = power(s)
+        print(f"power: {p['rail_v']} V at rest (servos {p['lowest_v']}-{p['highest_v']} V), by limb {p['by_limb']}, hottest "
+              f"{p['temp_max_c']} C, stored limits (14, 15, 19) {p['registers_14_15_19']}")
+        for f in p["flags"]:
+            print("  FLAG:", f)
     if "bus" in only:
         report["bus"] = [bus_phase(s, port, a.seconds, "bus alone")]
         stop = threading.Event()
@@ -323,6 +425,23 @@ def main():
         report["verdict"] = verdict(report["why"])
         for v in report["verdict"]:
             print("  =>", v)
+    if "paired" in only:
+        # A-B-B-A. Same drive state, serial traffic, clock and sample rate.
+        report["paired"] = []
+        for paired in (False, True, True, False):
+            label = "stop after pair" if paired else "drain on every turn"
+            ph = imu_phase(cal["imu"]["R"], 50, a.seconds, label=label, servos=s, port=port,
+                           turns=True, paired=paired)
+            print(line(ph), ph["read_stats"], flush=True)
+            report["paired"].append(ph)
+    if "writes" in only:
+        limbs = [[i for i, j in enumerate(robot["joints"]) if j[:2] == x] for x in dict.fromkeys(j[:2] for j in robot["joints"])]
+        ph = imu_phase(cal["imu"]["R"], 50, a.seconds, label="as a hold writes, torque off", servos=s, port=port, turns=True,
+                       writes=same_limit_writes(s, limbs))
+        report["writes"] = ph
+        print(line(ph))
+        print("  => the IMU fails with the writes alone: the traffic on the servo link" if ph["bad_reads"] else
+              "  => no IMU error with a hold's traffic")
     if "imu" in only:
         report["imu"] = []
         for hz in a.imu_hz:

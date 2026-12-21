@@ -157,6 +157,18 @@ def schedule_shutdown():
         yield
 
 
+def idle_torque_off():
+    """Read back every installed servo with the same exclusive lock as shutdown."""
+    import servo_bench
+    from pose_setup_pi import configuration, locked_servos, torque_mismatches
+    from studio_probe import exclusive_uart
+
+    cfg, _, _ = configuration()
+    with exclusive_uart(servo_bench) as fd:
+        servos = locked_servos(cfg, fd)
+        return set(servos.ids) == set(servo_bench.HARAMBOT_IDS) and not torque_mismatches(servos, 0)
+
+
 async def start_motion():
     return await asyncio.create_subprocess_exec(
         sys.executable, "-u", "-m", control.__name__, "--phone",
@@ -231,6 +243,12 @@ class Session:
         self.reader, self.writer = reader, writer
         self.remote = remote
         self.last_state = self.ended = self.keeper = None
+        self.dj = False
+        self.last_dj = None
+        self.checking_stop = False
+        self.verified_off = False
+        self.dj_rejoining = False
+        self.handshaking = False
         self.idle_v = None  # the last reading at rest before this session: the phone's charge estimate
         self.preview = policies
         self.limits = limits
@@ -268,10 +286,21 @@ class Session:
                     self.motion = None
                     self.voltage_v = None
                     self.next_probe = 0.0
-                    await send(self.writer, event)
+                    if not self.handshaking:
+                        await send(self.writer, event)
                     return
-                if kind != "direction":
+                if kind == "dj":
+                    if self.dj_rejoining and event["stage"] in ("preparing", "ready", "playing", "tail"):
+                        continue
+                    self.dj_rejoining = False
+                    self.last_dj = event
+                    if not self.dj:
+                        continue
+                if not self.handshaking and kind != "direction":
                     await send(self.writer, event)
+                    if (kind in ("ready", "state") and self.dj and self.last_dj
+                            and self.last_dj["stand_id"] == self.stand_id):
+                        await send(self.writer, self.last_dj)
         except Exception:
             # An unexpected runtime exit is never a torque-off acknowledgement.
             self.writer.close()
@@ -281,14 +310,24 @@ class Session:
             # Keep heartbeats running independently of the read-only UART snapshot.
             if self.next_probe is not None and time.monotonic() >= self.next_probe:
                 if self.probe is None:
-                    self.probe = asyncio.create_task(asyncio.to_thread(idle_voltage))
+                    self.probe = asyncio.create_task(asyncio.to_thread(idle_torque_off if self.dj else idle_voltage))
                 elif self.probe.done():
                     try:
-                        self.voltage_v = self.probe.result()
-                    except Exception:  # Optional telemetry must not break control on a busy or unavailable bus.
-                        self.voltage_v = None
+                        result = self.probe.result()
+                    except Exception:  # Busy UART or incomplete readback leaves torque unverified.
+                        result = None
                     self.probe = None
                     self.next_probe = time.monotonic() + IDLE_SAMPLE_SECONDS
+                    if self.dj:
+                        self.verified_off = result is True
+                        event = {"type": "ended" if self.checking_stop else "torque",
+                                 "torque_off": result is True}
+                        if self.checking_stop and result is not True:
+                            event["message"] = "No controllable session. Use the physical cutoff."
+                        self.checking_stop = False
+                        await send(self.writer, event)
+                    else:
+                        self.voltage_v = result
             await asyncio.sleep(0.15)
             await send(self.writer, {"type": "ping", "tick": tick(), "voltage_v": self.voltage_v})
 
@@ -307,6 +346,9 @@ class Session:
             if self.motion and not self.stopping:
                 self.stopping = True
                 await self.forward({"type": "stop"})
+            elif self.dj and not self.motion:
+                self.checking_stop = True
+                self.next_probe = 0.0
             return
         # Hand over the UART before validating freshness. A slow probe must never
         # allow an expired arm or shutdown through. Stop always bypasses the probe.
@@ -322,6 +364,20 @@ class Session:
             raise ValueError("Expired command")
         if kind == "heartbeat":
             message = heartbeat(data)
+            if self.dj and "dj" in data:
+                cue = data["dj"]
+                if not isinstance(cue,dict) or set(cue)-{"stand","action","seconds"}:
+                    raise ValueError("Malformed DJ cue")
+                if type(cue.get("stand")) is not int or cue["stand"] != self.stand_id:
+                    return
+                t = cue.get("seconds",0)
+                if (cue.get("action") not in ("prepare","keep","extend","play","tail","return")
+                    or type(t) not in (int,float) or not 0<=t<=61.44 or
+                    ("seconds" in cue)!=(cue["action"]=="play")):
+                    raise ValueError("Unknown DJ cue")
+                if self.dj_rejoining and cue["action"] not in ("keep", "return"):
+                    return
+                message["dj"] = cue
             if self.motion and not self.stopping:
                 if "pose" in message and message["pose"]["stand_id"] != self.stand_id:
                     return  # An old Stand packet must not release a newer walk.
@@ -330,6 +386,13 @@ class Session:
                                if key in ("type", "direction", "look")}
                 await self.forward(message)
         elif kind == "arm" and not self.motion:
+            if self.dj and not self.verified_off:
+                await send(self.writer, {"type": "torque", "torque_off": False})
+                self.next_probe = 0.0
+                return
+            self.verified_off = False
+            self.ended = self.last_state = self.last_dj = None
+            self.dj_rejoining = False
             self.stopping = self.can_walk = False
             self.stand_id = None
             self.policies = []
@@ -366,7 +429,8 @@ class Session:
         """No phone: neutral input, so walking stops and the runtime's contact watchdog leaves torque on."""
         try:
             while not self.events.done():
-                await self.forward({"type": "heartbeat", "direction": None, "disconnected": True})
+                if not self.stopping:
+                    await self.forward({"type": "heartbeat", "direction": None, "disconnected": True})
                 await asyncio.sleep(HOLD_BEAT)
         except (OSError, TimeoutError):
             pass
@@ -391,19 +455,27 @@ class Session:
         if not self.motion or self.events.done() or self.motion.stdin.is_closing():
             await self.lost()
             return False
+        self.handshaking = True
         self.reader, self.writer = reader, writer
         return True
 
-    async def run(self):
+    async def run(self, dj=False):
+        self.dj = dj
+        self.handshaking = True
         running = bool(self.motion)
-        await send(self.writer, {"type": "hello", "policies": self.preview, "tick": tick(),
+        await send(self.writer, {"type": "hello", "dj_version": 3 if dj else 0, "policies": self.preview, "tick": tick(),
                                  "walk_limits": self.limits, "joystick": True, "steering": True,
                                  "arm_reach": True, "look": True, "running": running,
                                  "idle_voltage_v": self.idle_v if running else None})
-        if running:
-            await send(self.writer, self.last_state)
-        elif self.ended:
-            await send(self.writer, self.ended)  # how the session this phone left has ended
+        # No await between capturing the rejoin snapshot and enabling forwarding.
+        state, dj_state = self.last_state, self.last_dj
+        self.handshaking = False
+        if self.motion and state:
+            await send(self.writer, state)
+            if dj and dj_state and self.last_dj is dj_state:
+                await send(self.writer, dj_state)
+        elif self.ended and not dj:
+            await send(self.writer, self.ended)
         pings = asyncio.create_task(self.pings())
         try:
             while not self.writer.is_closing():
@@ -414,12 +486,23 @@ class Session:
                 timeout = control.CONTACT_TIMEOUT
                 if self.motion and self.last_state and not self.stopping:
                     timeout -= HOLD_BEAT
-                await self.command(await receive(self.reader, timeout))
+                data = await receive(self.reader, min(timeout,.42) if dj else timeout)
+                if dj and data.get("type") != "stop":
+                    if data.get("type") == "arm":
+                        if self.motion: return
+                    elif data.get("type") != "heartbeat" or data.get("speed") != 0 or set(data)-{"type","speed","tick","dj"}:
+                        return
+                await self.command(data)
         finally:
             pings.cancel()
-            if (self.remote is not None and self.motion and self.last_state and not self.stopping
-                    and not self.events.done()):
-                # The robot is up: keep it powered. A session still starting or stopping ends as before.
+            if (self.remote is not None and self.motion and not self.events.done()
+                    and (self.dj or (self.last_state and not self.stopping))):
+                # Keep the guarded runtime and its pending Stop acknowledgement through a DJ reconnect.
+                if self.dj:
+                    self.dj_rejoining = True
+                if self.dj and self.last_dj and self.last_dj["stage"] in ("preparing", "ready", "playing", "tail"):
+                    self.last_dj = dict(self.last_dj, stage="returning", ready_seconds=None,
+                                        reason="control connection lost")
                 self.writer = NoPhone()
                 self.keeper = asyncio.create_task(self.hold())
                 self.remote.held = self
@@ -450,6 +533,9 @@ class Remote:
             if not isinstance(token, str) or not secrets.compare_digest(token.encode(), self.token.encode()):
                 await send(writer, {"type": "error", "message": "Pairing code rejected."})
                 return
+            dj = channel == "dj"
+            if dj:
+                channel = "control"
             if channel not in ("control", "camera"):
                 return
             if channel in self.busy:
@@ -463,7 +549,7 @@ class Remote:
                         ended = session and session.ended
                         session = Session(reader, writer, self.policies, self.limits, self)
                         session.ended = ended
-                    await session.run()
+                    await session.run(dj=dj)
                 else:
                     await camera(reader, writer)
             finally:

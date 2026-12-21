@@ -28,6 +28,45 @@ def rig(sync_read=True, safety=None, verified=True, tilt=None):
     return port, s, ctl
 
 
+def test_snapshot_separates_limits_from_fresh_servo_measurements():
+    _, _, ctl = rig()
+    empty = ctl.snapshot()
+    assert empty["measured"]["servo_count"] == 0 and empty["measured"]["max_temp_c"] is None
+    for i, (temp, volt) in enumerate([(25,7.3), (26,7.2), (45,6.9)]):
+        ctl._health(i, dict(temp=temp,volt=volt,current_mA=0,load=0,status=0))
+    ctl.health_times[2] -= ctl.safety.health_max_s + 1
+    snap = ctl.snapshot()
+    assert snap["limits"]["voltage_notice_v"] == snap["min_volt"] == 6.6
+    assert snap["limits"]["temperature_cutoff_c"] == snap["max_temp"] == 55
+    assert snap["measured"] == dict(servo_count=2,min_temp_c=25,max_temp_c=26,min_servo_v=7.2,max_servo_v=7.3,
+                                    voltage_flag_count=0)
+
+
+def test_raised_turn_and_heading_correction_are_local_and_bounded():
+    from types import SimpleNamespace
+    _,_,ctl=rig()
+    ctl.policy=SimpleNamespace(name="walk-claws-up-bench1",task="walk-claws-up-glide")
+    ctl.walk_gain=1.
+    ctl.command=np.array([1.,0.,0.])
+    for _ in range(50):
+        steering=ctl._walk_command([0.,0.,1.])
+    np.testing.assert_allclose(steering,[1.,0.,-.15])
+    np.testing.assert_allclose(ctl.command,[1.,0.,0.])
+    ctl.policy.task="walk-claws-up-glide2"
+    assert ctl._walk_command()[0] == pytest.approx(.83)
+    ctl.command[0] = .5
+    assert ctl._walk_command()[0] == .5
+    ctl.command[:]=[0.,0.,1.]
+    np.testing.assert_allclose(ctl._walk_command([0.,0.,1.]),[0.,0.,.56])
+    assert ctl.yaw_trim==0.
+    ctl.command[:]=0.
+    np.testing.assert_allclose(ctl._walk_command([0.,0.,1.]),np.zeros(3))
+    ctl.walk_gain=1.
+    ctl.policy.task="walk-stride13"
+    ctl.command[:]=[1.,0.,1.]
+    np.testing.assert_allclose(ctl._walk_command([0.,0.,1.]),ctl.command)
+
+
 def test_units_round_trip():
     _, s, _ = rig()
     q = np.linspace(-1, 1, len(s.ids))
@@ -121,7 +160,7 @@ def test_tilt_guard():
     ctl.torque_on()
 
     class P:   # a policy stand-in: never asked to act once tipped
-        name, task, home = "p", "t", np.zeros(22)
+        name, task, home, steered = "p", "t", np.zeros(22), False       # runs by itself (a walk has no tilt check)
 
         def act(self, obs):
             raise AssertionError("acted while tipped")
@@ -137,7 +176,7 @@ def test_no_policy_without_a_verified_imu(tmp_path):
     assert "not verified" in ctl.start_policy(str(tmp_path))
 
 
-def test_bus_guard_holds_then_lets_go():
+def test_bus_guard_holds_then_lowers():
     """A silent servo holds the move; torque goes off only when it stays silent feedback_stop_s (2026-12-15: was 1 s,
     now 10; meanwhile the robot holds, as the servos keep their goals)."""
     port, _, ctl = rig(safety=Safety(stagger_s=0.001, write_gap_s=0.001, feedback_stop_s=0.5))
@@ -148,7 +187,9 @@ def test_bus_guard_holds_then_lets_go():
     assert ctl.st.mode == "hold" and "LM_J2_joint" in ctl.st.note
     t = run_frames(ctl, 15, t)
     assert ctl.st.mode == "hold"
-    run_frames(ctl, 20, t)
+    t = run_frames(ctl, 20, t)
+    assert ctl.st.mode == "hold" and ctl.lowering is not None
+    run_frames(ctl, int(ctl.safety.lower_s / ctl.dt) + 2, t)
     assert ctl.st.mode == "off"
 
 
@@ -184,12 +225,24 @@ def test_policy_observation_and_targets(tmp_path):
         limits=ROBOT["limits"], network_output_clip=4.0)))
     (tmp_path / "bounds.json").write_text(json.dumps({"?F_J4_joint": [0.0, 0.0]}))
     _, _, ctl = rig()
+    ctl.prepare_policy(tmp_path)
+    first = ctl._load_policy(tmp_path)
+    first.home[0] += .5
+    second = ctl._load_policy(tmp_path)
+    assert first.session is second.session and first.home[0] != second.home[0]
+    (tmp_path / "bounds.json").write_text(json.dumps({"?F_J4_joint": [0.0, 0.0]}, indent=2))
+    assert ctl._load_policy(tmp_path).session is not first.session
+    ctl.prepare_policy(tmp_path)
     ctl.torque_on()
     ctl.rate = 100.0
     ctl.st.target = np.clip(home, ctl.lo, ctl.hi)             # in the policy's stance (no bridge)
+    assert "client disconnected" in ctl.start_policy(str(tmp_path), current=lambda: False)
+    assert ctl.st.mode == "hold"
     assert ctl.start_policy(str(tmp_path), 0.3).startswith("to policy:")
     t = run_frames(ctl, 20)
     assert ctl.st.mode == "policy" and ctl.safety.torque_limit == 1000      # full torque for a policy
+    assert ctl.resting and not ctl.action.any()                             # a walk waits for the stick
+    ctl.set_command(0.5, 0, 0)
     ctl.last_msg = time.monotonic() + 100
     p = ctl.policy
     obs = ctl._observe(p, ctl.st.q, ctl.st.qd, *ctl.imu.read())
@@ -207,6 +260,68 @@ def test_smoothstep():
     assert smoothstep(0) == 0 and smoothstep(1) == 1 and abs(smoothstep(0.5) - 0.5) < 1e-12
 
 
+def test_spawned_plans_preserve_exact_targets_and_reject_a_lost_client():
+    from neutral import ground_plan
+    _, _, ctl = rig()
+    try:
+        ctl.prepare_planner()
+        kin = ctl._kin()
+        flat = np.clip(np.linspace(-.12, .12, ctl.n), ctl.lo, ctl.hi)
+        for action, start in (("getup from flat", flat), ("getup", kin.placed), ("sitdown", kin.home)):
+            expected, duration = ground_plan(kin, start, action)
+            actual, period = ctl._ground_plan(kin, start, action)
+            assert period == duration
+            for t in np.linspace(0, duration, 301):
+                np.testing.assert_array_equal(actual(t), expected(t))
+        ctl.torque_on()
+        ctl.st.q = kin.home.copy()
+        assert "client disconnected" in ctl.plan_move("sitdown", current=lambda: False)
+        assert ctl.st.mode == "hold" and ctl.plan is None
+    finally:
+        ctl.close()
+
+
+def test_sitdown_speeds_up_descent_after_the_four_foot_placements():
+    from crouch_planner import plan_sitdown
+    from neutral import ground_plan
+
+    _, _, ctl = rig()
+    kin = ctl._kin()
+    before, original_s = plan_sitdown(kin, skip_aligned=True, step_order=("LM", "RM", "LR", "RR"),
+                                      t_prop=.46, t_push=.78, t_step=.57)
+    after, seconds = ground_plan(kin, kin.home, "sitdown")
+    assert seconds == pytest.approx(2.386)
+    assert original_s*.70+.16-seconds > .23
+    for t in np.linspace(0., 4*.57*.70, 81):
+        np.testing.assert_allclose(after(t), before(t/.70), atol=1e-12)
+    np.testing.assert_allclose(after(seconds), before(original_s), atol=1e-12)
+
+
+def test_tuck_timing_blends_from_shorter_to_longer_support_phases():
+    from crouch_planner import plan_getup
+    from neutral import ground_plan
+
+    _, _, ctl = rig()
+    kin = ctl._kin()
+    knee = ctl.joints.index("LM_J2_joint")
+    for angle, duration in ((0., 2.4), (.08, 2.4), (.10, 2.63625), (.12, 2.8725),
+                            (.16, 3.345), (.18, 3.345)):
+        shifted = kin.placed.copy()
+        shifted[knee] += angle
+        _, seconds = ground_plan(kin, shifted, "getup")
+        assert seconds == pytest.approx(duration)
+    shifted = kin.placed.copy()
+    shifted[ctl.joints.index("LF_J0_joint")] += .09
+    slow = (.09 - .08) / .08
+    before, duration = plan_getup(kin, shifted, skip_aligned=True,
+                                  step_order=("LM", "RM", "LR", "RR"),
+                                  t_prop=.46+.09*slow, t_push=.78+.22*slow, t_step=.57+.18*slow)
+    actual, seconds = ground_plan(kin, shifted, "getup")
+    assert seconds == pytest.approx(duration * .70 + .16)
+    for t in np.linspace(0, duration, 31):
+        np.testing.assert_allclose(actual(t * .70), before(t), atol=1e-12)
+
+
 def test_crouch_getup_and_sitdown_play_through_the_clips():
     _, s, ctl = rig()
     ctl.torque_on()
@@ -222,7 +337,7 @@ def test_crouch_getup_and_sitdown_play_through_the_clips():
     ctl.st.target = np.array(ctl.st.q); ctl.goal = np.array(ctl.st.q)
     r = ctl.plan_move("getup")
     assert ctl.st.mode == "plan", r
-    assert ctl.safety.torque_limit == 1000
+    assert ctl.safety.torque_limit == 600
     plan, T, t0, _ = ctl.plan
     ctl.rate = 100.0
     t = t0
@@ -241,6 +356,125 @@ def test_plan_refused_when_tilted():
     _, _, ctl = rig(tilt=[0, 9.81 * 0.5, 9.81 * 0.86])     # 30 deg on its side
     ctl.torque_on()
     assert "tilted" in ctl.plan_move("getup")
+
+
+@pytest.mark.parametrize("common, plan, policy, expected", [
+    (None, None, None, (600, 1000)), (60, None, None, (600, 600)),
+    (60, None, 100, (600, 1000)), (90, 50, 80, (500, 800)),
+])
+def test_drive_flags_and_legacy_service(common, plan, policy, expected):
+    from types import SimpleNamespace
+    from server import drive_limits
+    sf = drive_limits(SimpleNamespace(motion_limit=common, plan_limit=plan, policy_limit=policy))
+    assert (sf.motion_limit, sf.policy_limit) == expected
+
+
+@pytest.mark.parametrize("name, task, expected", [
+    ("walk-claws-up-bench1", "walk-claws-up-easy", 1000),
+    ("crab-hang3-grasp-block-stride-7v4-s0", "grasp-block-stride", 1000),
+    ("crab-hang3-grasp-block-drive-7v4-s0", "grasp-block-drive", 600),
+    ("arms-up-swing-late2-smooth-trial", "arms-up-swing-late2", 600),
+    ("barrel-roll-measured-trial", "barrel-roll2-margin", 950),
+    ("backflip-measured-trial", "backflip2-margin", 900),
+    ("rave-full", "undertow-v6", 510),
+])
+def test_trial_drive_is_scoped_and_return_restores_hold(name,task,expected):
+    from types import SimpleNamespace
+    from server import drive_limits
+    sf = drive_limits(SimpleNamespace(motion_limit=60, gait_trial_limit=100,
+                                      backflip_limit=90, roll_limit=95))
+    sf.stagger_s = sf.write_gap_s = 0.
+    _,_,ctl = rig(safety=sf)
+    ctl.torque_on()
+    ctl.st.target = ctl.neutrals["down"].copy()
+    ctl.policy = SimpleNamespace(name=name, task=task, base=lambda *args: ctl.neutrals["up"])
+    ctl.open_loop = name=="rave-full"
+    assert ctl.pose("policy:"+name,then="policy").startswith("to policy:")
+    bridge_limit = 510 if ctl.open_loop else 600
+    assert sf.torque_limit == bridge_limit
+    if ctl.open_loop:
+        assert ctl.manual_limit(1000) == "fixed choreography drive"
+    ctl._step(ctl.blend[3]+ctl.blend[2]+.01)
+    assert ctl.st.mode=="policy" and sf.torque_limit == expected
+    if ctl.open_loop:
+        assert ctl.manual_limit(1000) == "fixed choreography drive"
+    ctl.st.target = ctl.neutrals["up"].copy()
+    assert ctl.pose("down",returning=True) == "to down"
+    if ctl.open_loop:
+        assert ctl.manual_limit(1000) == "fixed choreography drive"
+    assert sf.torque_limit == bridge_limit
+    ctl.hold()
+    assert sf.torque_limit == 300
+
+
+@pytest.mark.parametrize("name", [
+    "crab-hang3-walk-stride13-7v4-s0","walk-claws-up-bench1",
+    "crab-hang3-grasp-block-drive-7v4-s0","crab-hang3-grasp-block-stride-7v4-s0",
+    "crab-hang3-arms-up-swing-late2-7v4-s0","arms-up-swing-late2-smooth-trial",
+    "crab-hang3-crab-dance-late2-7v4-s0","crab-dance-late2-wide-trial",
+    "crab-hang3-salute2-late-7v4-s0","barrel-roll-measured-trial","backflip-measured-trial",
+    "rave-gentle","rave-bob","rave-scuttle","rave-bow","rave-combined","rave-full",
+])
+def test_batch_8_actual_drive_writes_by_phase(name):
+    """Check all simulated drive registers against the exact packaged service flags."""
+    import hd1910
+    import server
+    FLAGS = ["--plan-limit","60","--policy-limit","100","--gait-trial-limit","100",
+             "--backflip-limit","100","--roll-limit","100"]
+    from types import SimpleNamespace
+    sf = server.drive_limits(server.parse_args(FLAGS))
+    sf.write_gap_s = sf.stagger_s = 0.
+    port, _, ctl = rig(safety=sf)
+    def limit(expected):
+        assert ctl.snapshot()["torque_limit"] == expected
+        assert len(port.servos) == 22
+        assert {servo.get(hd1910.TORQUE_LIMIT) for servo in port.servos.values()} == {expected}
+    ctl.torque_on()
+    limit(300)
+    ctl.st.target = ctl.neutrals["down"].copy()
+    ctl.policy = SimpleNamespace(name=name,task=name,base=lambda *args: ctl.neutrals["up"],
+                                 moves=[],steered=False,command_scale=np.zeros(3))
+    ctl.open_loop = name.startswith("rave-")
+    assert ctl.pose("policy:"+name,then="policy").startswith("to policy:")
+    limit(510 if ctl.open_loop else 600)
+    ctl._step(ctl.blend[3]+ctl.blend[2]+.01)
+    assert ctl.st.mode == "policy"
+    limit(510 if ctl.open_loop else 1000)
+    ctl.st.target = ctl.neutrals["up"].copy()
+    assert ctl.pose("down",returning=True) == "to down"
+    limit(510 if ctl.open_loop else 600)
+    ctl.hold()
+    limit(300)
+
+
+@pytest.mark.parametrize("open_loop, requested, cap", [(False, 1000, 1000), (False, 700, 700), (True, 600, 1000)])
+def test_policy_drive_stays_within_its_phase_and_maximum(open_loop, requested, cap):
+    from types import SimpleNamespace
+    port, _, ctl = rig()
+    ctl.torque_on()
+    ctl.st.target = ctl.neutrals["down"].copy()
+    up = ctl.neutrals["up"].copy()
+    ctl.policy = SimpleNamespace(name="test", task="test", base=lambda *args: up)
+    ctl.open_loop = open_loop
+    ctl.safety.max_torque_limit = cap
+    def check(v):
+        assert ctl.safety.torque_limit == v
+        assert {s.get(hd.TORQUE_LIMIT) for s in port.servos.values()} == {min(v, cap)}
+    assert ctl.pose("policy:test", then="policy") == "to policy:test"
+    check(600)
+    ctl._step(ctl.blend[3] + ctl.blend[2] + .01)
+    assert ctl.st.mode == "policy"
+    check(requested)
+    assert ctl.pose("up", returning=True) == "to up"
+    check(600)
+    ctl.hold()
+    check(300)
+    ctl.st.target = ctl.neutrals["down"].copy()  # an ordinary blend within this posture
+    ctl.set_torque_limit(requested)
+    assert ctl.pose("home") == "to home"
+    check(300)
+    limits = ctl.snapshot()["limits"]
+    assert (limits["policy_percent"], limits["motion_percent"], limits["bench_percent"]) == (100, 60, 30)
 
 
 def test_torque_limit_drops_back_after_a_policy():
@@ -276,10 +510,11 @@ def test_style_reference_matches_robogym(run):
             assert np.allclose(ours.reference(ph, np.zeros(3)), want, atol=1e-4), (k, ph)
 
 
-def test_salute_script_exported_and_played(tmp_path):
+@pytest.mark.parametrize("run", ["crab-hang2-salute2-ref-s0", "crab-hang3-salute2-late-7v4-s0"])
+def test_salute_script_exported_and_played(tmp_path, run):
     """The salute's scripted motion goes beside the policy (put_policy.export_reference) and is played: open-loop,
     the targets are the script itself, lead_s ahead; the policy ends in a hold at its training episode's end."""
-    run = HERE.parents[2] / "gym" / "runs" / "crab-hang2-salute2-ref-s0"
+    run = HERE.parents[2] / "gym" / "runs" / run
     if not (run / "policy.json").exists():
         pytest.skip("run not on this machine")
     import shutil
@@ -308,6 +543,10 @@ def test_salute_script_exported_and_played(tmp_path):
             seen.append(np.abs(ctl.st.target - np.clip(ref[k], ctl.lo, ctl.hi)).max())
     assert max(seen) < 1e-6 and len(seen) > 150, ctl.st.note           # the script, step by step, for ~3.8 s
     assert ctl.st.mode == "hold" and "done" in ctl.st.note
+    ctl.st.target = np.clip(ROBOT["home"], ctl.lo, ctl.hi)             # and with its network: to the end, no fault
+    assert ctl.start_policy(str(tmp_path), 0.3).startswith("to policy:")
+    run_frames(ctl, 20 + len(seen) + 20 + round(ctl.safety.settle_s / ctl.dt), t)
+    assert ctl.st.mode == "hold" and "done" in ctl.st.note, ctl.st.note
 
 
 def test_torque_on_refused_outside_stored_limits():
@@ -364,7 +603,7 @@ def _bridge_to(ctl, up):
     return ctl.pose("policy:swing", 2.0, then="hold")
 
 
-def test_posture_bridge_moves_one_group_at_a_time_at_full_torque():
+def test_posture_bridge_moves_one_group_at_a_time_at_plan_limit():
     port, _, ctl = rig()
     ctl.torque_on()
     home, up = _arms_up(ctl)
@@ -381,12 +620,12 @@ def test_posture_bridge_moves_one_group_at_a_time_at_full_torque():
     f, pose, T, t0, then, bridged = ctl.blend
     each = ctl.safety.bridge_each_s
     assert bridged and T == pytest.approx(3 * each + 0.3)
-    assert ctl.safety.torque_limit == 1000 and all(v.get(hd.TORQUE_LIMIT) == 1000 for v in port.servos.values())
+    assert ctl.safety.torque_limit == 600 and all(v.get(hd.TORQUE_LIMIT) == 600 for v in port.servos.values())
     seen = {}
     for k in range(1, int(T / ctl.dt) + 100):
         ctl._step(t0 + k * ctl.dt)
         for slot in range(3):
-            if abs(k * ctl.dt - (slot + 0.9) * each) < ctl.dt / 2:
+            if k == round((slot + 0.9) * each / ctl.dt):
                 seen[slot] = ctl.st.target.copy()
     assert np.allclose(seen[0][lf | rf], home[lf | rf]) and not np.allclose(seen[0][legs], home[legs])
     assert np.allclose(seen[1][legs], up[legs]) and np.allclose(seen[1][rf], home[rf])
@@ -484,7 +723,7 @@ def test_studio_probe_reads_the_runtimes_state():
 
 def test_getup_from_flat_chooses_the_zero_planner():
     """Lying with the limbs out flat (every joint at zero): "getup" takes analysis/zero_planner.py's staged get-up at
-    full torque, starting from the readings and ending in the standing pose; the crouch start keeps the crouch's."""
+    plan torque, starting from the readings and ending in the standing pose; the crouch start keeps the crouch's."""
     if not (HERE.parent / "analysis" / "zero_planner.py").exists():
         pytest.skip("zero_planner.py not here")
     _, s, ctl = rig()
@@ -497,10 +736,12 @@ def test_getup_from_flat_chooses_the_zero_planner():
     ctl.st.target = np.array(ctl.st.q); ctl.goal = np.array(ctl.st.q)
     r = ctl.plan_move("getup")
     assert ctl.st.mode == "plan" and ctl.plan[3] == "getup from flat", r
-    assert ctl.safety.torque_limit == 1000
+    assert ctl.safety.torque_limit == 600
     plan, T, t0, _ = ctl.plan
     # the first targets are the readings, clipped to the joints' limits (the arm yaws start at +-0.075 rad)
-    assert 8 < T < 12 and np.abs(plan(0.0) - np.array(ctl.st.q)).max() < 0.08
+    assert 5 < T < 6 and np.abs(plan(0.0) - np.array(ctl.st.q)).max() < 0.08
+    assert plan(.8)[ctl.joints.index("LF_J0_joint")] < -.6
+    assert plan(.8)[ctl.joints.index("RF_J0_joint")] > .6
     ctl.rate = 100.0
     t = t0
     while ctl.st.mode == "plan":
@@ -656,3 +897,976 @@ def test_analyse_logs_summarises_a_run(tmp_path):
     ctl.flush_log()
     text = analyse_logs.summarise(next(tmp_path.glob("run_*.npz")))
     assert "5 frames" in text and "modes: hold" in text and "marks:" in text and "servos on" in text
+
+
+def test_a_policy_studio_does_not_show_is_named_when_it_is_copied(tmp_path):
+    """The robot's policies and Robot Studio's skills stay the same (the user, 2026-12-15)."""
+    import put_policy
+    runs = put_policy.REPO / "gym/runs"
+    for task in ("walk-stride13", "arms-up-swing-late2", "crab-dance-late2"):       # the three for 15 Dec
+        assert put_policy.studio_gaps(runs / f"crab-hang3-{task}-7v4-s0") == []
+    (tmp_path / "config.json").write_text(json.dumps({"task": "walk-v4-smooth2"}))
+    gaps = put_policy.studio_gaps(tmp_path)
+    assert len(gaps) == 2 and "robot.toml" in gaps[0] and "gitignore" in gaps[1]
+
+
+@pytest.mark.parametrize("outcome", ["fresh", "expired", "hold", "stop", "lower", "link", "flip", "invalid", "flip-invalid"])
+def test_imu_pause_respects_freshness_commands_and_faults(outcome):
+    from types import SimpleNamespace
+    _, s, ctl = rig()
+    assert ctl.torque_on()=="22 servos on"
+    t = run_frames(ctl, 2)
+    p = SimpleNamespace(steered=True, task="walk-stride13", name="walk", moves=[], command_scale=np.ones(3))
+    ctl.policy, ctl.st.mode, ctl.resting, ctl.started_at = p, "policy", True, t
+    ctl.set_torque_limit(600)
+    target = ctl.st.target.copy()
+    ctl.last_msg = t
+    if outcome.startswith("flip"):
+        ctl.turn = object()
+    read_imu = ctl.imu.read
+    if outcome.endswith("invalid"):
+        ctl.imu.read = lambda: (np.zeros(3), np.zeros(3))
+    ctl.imu.ages = lambda: (.016, .014) if outcome.endswith("invalid") else (.108, .093)
+    if not outcome.endswith("invalid"):
+        assert ctl.snapshot()["imu_paused"] == (outcome != "flip")
+    write = s.write_targets
+    s.write_targets = lambda *a, **k: pytest.fail("wrote motion during an IMU outage")
+    ctl._step(t)
+    if outcome.startswith("flip"):
+        assert ctl.st.mode == "hold" and ctl.fault
+        return
+    ctl.imu.restarting = True
+    ctl.imu.ages = lambda: (.311, .333)
+    run_frames(ctl, 12, t+ctl.dt)
+    assert ctl.snapshot()["imu_paused"] and ctl.st.mode == "policy"
+    assert ctl.safety.torque_limit == 600 and np.array_equal(target, ctl.st.target)
+    assert ctl.ref_t == 0 and ctl.policy is p and ctl.counts["imu_pauses"] == 1
+    s.write_targets = write
+    if outcome in ("hold", "stop", "lower"):
+        getattr(ctl, outcome)()
+    if outcome == "link":
+        ctl.last_msg -= ctl.safety.link_hold_s+1.
+    ctl.imu.ages = lambda: (.016, .014)
+    ctl.imu.read = read_imu
+    ctl.imu.restarting = False
+    ctl._step(t+(.5 if outcome=="expired" else .26))
+    assert not ctl.snapshot()["imu_paused"]
+    if outcome in ("fresh", "invalid"):
+        assert ctl.policy is p and ctl.st.mode == "policy" and not ctl.fault
+        assert ctl.started_at == pytest.approx(t+.26,abs=1e-6,rel=0)
+        assert ctl.safety.torque_limit == 600
+    else:
+        assert ctl.policy is None and ctl.st.mode == ("off" if outcome=="stop" else "hold")
+        assert bool(ctl.fault) == (outcome in ("expired","lower"))
+        assert (ctl.lowering is not None) == (outcome=="lower")
+
+
+def test_invalid_imu_reports_cannot_clear_a_fault_or_start_motion():
+    from types import SimpleNamespace
+
+    _, _, ctl = rig()
+    assert ctl.torque_on() == "22 servos on"
+    t = run_frames(ctl, 2)
+    read = ctl.imu.read
+    ctl.imu.read = lambda: (np.zeros(3), np.array([0., np.nan, 0.]))
+    assert ctl.pose("home") == "needs a fresh IMU"
+
+    ctl.policy = SimpleNamespace(steered=True, task="walk-stride13", name="walk", moves=[], command_scale=np.ones(3))
+    ctl.st.mode, ctl.last_msg = "policy", t
+    ctl._step(t)
+    assert ctl.st.mode == "policy" and ctl.snapshot()["imu_paused"]
+    t += ctl.safety.policy_imu_pause_s + .01
+    ctl.last_msg = t
+    ctl._step(t)
+    assert ctl.st.mode == "hold" and ctl.policy is None and "invalid IMU vectors" in ctl.fault
+    assert ctl.safety.torque_limit == ctl.safety.bench_limit
+
+    t += ctl.safety.fault_clear_s + .02
+    ctl._step(t)
+    assert ctl.fault and ctl.healthy_since is None
+    ctl.imu.read = read
+    ctl._step(t+.02)
+    ctl._step(t+ctl.safety.fault_clear_s+.04)
+    assert not ctl.fault and ctl.st.mode == "hold"
+
+
+def test_a_walk_moves_only_while_the_stick_is_pushed(tmp_path):
+    """The user, 15 Dec: a walk needs no tilt check, it is opt-in: letting go of the stick is what stops it."""
+    _, _, ctl = rig()
+    ctl.torque_on()
+    run_frames(ctl, 3)
+    calls = []
+
+    def lie(up):
+        ctl.imu.tilt = np.asarray(ctl.imu.R).T @ [0.0, 0.0, 9.81 * up]
+
+    class Walk:
+        name, task, steered, style, ref, moves = "walk", "walk", True, None, None, []
+        home, scale, clip, filter, clock_hz = np.array(ctl.st.target), np.full(ctl.n, 0.1), 4.0, 0.3, 1.5
+        command_scale, bounds = np.ones(3), np.c_[ctl.lo, ctl.hi]
+        blocks, middle_inset_mm, reference_s = ["joint_vel"], 0, 0.0
+
+        def act(self, obs):
+            calls.append(1)
+            return np.full(ctl.n, (-1.0) ** len(calls) * 2)
+
+        def base(self, *a):
+            return self.home
+
+        def done(self, t):
+            return False
+
+    ctl.policy, ctl.st.mode, ctl.resting, ctl.let_go = Walk(), "policy", True, None
+    t = run_frames(ctl, 10)
+    assert not calls and ctl.st.mode == "policy"                    # started, not pushed: still
+
+    def push(v, frames, t):
+        for _ in range(frames):
+            ctl.set_command(v, 0, 0)
+            t = run_frames(ctl, 1, t)
+        return t
+    t = push(0.5, 10, t)
+    assert len(calls) == 10
+    lie(-1)                                                         # on its back, the stick still pushed: the user's call
+    t = push(0.5, 5, t)
+    assert len(calls) == 15 and ctl.st.mode == "policy"
+    still = np.array(ctl.st.target)
+    t = push(0.0, 5, t)                                             # let go while tipped: not one more step
+    assert len(calls) == 15 and np.allclose(ctl.st.target, still) and ctl.snapshot()["resting"]
+    lie(1)
+    t = push(0.5, 5, t)
+    ctl.safety.release_s = 0.2                                      # (the frames here run on a clock ahead of the link's)
+    t = push(0.0, 20, t)                                            # let go upright: release_s to put the feet down
+    assert 20 + 8 <= len(calls) <= 20 + 12 and ctl.resting
+    n = len(calls)
+    still = np.array(ctl.st.target)
+    t = push(0.0, 20, t)
+    assert len(calls) == n and np.allclose(ctl.st.target, still)
+    ctl.policy.steered = False                                      # the dance, the swing, the salute: the check stays
+    lie(-1)
+    push(0.0, 1, t)
+    assert ctl.st.mode == "hold" and "tipped" in ctl.st.note
+
+
+@pytest.mark.parametrize("task", ["barrel-roll2-margin", "backflip2-rail", "backflip2-margin"])
+def test_flip_crosses_inversion_without_tilt_hold_but_link_loss_still_holds(task):
+    from types import SimpleNamespace
+    _,_,ctl = rig(safety=Safety(stagger_s=0,write_gap_s=0))
+    ctl.torque_on()
+    now = run_frames(ctl,3)
+    home = ctl.st.target.copy()
+    calls = []
+    def act(obs):
+        calls.append(obs.copy())
+        return np.zeros(ctl.n)
+    ctl.policy = SimpleNamespace(task=task, name="flip", steered=False, home=home,
+        scale=np.ones(ctl.n), clip=4., filter=1., clock_hz=0., command_scale=np.ones(3),
+        bounds=np.c_[ctl.lo,ctl.hi], blocks=["gravity"], reference_s=2., style=None,
+        act=act, base=lambda *args:home, done=lambda t:False)
+    ctl.st.mode = "blend"
+    ctl.blend = (lambda t:home,home,.3,now-.4,"policy",False)
+    now = run_frames(ctl,2,now)
+    ctl.imu.tilt = np.array([0.,0.,-9.81])
+    now = run_frames(ctl,3,now)
+    assert ctl.st.mode == "policy" and len(calls) == 4 and calls[-1][2] > .99
+    assert ctl.turn.inverted and not ctl.turn.complete
+    ctl.last_msg = now-ctl.safety.link_hold_s-.01
+    run_frames(ctl,1,now)
+    assert ctl.st.mode == "hold" and len(calls) == 4
+
+
+@pytest.mark.parametrize("case", ["offset", "wide", "folded", "lag", "missing", "cut_short", "tipped",
+                                  "no_turn", "reverse", "rock", "double", "spinning", "wrong_axis"])
+def test_roll_return_uses_measured_landing_or_holds(case):
+    from types import SimpleNamespace
+    from neutral import Turn
+    _, _, ctl = rig()
+    ctl.torque_on()
+    ctl.st.mode = "policy"
+    ctl.policy = SimpleNamespace(task="barrel-roll2-margin", done=lambda t: case != "cut_short")
+    ctl.turn = Turn.for_task(ctl.policy.task)
+    if case != "no_turn":
+        turns = {"double": -2, "reverse": 1, "rock": -.5}.get(case, -1)
+        angles = np.linspace(0, turns*2*np.pi, 81)
+        if case == "rock":
+            angles = np.r_[angles, angles[::-1]]
+        for angle in angles:
+            g = [0., np.sin(angle), -np.cos(angle)]
+            if case == "wrong_axis":
+                g[:2] = g[1::-1]
+            ctl.turn.sample(g, [1.,0.,0.], ctl.dt, True)
+        for _ in range(25):
+            ctl.turn.sample([0.,0.,-1.], [float(case=="spinning"),0.,0.], ctl.dt, True)
+    ctl.return_pose = "down"
+    ctl.st.q = ctl.neutrals["down"].copy()
+    ctl.st.target = ctl.st.q.copy()
+    ctl.st.ok = np.ones(ctl.n, bool)
+    wrist = ctl.joints.index("LF_J3_joint")
+    ctl.st.q[wrist] -= .9 if case == "folded" else .12
+    if case == "wide":
+        ctl.st.q[wrist] = ctl.neutrals["down"][wrist]-.32
+        ctl.st.target[wrist] -= .35
+    if case == "lag":
+        ctl.st.target[wrist] += .11
+    if case == "missing":
+        ctl.st.ok[wrist] = False
+    ctl.heartbeat()
+    ctl._finish_policy([0., 1., 0.] if case == "tipped" else [0., 0., -1.])
+    if case in ("offset","wide"):
+        assert ctl.st.mode == "blend" and ctl.safety.torque_limit == 600
+        curve, end, duration, *_ = ctl.blend
+        np.testing.assert_allclose(curve(0), np.clip(ctl.st.q,ctl.lo,ctl.hi))
+        np.testing.assert_allclose(curve(duration), ctl.neutrals["down"])
+    else:
+        assert ctl.st.mode == "hold" and ctl.blend is None and ctl.safety.torque_limit == 300
+
+
+@pytest.mark.parametrize("outcome", ("recovered", "persistent", "disturbed", "lost_link", "lost_link_stale_imu"))
+def test_verified_landing_waits_for_brief_encoder_loss(monkeypatch, outcome):
+    from neutral import Landing
+
+    _, servos, ctl = rig()
+    assert ctl.torque_on() == "22 servos on"
+    goal = ctl.neutrals["down"]
+    start = goal.copy()
+    start[ctl.joints.index("LF_J3_joint")] -= .30
+    ctl.st.q, ctl.st.target = start, start.copy()
+    ctl.st.mode = "blend"
+    duration = .86
+    t0 = time.monotonic()
+    ctl.blend = (Landing(start,goal,duration), goal, duration, t0, "returned down", True)
+    ctl.set_torque_limit(ctl.safety.motion_limit)
+    feedback = np.ones(ctl.n, dtype=bool)
+    monkeypatch.setattr(servos, "read_state", lambda **_: (servos.to_raw(ctl.st.target), feedback.copy()))
+    ctl.last_msg = t0
+    ctl._step(t0+ctl.dt)
+    target = ctl.st.target.copy()
+    feedback[0] = False
+
+    if outcome == "disturbed":
+        monkeypatch.setattr(ctl.imu, "read", lambda: (np.zeros(3), np.array([0., .4, -np.sqrt(.84)])))
+    if outcome.startswith("lost_link"):
+        ctl.last_msg -= ctl.safety.link_stop_s + .01
+    if outcome == "lost_link_stale_imu":
+        monkeypatch.setattr(ctl.imu, "ages", lambda: (.12, .11))
+    last_measured = ctl.st.q.copy()
+    ctl._step(t0+2*ctl.dt)
+    if outcome == "disturbed" or outcome.startswith("lost_link"):
+        assert ctl.st.mode == "hold" and ctl.safety.torque_limit == 300
+        assert ctl.st.note == ("landing disturbed" if outcome == "disturbed" else "landing link lost")
+        np.testing.assert_array_equal(ctl.st.target,np.clip(last_measured,ctl.lo,ctl.hi))
+        return
+    np.testing.assert_array_equal(ctl.st.target,target)
+    assert ctl.st.mode == "blend" and ctl.safety.torque_limit == 600
+    for frame in range(3,2+ctl.safety.ride_misses):
+        ctl.last_msg = t0+frame*ctl.dt
+        ctl._step(ctl.last_msg)
+        np.testing.assert_array_equal(ctl.st.target,target)
+    assert ctl.blend[3] == pytest.approx(t0+ctl.safety.ride_misses*ctl.dt, abs=1e-8, rel=0.)
+    if outcome == "persistent":
+        ctl._step(t0+(2+ctl.safety.ride_misses)*ctl.dt)
+        assert ctl.st.mode == "hold" and "invalid servo feedback" in ctl.fault
+    else:
+        feedback[:] = True
+        for frame in range(2+ctl.safety.ride_misses,60):
+            ctl.last_msg = t0+frame*ctl.dt
+            ctl._step(ctl.last_msg)
+            if ctl.st.mode == "hold":
+                break
+        assert ctl.st.mode == "hold" and ctl.st.note == "done, returned down" and not ctl.fault
+        assert ctl.safety.torque_limit == 300
+        np.testing.assert_array_equal(ctl.st.target,goal)
+
+
+@pytest.mark.parametrize("origin", ["down", "up"])
+def test_timed_dance_returns_to_start_and_hold_cancels(origin):
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    ctl.torque_on()
+    run_frames(ctl, 3)
+    dest = ctl.neutrals[origin]
+    def finish():
+        ctl.st.mode = "policy"
+        ctl.policy = SimpleNamespace(steered=False,name="dance")
+        ctl.st.target = ctl.neutrals["up"].copy()
+        ctl.st.target[1] += .11
+        ctl.return_pose = origin
+        ctl.duration_s, ctl.started_at = 1., time.monotonic()-2
+        ctl.heartbeat()
+        ctl._step(time.monotonic())
+        assert ctl.st.mode == "blend" and ctl.st.note == f"returning {origin}"
+        assert ctl.safety.torque_limit == 600
+        return ctl.blend[3]
+    finish()
+    ctl.hold()
+    held = ctl.st.target.copy()
+    run_frames(ctl, 10)
+    assert ctl.st.mode == "hold" and np.allclose(held,ctl.st.target)
+    now = finish()
+    ctl.last_msg = now+100
+    run_frames(ctl, int(ctl.blend[2]/ctl.dt)+10,now)
+    assert ctl.st.mode == "hold" and ctl.st.note == f"done, returned {origin}"
+    assert np.allclose(ctl.st.target,dest)
+    assert ctl.safety.torque_limit == ctl.safety.bench_limit
+
+
+def test_smooth_swing_from_raised_neutral_places_legs_before_adjusting_arms():
+    from types import SimpleNamespace
+
+    _, _, ctl = rig()
+    ctl.torque_on()
+    start = ctl.neutrals["up"].copy()
+    goal = start.copy()
+    leg = ctl.joints.index("LM_J1_joint")
+    arm = ctl.joints.index("LF_J2_joint")
+    goal[leg] += .10
+    goal[arm] += .40
+    ctl.st.target = start
+    ctl.return_pose = "up"
+    ctl.policy = SimpleNamespace(name="arms-up-swing-late2-smooth-trial", base=lambda *_: goal)
+
+    ctl.pose("policy:swing", then="policy")
+
+    curve, target, total, *_ = ctl.blend
+    first_phase = curve(ctl.safety.bridge_each_s)
+    assert first_phase[leg] == pytest.approx(target[leg])
+    assert first_phase[arm] == pytest.approx(start[arm])
+    np.testing.assert_allclose(curve(total), target)
+    assert total <= 2.
+
+
+def test_full_drive_walk_limits_only_the_onset_and_releases_immediately():
+    _, _, ctl = rig()
+    ctl.set_command(1., -.5, .2)
+    for i in range(1, 11):
+        np.testing.assert_allclose(ctl._walk_command(), np.array([1., -.5, .2])*i/10)
+    np.testing.assert_array_equal(ctl.command, [1., -.5, .2])
+    ctl.set_command(-.9, 0., 0.)
+    np.testing.assert_allclose(ctl._walk_command(), [-.9, 0., 0.])
+    ctl.set_command(0., 0., 0.)
+    assert not ctl._walk_command().any()
+    ctl.set_command(0., 1., 0.)
+    np.testing.assert_allclose(ctl._walk_command(), [0., .1, 0.])
+
+
+def test_raised_handoff_limits_only_fresh_middle_knees_during_forward_exit():
+    _, _, ctl = rig()
+    left, right = [axes[2] for axes in ctl.middle_axes]
+    ctl.st.q = ctl.neutrals["up"].copy()
+    original = ctl.st.q + .2
+    valid = np.ones(ctl.n, dtype=bool)
+    valid[right] = False
+    want = original.copy()
+    ctl._raised_handoff_target(want, [.8, 0., 0.], 0., valid)
+    ctl._raised_handoff_target(want, [0., -.8, 0.], .02, valid)
+    np.testing.assert_array_equal(want, original)
+    ctl._raised_handoff_target(want, [.8, 0., 0.], .04, valid)
+    expected = original.copy()
+    expected[left] = ctl.st.q[left] + .1
+    np.testing.assert_allclose(want, expected)
+    want = original.copy()
+    ctl._raised_handoff_target(want, [.8, 0., 0.], .32, valid)
+    np.testing.assert_array_equal(want, original)
+
+
+def test_raised_handoff_deadline_excludes_the_imu_pause():
+    _, _, ctl = rig()
+    ctl.st.mode = "policy"
+    ctl.raised_handoff_until = 1.11
+    ctl.raised_handoff_yaw_until = 1.03
+    ctl.imu_stale_since = 1.
+    ctl._resume_imu(1.26)
+    assert ctl.raised_handoff_until == pytest.approx(1.37)
+    assert ctl.raised_handoff_yaw_until == pytest.approx(1.29)
+    assert ctl.imu_stale_since is None
+
+
+@pytest.mark.parametrize("side", [-.8, .8])
+def test_raised_handoff_extends_knee_limit_and_tapers_rear_yaw_only_after_right(side):
+    from types import SimpleNamespace
+
+    _, _, ctl = rig()
+    ctl.policy = SimpleNamespace(raised_handoff_rear_yaw=True)
+    ctl.st.q = ctl.neutrals["up"].copy()
+    original = ctl.st.q + .2
+    valid = np.ones(ctl.n, dtype=bool)
+    want = original.copy()
+    ctl._raised_handoff_target(want, [0., side, 0.], .02, valid)
+    ctl._raised_handoff_target(want, [.8, 0., 0.], .04, valid)
+    hips = [axes[0] for axes in ctl.rear_axes]
+    np.testing.assert_allclose(want[hips] - ctl.st.q[hips], .11 if side < 0 else .2)
+    want = original.copy()
+    ctl._raised_handoff_target(want, [.8, 0., 0.], .36, valid)
+    knees = [axes[2] for axes in ctl.middle_axes]
+    np.testing.assert_allclose(want[knees] - ctl.st.q[knees], .10 if side < 0 else .20)
+
+
+@pytest.mark.parametrize("intermediate,delay,starts", [
+    ((.5, -.5, 0.), .16, True),
+    ((.5, -.5, 0.), .23, False),
+    ((0., 0., 0.), .08, False),
+    ((.4, -.4, .45), .08, False),
+])
+def test_raised_handoff_remembers_only_a_brief_forward_diagonal(intermediate, delay, starts):
+    from types import SimpleNamespace
+
+    _, _, ctl = rig()
+    ctl.policy = SimpleNamespace(raised_handoff_diagonal=True, raised_handoff_rear_yaw=True)
+    ctl.st.q = ctl.neutrals["up"].copy()
+    want = ctl.st.q + .2
+    valid = np.ones(ctl.n, dtype=bool)
+    ctl._raised_handoff_target(want, [0., -.8, 0.], 1., valid)
+    ctl._raised_handoff_target(want, intermediate, 1.06, valid)
+    ctl._raised_handoff_target(want, intermediate, 1.+delay, valid)
+    ctl._raised_handoff_target(want, [.8, -.18, 0.], 1.+delay+.02, valid)
+    deadline = ctl.raised_handoff_until
+    assert (deadline > 0) == starts
+    ctl._raised_handoff_target(want, [.8, 0., 0.], 1.+delay+.04, valid)
+    assert ctl.raised_handoff_until == deadline
+
+
+@pytest.mark.parametrize("side", [-.5, .5])
+def test_raised_mixed_steering_supports_both_diagonals_and_preserves_input(side):
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    p = ctl.policy = SimpleNamespace(task="walk-claws-up-track", home=ctl.neutrals["up"].copy(),
+                                     raised_stride=True, raised_steering=True)
+    ctl.walk_gain = 1.
+    ctl.command[:] = [.5, side, 0.]
+    np.testing.assert_allclose(ctl._walk_command(), [.325, .85*side, 0.])
+    np.testing.assert_array_equal(ctl.command, [.5, side, 0.])
+    knees = [axes[2] for axes in ctl.middle_axes]
+    for request, inset in (([.5,side,0.], .25), ([.7,0.,-.7], .25), ([-1.,0.,0.], .28),
+                           ([0.,side,0.], .30), ([1.,0.,0.], .10)):
+        ctl.command[:] = request
+        for i in range(12):
+            center = ctl._raised_base(p, i*ctl.dt)
+        np.testing.assert_allclose((center-p.home)[knees], [-inset, inset])
+    ctl.command[:] = 0.
+    np.testing.assert_array_equal(ctl._walk_command(), np.zeros(3))
+
+
+def test_raised_braking_limits_target_lead_and_finishes_at_neutral():
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    ctl.policy = SimpleNamespace(task="walk-claws-up-track", raised_steering=True)
+    goal = ctl.neutrals["up"].copy()
+    start = goal + .25
+    ctl.rest_plan = (0., start, goal)
+    ctl.st.target = start.copy()
+    ctl.st.q = start.copy()
+    ctl.st.ok = np.ones(ctl.n, dtype=bool)
+    ctl.last_msg = .5*ctl.safety.settle_s
+    mid = ctl._rest_target(ctl.last_msg, [0., 0., -1.])
+    assert np.abs(mid-start).max() <= .065001
+    ctl.last_msg = ctl.safety.settle_s
+    np.testing.assert_allclose(ctl._rest_target(ctl.last_msg, [0., 0., -1.]), goal)
+    ctl.st.target = goal.copy()
+    ctl._rest_target(ctl.last_msg+ctl.dt, [0., 0., -1.])
+    assert ctl.rest_plan is None
+
+
+def test_raised_arc_response_is_symmetric_monotone_and_keeps_gyro_reference():
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    ctl.policy = SimpleNamespace(task="walk-claws-up-track", raised_steering=True, raised_arc=True)
+
+    def sample(turn, forward=1., side=0., gain=1., gyro=True):
+        ctl.walk_gain, ctl.yaw_trim = gain, 0.
+        ctl.command[:] = [forward, side, turn]
+        cmd = ctl._walk_command(np.zeros(3) if gyro else None)
+        np.testing.assert_array_equal(ctl.command, [forward, side, turn])
+        return cmd
+
+    for gain in (0., .4, 1.):
+        curve = np.array([sample(t, gain=gain)[2] for t in np.linspace(-1., 1., 201)])
+        assert np.min(np.diff(curve)) >= -1.e-12
+        np.testing.assert_allclose(curve, -curve[::-1], atol=1e-12)
+        assert np.max(np.abs(curve)) <= .6
+    for cmd in ((.07, 1., 0.), (.07, .5, 0.), (.07, 1., .3), (.5, .8, 0.), (.07, -.5, 0.)):
+        ctl.policy.raised_arc = False
+        reference = sample(*cmd)
+        trim = ctl.yaw_trim
+        ctl.policy.raised_arc = True
+        difference = sample(*cmd) - reference
+        assert ctl.yaw_trim == trim
+        np.testing.assert_allclose(difference, [0., 0., .042 if cmd == (.07, 1., 0.) else 0.])
+    np.testing.assert_array_equal(sample(0., forward=0.), np.zeros(3))
+    assert sample(.07, gyro=False)[2] == pytest.approx(.07*.56)
+
+
+@pytest.mark.parametrize("turn, degrees", [(.07, 17), (0., 20), (-.07, 22), (.02, 19.1)])
+def test_raised_forward_start_rejoins_clock_without_rewinding_or_changing_steering(turn, degrees):
+    _, _, ctl = rig()
+    ctl.command[:] = [1., 0., turn]
+    ctl.walk_resume = (0., ctl.home.copy())
+    ctl._raised_start_phase(True)
+    assert ctl.phase == pytest.approx(np.deg2rad(degrees))
+    tick = 2*np.pi*1.35*ctl.dt
+    for _ in range(round(.20/ctl.dt)):
+        before = ctl.phase
+        ctl.phase += tick
+        ctl._raised_start_phase(False)
+        assert before < ctl.phase < before+tick
+    assert ctl.phase == pytest.approx(tick*round(.20/ctl.dt))
+    assert ctl.start_phase_ticks == 0
+    np.testing.assert_array_equal(ctl.command, [1., 0., turn])
+    for cmd in ([-1., 0., 0.], [0., 1., 0.], [.5, .5, 0.], [0., 0., 1.]):
+        ctl.phase = 0.
+        ctl.command[:] = cmd
+        ctl._raised_start_phase(True)
+        assert ctl.phase == 0. and ctl.start_phase_ticks == 0
+
+
+def test_raised_stride_inset_is_opt_in_and_eases_out_when_braking():
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    home = ctl.neutrals["up"].copy()
+    p = SimpleNamespace(task="walk-claws-up-track", home=home)
+    knees = [axes[2] for axes in ctl.middle_axes]
+    ctl.command[:] = [1., 0., 0.]
+    np.testing.assert_array_equal(ctl._raised_base(p, 0.), home)
+    p.raised_stride = True
+    for i in range(1, 12):
+        center = ctl._raised_base(p, i*ctl.dt)
+        np.testing.assert_allclose((center-home)[knees], np.array([-.01,.01])*min(i,10))
+    ctl.command[:] = 0.
+    for i in range(10):
+        center = ctl._raised_base(p, .3+i*ctl.dt)
+    np.testing.assert_allclose(center, home, atol=1e-12)
+    np.testing.assert_array_equal(home, ctl.neutrals["up"])
+
+
+def test_raised_traction_offsets_only_rear_hips_and_fades_for_turns_and_stops():
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    home = ctl.neutrals["up"].copy()
+    p = SimpleNamespace(task="walk-claws-up-track", home=home,
+                        raised_stride=True, raised_steering=True, raised_traction=True)
+    hips = [axes[1] for axes in ctl.rear_axes]
+    for next_command in ([0., 0., 1.], [0., 0., 0.]):
+        ctl.command[:] = [1., 0., 0.]
+        for i in range(1, 11):
+            base = ctl._raised_base(p, i*ctl.dt)
+            np.testing.assert_allclose((base-home)[hips], [-.004*i, .004*i])
+        p.raised_traction = False
+        previous = ctl._raised_base(p, .22)
+        delta = np.zeros_like(home)
+        delta[hips] = [-.04, .04]
+        np.testing.assert_allclose(base-previous, delta, atol=1e-12)
+        p.raised_traction = True
+        ctl.command[:] = next_command
+        for i in range(1, 11):
+            base = ctl._raised_base(p, .22+i*ctl.dt)
+            np.testing.assert_allclose((base-home)[hips], delta[hips]*(1-i/10), atol=1e-12)
+    for speed, fraction in ((.125, .25), (.25, .5), (.5, 1.), (1., 1.)):
+        ctl.command[:] = [speed, 0., 0.]
+        for i in range(10):
+            base = ctl._raised_base(p, speed+i*ctl.dt)
+        np.testing.assert_allclose((base-home)[hips], delta[hips]*fraction, atol=1e-12)
+    np.testing.assert_array_equal(home, ctl.neutrals["up"])
+
+
+def test_raised_stride_respects_prior_load_and_missing_feedback():
+    _, _, ctl = rig()
+    st = ctl.st
+    st.q = ctl.neutrals["up"].copy()
+    st.qd = np.zeros(ctl.n)
+    st.qd[:2] = [1., -10.]
+    st.target = st.q.copy()
+    st.target[2] += .2
+    valid = np.ones(ctl.n, dtype=bool)
+    want = st.q + .3
+    want[1] = st.q[1] - .3
+    clipped = ctl._raised_stride_target(want, valid)
+    np.testing.assert_allclose((clipped-st.q)[:4], [.123, -.155, .2, .115])
+    valid[3] = False
+    np.testing.assert_array_equal(ctl._raised_stride_target(want, valid), want)
+
+
+def test_raised_forward_support_is_local_to_the_gait_and_survives_braking():
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    home = ctl.neutrals["up"].copy()
+    home[ctl.middle_axes[0][2]] = -2.1729
+    home[ctl.middle_axes[1][2]] = 2.1729
+    original = home.copy()
+    p = SimpleNamespace(task="walk-claws-up-glide2", home=home,
+                        blocks=["joint_pos_minus_home"], reference_s=0, style=None)
+    ctl.walk_resume = (1., home.copy())
+    ctl.command[:] = [1.,0.,0.]
+    center = ctl._raised_base(p,1.)
+    np.testing.assert_allclose(center[[axes[2] for axes in ctl.middle_axes]], [-1.84,1.84])
+    np.testing.assert_array_equal(p.home,original)
+    obs = ctl._observe(p,center,np.zeros(22),np.zeros(3),np.zeros(3),center=center)
+    np.testing.assert_array_equal(obs,np.zeros(22))
+    ctl.command[:] = 0.
+    np.testing.assert_array_equal(ctl._raised_base(p,1.2),center)
+    ctl.command[:] = [0.,1.,0.]
+    lateral = ctl._raised_base(p,1.22)
+    assert 0 < np.abs(center-lateral).max() < .021
+    for i in range(20):
+        ctl._raised_base(p,1.24+i*ctl.dt)
+    assert ctl._raised_base(p,1.7) is None
+    ctl.command[:] = [1.,0.,0.]
+    assert ctl._raised_base(SimpleNamespace(task="walk-stride13"),1.8) is None
+
+
+def test_timed_regular_walk_stages_a_large_correction_at_the_plan_limit():
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    ctl.torque_on()
+    run_frames(ctl, 3)
+    ctl.st.mode = "policy"
+    ctl.policy = SimpleNamespace(steered=True, task="walk-stride13")
+    ctl.st.target = ctl.neutrals["down"].copy()
+    ctl.st.target[1] += .4
+    ctl.return_pose = "down"
+    now = time.monotonic()
+    ctl.duration_s, ctl.started_at = 1., now-2
+    ctl.let_go, ctl.resting = now-ctl.safety.release_s-.01, False
+    ctl.heartbeat()
+    ctl._step(now)
+    assert ctl.st.mode == "blend" and ctl.blend[2] == pytest.approx(.42 + .3)
+    assert ctl.blend[-1] and ctl.safety.torque_limit == 600
+
+
+def test_braked_regular_walk_return_gives_left_palm_room_before_moving_middle_leg():
+    from types import SimpleNamespace
+
+    _, _, ctl = rig(safety=Safety(stagger_s=0, write_gap_s=0))
+    ctl.torque_on()
+    ctl.policy = SimpleNamespace(task="walk-stride13")
+    start = ctl.neutrals["down"].copy()
+    left = ctl.middle_axes[0]
+    start[left[0]] += .18
+    ctl.st.target = start
+    assert ctl.pose("up", returning=True, braked=True) == "to up"
+    curve, goal, duration, _, _, bridged = ctl.blend
+    assert bridged and duration + ctl.safety.release_s <= 2.
+    left_arm = [i for i, joint in enumerate(ctl.joints) if joint.startswith("LF_")]
+    right_arm = [i for i, joint in enumerate(ctl.joints) if joint.startswith("RF_")]
+    np.testing.assert_array_equal(curve(.69)[left], start[left])
+    assert not np.array_equal(curve(.69)[left_arm], start[left_arm])
+    np.testing.assert_array_equal(curve(.79)[right_arm], start[right_arm])
+    assert not np.array_equal(curve(.79)[left], start[left])
+    np.testing.assert_allclose(curve(duration), goal)
+
+
+@pytest.mark.parametrize("connected", [True, False])
+def test_timed_walk_brakes_then_returns_once_only_with_a_live_link(connected):
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    ctl.torque_on()
+    run_frames(ctl, 3)
+    ctl.st.mode = "policy"
+    ctl.policy = SimpleNamespace(steered=True, task="walk-claws-up-contact")
+    ctl.st.target = ctl.neutrals["up"].copy()
+    ctl.return_pose = "down"
+    now = time.monotonic()
+    ctl.duration_s, ctl.started_at = 1., now-2
+    ctl.let_go, ctl.resting = now-ctl.safety.release_s-.01, False
+    ctl.last_msg = now if connected else now-.75
+    ctl._step(now)
+    assert ctl.rest_plan is None
+    if connected:
+        assert ctl.st.mode == "blend" and ctl.st.note == "returning down"
+        assert ctl.blend[2] + ctl.safety.release_s <= 2.
+        assert np.allclose(ctl.blend[1], ctl.neutrals["down"])
+    else:
+        assert ctl.st.mode == "hold" and ctl.blend is None
+
+
+def test_return_to_neutral_requires_control_and_a_known_start():
+    from neutral import identify, walk_neutral
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    assert identify(ctl.neutrals, np.zeros(ctl.n)) is None
+    assert identify(ctl.neutrals, ctl.home) == "down"
+    assert walk_neutral("walk-claws-up-contact",ctl.neutrals) is ctl.neutrals["up"]
+    assert ctl.start_policy("missing",duration_s=float("nan")) == "invalid action duration"
+    ctl.torque_on()
+    run_frames(ctl, 3)
+    ctl.policy = SimpleNamespace(task="walk-stride13")
+    ctl.resting = False
+    ctl.st.target = ctl.home.copy()
+    ctl.st.target[0] += .5
+    t = time.monotonic()
+    ctl.last_msg = t
+    assert not ctl._rests(t,False)
+    assert ctl._rests(t+.41,False)
+    assert np.allclose(ctl._rest_target(t+.41,[0,0,-1]),ctl.st.target)
+    ctl.last_msg = t+2
+    assert np.allclose(ctl._rest_target(t+2,[0,0,-1]),ctl.neutrals["down"])
+    assert np.allclose(ctl._rest_target(t+3,[0,0,-1]),ctl.st.target)
+    assert ctl.rest_plan is None
+
+
+@pytest.mark.parametrize("task,stance", [("walk-stride13","down"), ("walk-claws-up-contact","up")])
+def test_stick_interrupts_return_without_replaying_the_frozen_gait(task, stance):
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    ctl.torque_on()
+    run_frames(ctl, 3)
+    home = ctl.neutrals[stance]
+    ctl.st.mode = "policy"
+    ctl.policy = SimpleNamespace(steered=True, task=task, clock_hz=1., done=lambda _:False,
+                                 base=lambda *args: home, command_scale=np.ones(3),
+                                 bounds=np.column_stack([ctl.lo,ctl.hi]))
+    ctl.open_loop = True
+    ctl.resting = False
+    ctl.st.target = np.clip(home+.24, ctl.lo, ctl.hi)
+    ctl.phase = 4.
+    ctl.action[:] = .6
+    t = time.monotonic()
+    ctl.last_msg = t
+    assert not ctl._rests(t,False)
+    assert ctl._rests(t+.41,False)
+    ctl.command_at = ctl.last_msg = t+.94
+    ctl.st.target = ctl._rest_target(t+.94,[0,0,-1])
+    start = ctl.st.target.copy()
+    ctl.command[0] = .5
+    ctl._step(t+.94)
+    assert ctl.walk_resume is not None and ctl.rest_plan is None
+    assert not ctl.action.any() and 0 < ctl.phase < .2
+    assert np.max(abs(ctl.st.target - start)) < .01
+    for k in range(1,11):
+        ctl._step(t+.94+k*ctl.dt)
+    assert ctl.walk_resume is None
+    np.testing.assert_allclose(ctl.st.target, np.clip(home,ctl.lo,ctl.hi))
+    ctl.command[:] = 0.
+    np.testing.assert_array_equal(ctl._walk_command(),np.zeros(3))
+
+
+def test_a_policy_rides_through_a_late_frame_and_holds_after_several():
+    """The swing and the salute were ended by one late frame each on the robot (15 Dec)."""
+    _, _, ctl = rig()
+    ctl.torque_on()
+    run_frames(ctl, 3)
+    ctl.st.mode, target = "policy", np.array(ctl.st.target)
+    for k in range(ctl.safety.policy_late):
+        ctl.frame_t0 = time.monotonic() - 0.025
+        ctl._write(target)
+        assert ctl.st.mode == "policy" and not ctl.fault
+    ctl.frame_t0 = time.monotonic()
+    ctl._write(target)                                              # one in time: counted from none again
+    assert ctl.skipped_run == 0 and ctl.st.mode == "policy"
+    for k in range(ctl.safety.policy_late + 1):
+        ctl.frame_t0 = time.monotonic() - 0.025
+        ctl._write(target)
+    assert ctl.st.mode == "hold" and "in a row" in ctl.fault
+
+
+def test_a_policy_rides_through_a_short_stall_only():
+    for gap, mode in ((0.06, "policy"), (0.2, "hold")):
+        _, _, ctl = rig()
+        ctl.torque_on()
+        run_frames(ctl, 3)
+        ctl.st.mode, now = "policy", time.monotonic()
+        ctl.last_tick = now - gap
+        ctl._check_timing(now)
+        assert ctl.st.mode == mode
+
+
+def test_an_open_page_does_not_cut_the_apps_stick():
+    """15 Dec: the page's zeros, ten a second, broke up the walk driven from the app."""
+    _, _, ctl = rig()
+    app, page = object(), object()
+    ctl.set_command(0.5, 0, 0, who=app)
+    ctl.set_command(0, 0, 0, who=page)
+    ctl.set_command(-1, 0, 0, who=page)                     # nor a second stick while the first is pushed
+    assert ctl.command[0] == 0.5
+    ctl.set_command(0, 0, 0, who=app)
+    assert not ctl.command.any()
+    ctl.set_command(0.3, 0, 0, who=page)                    # let go: the other may drive
+    assert ctl.command[0] == 0.3
+    ctl.release(app)
+    assert ctl.command[0] == 0.3
+    ctl.release(page)                                       # its page closed
+    assert not ctl.command.any()
+
+
+def test_a_silent_stick_is_let_go_though_another_client_is_heard():
+    _, _, ctl = rig()
+    ctl.torque_on()
+    run_frames(ctl, 3)
+    ctl.set_command(0.5, 0, 0, who="app")
+    ctl.command_at = time.monotonic() - 1.0
+    ctl.heartbeat()
+    run_frames(ctl, 1)
+    assert not ctl.command.any()
+
+
+def test_choreography_clock_retries_a_skipped_or_partial_write(monkeypatch):
+    from types import SimpleNamespace
+
+    port, servos, ctl = rig(safety=Safety(stagger_s=0, write_gap_s=0))
+    assert ctl.torque_on() == "22 servos on"
+    now = run_frames(ctl, 2)
+    ctl.st.mode = "policy"
+    ctl.open_loop = True
+    ctl.set_torque_limit(510)
+    start = ctl.st.target.copy()
+    indices = []
+
+    def target(phase, command, seconds):
+        indices.append(round(seconds/ctl.dt))
+        return start + np.clip(ctl.hi-start, 0., .005*(1+indices[-1]))
+
+    ctl.policy = SimpleNamespace(name="rave-full", base=target, done=lambda _:False,
+                                 task="undertow-v6", steered=False, bounds=np.c_[ctl.lo, ctl.hi], moves=[],
+                                 command_scale=np.zeros(3))
+    original_write = servos.write_targets
+    ctl.last_msg = now
+    ctl._step(now)
+    sent = ctl.st.target.copy()
+    assert ctl.ref_t == ctl.dt and ctl.snapshot()["rave_clock_s"] == 0.
+
+    ctl.frame_t0 = time.monotonic() - 2*ctl.dt
+    ctl._step(now+ctl.dt)
+    assert ctl.counts["skipped_writes"] == 1 and ctl.ref_t == ctl.dt
+    np.testing.assert_array_equal(ctl.st.target, sent)
+
+    def partial(target, groups, gap, **kwargs):
+        original_write(target, groups[:-1], gap, **kwargs)
+        raise TimeoutError("last limb did not receive target")
+
+    ctl.frame_t0 = None
+    monkeypatch.setattr(servos, "write_targets", partial)
+    port.writes.clear()
+    ctl._step(now+2*ctl.dt)
+    assert ctl.counts["write_deadline"] == 1 and ctl.ref_t == ctl.dt
+    assert ctl.skipped_run == 2 and ctl.snapshot()["rave_clock_s"] == 0.
+    np.testing.assert_array_equal(ctl.st.target, sent)
+    assert [w[3] for w in port.writes if w[1:3] == ("sync_write", hd.GOAL[0])] == [
+        servos.ids[group].tolist() for group in ctl.groups[:-1]]
+
+    monkeypatch.setattr(servos, "write_targets", original_write)
+    ctl._step(now+3*ctl.dt)
+    assert indices == [0, 1, 1, 1] and ctl.ref_t == 2*ctl.dt
+    assert ctl.snapshot()["rave_clock_s"] == .02 and ctl.skipped_run == 0
+    assert ctl.st.mode == "policy" and ctl.safety.torque_limit == 510
+
+    monkeypatch.setattr(servos, "write_targets", partial)
+    for i in range(ctl.safety.policy_late+1):
+        ctl._step(now+(4+i)*ctl.dt)
+    assert ctl.st.mode == "hold" and ctl.policy is None and ctl.safety.torque_limit == 300
+    assert "choreography targets missed" in ctl.fault
+
+
+def test_reverse_ease_extends_only_last_phase_and_never_extends_link_timeout():
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    ctl.policy = SimpleNamespace(task="walk-claws-up-track", raised_steering=True, raised_reverse_ease=True)
+    goal = ctl.neutrals["up"].copy()
+    start = goal + .25
+    ctl.st.target = start.copy()
+    ctl.st.q = start.copy()
+    ctl.st.ok = np.ones(ctl.n, dtype=bool)
+    grav = [0., 0., -1.]
+    for command, expected in [([1.,0.,0.], False), ([-1.,.5,0.], False), ([-1.,0.,0.], True)]:
+        ctl.command[:] = command
+        ctl._rests(0., False)
+        assert bool(ctl.reverse_ease) == expected
+        ctl.rest_plan = (0., start, goal)
+        ctl.last_msg = ctl.safety.settle_s
+        target = ctl._rest_target(ctl.last_msg, grav)
+        assert np.allclose(target, goal) == (not expected)
+    ctl.last_msg += .19
+    np.testing.assert_allclose(ctl._rest_target(ctl.last_msg, grav), goal)
+    ctl.last_msg = 0.
+    np.testing.assert_array_equal(ctl._rest_target(ctl.safety.link_stop_s+.01, grav), start)
+    assert ctl.rest_plan is None
+
+
+def test_raised_left_curve_preserves_straight_stride_and_monotone_control():
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    ctl.policy = SimpleNamespace(task="walk-claws-up-track", raised_steering=True, raised_arc=True)
+
+    def sample(stick, enabled):
+        ctl.walk_gain, ctl.yaw_trim = 1., 0.
+        ctl.command[:] = stick
+        ctl.policy.raised_corner = enabled
+        result = ctl._walk_command(np.zeros(3))
+        np.testing.assert_array_equal(ctl.command, stick)
+        return result
+
+    for stick in [(1., 0., 0.), (.7, 0., -.7), (0., 0., 1.), (.7, .25, .7),
+                  (.7, 0., .3), (.2, 0., .7), (-.5, 0., .7), (0., 0., 0.)]:
+        np.testing.assert_array_equal(sample(stick, True), sample(stick, False))
+    arc = (.7, 0., .7)
+    before, after = sample(arc, False), sample(arc, True)
+    np.testing.assert_allclose(after, [.35, *before[1:]])
+    for yaw in [.35, .55, .7, 1.]:
+        commands = [sample((x, 0., yaw), True)[0] for x in np.linspace(0., 1., 101)]
+        assert np.all(np.diff(commands) > 0.)
+
+
+def test_progressive_left_uses_reduced_forward_command_for_medium_curve_only():
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    p = ctl.policy = SimpleNamespace(task="walk-claws-up-track", home=ctl.neutrals["up"].copy(),
+                                     raised_stride=True, raised_steering=True, raised_arc=True,
+                                     raised_corner=True, progressive_left=True)
+    ctl.walk_gain = 1.
+    for turn in (.55, .7, .07, -.55):
+        request = np.array([.7, 0., turn])
+        ctl.command[:] = request
+        cmd = ctl._walk_command()
+        for i in range(12):
+            ctl._raised_base(p, i*ctl.dt, cmd)
+        np.testing.assert_array_equal(ctl.command, request)
+        assert np.isclose(cmd[0], .35 if turn >= .55 else .7)
+        assert np.isclose(ctl.forward_support, .4 if turn == .55 else 0.)
+
+
+@pytest.mark.parametrize("direction,limit", [(1., .075), (-1., .070)])
+def test_raised_knee_relief_is_mirrored_opt_in_and_respects_unloading(direction, limit):
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    st = ctl.st
+    st.q = ctl.neutrals["up"].copy()
+    st.qd = np.zeros(ctl.n)
+    valid = np.ones(ctl.n, dtype=bool)
+    knees = [axes[2] for axes in ctl.middle_axes]
+    hips = [axes[1] for axes in ctl.middle_axes]
+    signs = np.array([1., -1.])
+    st.target = st.q.copy()
+    st.target[hips] -= signs * .05
+    st.target[knees] -= signs * direction * .07
+    want = st.q.copy()
+    want[knees] -= signs * direction * .115
+    ctl.policy = SimpleNamespace(raised_knee_relief=False)
+    np.testing.assert_allclose(ctl._raised_stride_target(want, valid), want)
+    ctl.policy.raised_knee_relief = True
+    expected = st.q.copy()
+    expected[knees] -= signs * direction * limit
+    np.testing.assert_allclose(ctl._raised_stride_target(want, valid), expected)
+    # A target that already leads by .11 may back off by at most .012.
+    st.target[knees] = st.q[knees] - signs * direction * .11
+    expected[knees] = st.q[knees] - signs * direction * .098
+    np.testing.assert_allclose(ctl._raised_stride_target(want, valid), expected)
+    np.testing.assert_allclose(ctl._raised_stride_target(st.q.copy(), valid), st.q)
+    valid[0] = False
+    np.testing.assert_allclose(ctl._raised_stride_target(want, valid), want)
+    valid[:] = True
+    st.qd[knees] = -signs * direction * 2.5
+    np.testing.assert_allclose(ctl._raised_stride_target(want, valid), want)
+    if direction > 0:
+        st.qd[:] = 0.
+        st.target[hips] = st.q[hips]
+        np.testing.assert_allclose(ctl._raised_stride_target(want, valid), want)
+
+
+def test_knee_relief_eases_gentle_left_turns_only():
+    from types import SimpleNamespace
+    _, _, ctl = rig()
+    ctl.policy = SimpleNamespace(raised_knee_relief=True)
+    assert ctl._curve_weight([.9, 0., .25]) == pytest.approx(.2 / .35)
+    for yaw in [-.25, 0., .05]:
+        assert ctl._curve_weight([.9, 0., yaw]) == 0.
+    assert ctl._curve_weight([.9, .25, .25]) == 0.
+    assert ctl._curve_weight([.9, 0., .4]) == 1.
+    ctl.policy.raised_knee_relief = False
+    assert ctl._curve_weight([.9, 0., .25]) == pytest.approx(.4)

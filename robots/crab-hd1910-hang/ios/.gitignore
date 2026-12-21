@@ -1,0 +1,6 @@
+xcuserdata/
+*.xcuserstate
+DerivedData/
+Signing.local.xcconfig
+*.xcodeproj/project.xcworkspace/
+snappy-shutdown.pub

@@ -1,0 +1,14 @@
+PRODUCT_BUNDLE_IDENTIFIER = com.visnia.Snappy
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 28
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait
+INFOPLIST_KEY_NSLocalNetworkUsageDescription = Connect directly to Snappy on your Wi-Fi to control motion.
+INFOPLIST_KEY_NSCameraUsageDescription = Film Snappy using the iPhone’s rear camera.
+INFOPLIST_KEY_NSMicrophoneUsageDescription = Include sound in your Snappy videos.
+INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = Save your Snappy videos to Photos.
+SUPPORTS_MACCATALYST = NO
+INFOPLIST_FILE = LocalNetwork.plist
+#include? "Signing.local.xcconfig"

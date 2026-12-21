@@ -1,10 +1,11 @@
 """Summarise Snappy's run logs (runtime/logs/run_*.npz), on the Mac (2026-12-15).
 
-    .venv/bin/python robots/crab-hd1910-hang/runtime/analyse_logs.py --fetch snappy.local           # copy, then all
+    .venv/bin/python robots/crab-hd1910-hang/runtime/analyse_logs.py --fetch denis@snappy.local      # copy, then all
     .venv/bin/python robots/crab-hd1910-hang/runtime/analyse_logs.py logs_pi/run_20261215_14*.npz  # some
 
 Per log: how long, in which modes; frame times; gaps between frames; missed position reads (whole-bus or by joint);
-IMU ages and time stale; the frame marks (read, write, effort ends; since 15 Dec); the events, the counters and the
+IMU ages and time stale; the supply (the lowest rail and where, the estimated current, what the rail guard cut, and the
+supply's resistance fitted from both, with what it means for the next move); the frame marks (read, write, effort ends; since 15 Dec); the events, the counters and the
 watchdog's stall records (since 15 Dec), so each torque-off or hold can be put down to its cause.
 """
 from __future__ import annotations
@@ -24,6 +25,46 @@ def pct(a, q):
     a = np.asarray(a, float)
     a = a[np.isfinite(a)]
     return round(float(np.percentile(a, q)), 1) if len(a) else None
+
+
+# peak supply current of each move at 7.4 V behind 0.15 ohm, at a 100 % and a 60 % torque limit, lasting 20 ms or more
+# (sag_check.py, 2026-12-15: estimates). The policies' own peaks (12-18 A) last 5-15 ms and fell in no supply tried.
+MOVE_AMPS = {"crouch get-up": (3.0, 2.2), "flat get-up": (10.5, 7.1), "sit-down": (2.2, 1.8)}
+
+
+def supply(F, cols, modes):
+    """What the log says of the supply: lines of text. The rail: each frame's fresh servo readings, their median."""
+    vi = [i for i, x in enumerate(cols) if x.startswith("volt_")]
+    if not vi or "amps_est" not in cols:
+        return []
+    V = np.full(len(F), np.nan)
+    fresh = np.isfinite(F[:, vi]).any(1)
+    V[fresh] = np.nanmedian(F[fresh][:, vi], axis=1)
+    if not fresh.any():
+        return []
+    m, t = F[:, cols.index("mode")].astype(int), F[:, cols.index("t")]
+    amps, cap = F[:, cols.index("amps_est")], F[:, cols.index("torque_cap")]
+    k = int(np.nanargmin(V))
+    low, best, since = V < 6.6, 0.0, None
+    for i in np.flatnonzero(fresh):
+        since = (t[i] if since is None else since) if low[i] else None
+        best = max(best, 0.0 if since is None else t[i] - since)
+    out = [f"   supply: median {np.nanmedian(V):.1f} V, lowest {V[k]:.1f} V at +{t[k] - t[0]:.1f} s in {modes[m[k]]}; under 6.6 V for "
+           f"{best * 1000:.0f} ms at most; estimated current p50 {pct(amps, 50)} p99 {pct(amps, 99)} max {pct(amps, 100)} A; torque cap under full in "
+           f"{int((cap < 1000).sum())} frames (lowest {cap.min() / 10:.0f} %)"]
+    ok = fresh & np.isfinite(amps)
+    if ok.sum() > 100 and np.ptp(np.percentile(amps[ok], [2, 98])) > 1.0:
+        A = np.c_[np.ones(ok.sum()), -amps[ok]]
+        (v0, ohm), *_ = np.linalg.lstsq(A, V[ok], rcond=None)
+        res = V[ok] - A @ [v0, ohm]
+        err = float(np.sqrt(res.var() / ((amps[ok] - amps[ok].mean()) ** 2).sum()))
+        if not 2 * err < ohm < 1.5:
+            return out + [f"   supply: no clear drop with the estimated current (fit {ohm:.2f} +-{2 * err:.2f} ohm)"]
+        out.append(f"   supply: fits {v0:.2f} V behind {ohm:.2f} +-{2 * err:.2f} ohm (against the estimated current); lowest rail expected: "
+                   + ", ".join(f"{k} {v0 - ohm * a:.1f} V ({v0 - ohm * b:.1f} at a 60 % limit)" for k, (a, b) in MOVE_AMPS.items()))
+    elif ok.any():
+        out.append("   supply: too little change in current to fit its resistance (a hold draws about the same throughout)")
+    return out
 
 
 def summarise(path: Path) -> str:
@@ -66,6 +107,7 @@ def summarise(path: Path) -> str:
                    f"+{int(np.nanmax(c('imu_bad_reads')) - np.nanmin(c('imu_bad_reads')))}, ridden misses "
                    f"+{int(np.nanmax(c('ridden_misses')) - np.nanmin(c('ridden_misses')))}; fault held in "
                    f"{int(c('fault').sum())} frames, IMU wait in {int(c('imu_stale').sum())}")
+    out += supply(F, cols, modes)
     tl = c("torque_limit")
     if tl is not None:
         out.append(f"   torque limits: {sorted(set(int(x) for x in tl))}")
@@ -100,6 +142,10 @@ def main():
             print(summarise(f))
         except Exception as e:  # noqa: BLE001
             print(f"== {f.name}: unreadable ({e})")
+    black = dest / "power.txt"
+    if not a.logs and black.exists():                    # written through every second: what a brownout leaves
+        lines = black.read_text().splitlines()
+        print(f"== power.txt: {len(lines)} s with torque on (last 3):", *lines[-3:], sep="\n   ")
     stalls = dest / "stalls.txt"
     if not a.logs and stalls.exists():
         print(f"== stalls.txt: {len(stalls.read_text().splitlines())} records (newest last)")

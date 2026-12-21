@@ -63,6 +63,53 @@ def test_noise_split_echo_and_split_response():
     assert s.errors["echo"] == 3
 
 
+@pytest.mark.parametrize("flags,valid",[(1,True),(3,False),(9,False),(33,False)])
+def test_voltage_only_packet_is_counted_without_losing_joint_data(flags,valid):
+    port,s,_=fast()
+    def change(out,_):
+        out[4]=flags
+        out[7]=hd.checksum(out[2:7])
+    damage_positions(port,change)
+    raw,ok=s.read_state(allow_fallback=False,retries=2)
+    assert bool(ok[0])==valid and ok[1:].all() and not s.last_retried
+    assert s.voltage_flags[int(s.ids[0])]==1
+    if valid:
+        assert raw[0]==s.zero[0] and not s.errors["status"]
+
+
+def test_learned_policy_keeps_progressing_through_voltage_only_replies():
+    port, servos, ctl = fast()
+    assert ctl.torque_on() == "22 servos on"
+    for servo in port.servos.values():
+        servo.set(hd.VOLT, 55)
+        servo.set(hd.STATUS, 1)
+
+    def flag_voltage(out, _):
+        out[4] = 1
+        out[7] = hd.checksum(out[2:7])
+
+    damage_positions(port, flag_voltage)
+    ctl.policy = SimpleNamespace(
+        name="policy", task="test", steered=False, home=ctl.st.target.copy(),
+        reference_s=1., style=None, blocks=["joint_vel"], act=lambda _: np.zeros(ctl.n),
+        filter=.3, clip=1., scale=.1, clock_hz=1., command_scale=np.ones(3),
+        done=lambda _: False, base=lambda *_: ctl.home, bounds=np.c_[ctl.lo, ctl.hi],
+    )
+    ctl.st.mode = "policy"
+    ctl.set_torque_limit(1000)
+    start = time.monotonic()
+    frames = int(ctl.safety.feedback_stop_s / ctl.dt) + 10
+    for k in range(frames):
+        now = start + k * ctl.dt
+        ctl.last_msg = now
+        ctl._step(now)
+        ctl._read_effort(now)
+    assert ctl.ref_t == pytest.approx(frames * ctl.dt)
+    assert ctl.st.mode == "policy" and ctl.safety.torque_limit == 1000
+    assert ctl.rail.v_min == 5.5 and servos.voltage_flags[int(servos.ids[0])] == frames
+    assert not ctl.fault and ctl.feedback_lost is None and ctl.lowering is None
+
+
 @pytest.mark.parametrize("bad", ["status", "duplicate", "range", "signed"])
 def test_valid_checksum_is_insufficient(bad):
     port, s, _ = fast()
@@ -79,6 +126,42 @@ def test_valid_checksum_is_insufficient(bad):
     damage_positions(port, change)
     _, ok = s.read_state(allow_fallback=False, retries=2)
     assert list(np.flatnonzero(~ok)) == [0] and not s.last_retried
+    expected = {int(s.ids[0]): {"0x08": 1}} if bad == "status" else {}
+    assert s.packet_fault_counts() == expected
+
+
+def test_packet_fault_diagnostic_survives_recovery_and_still_stops_motion(tmp_path):
+    port, s, ctl = fast()
+    ctl.log_dir = tmp_path
+    ctl.torque_on()
+    ctl.pose("home")
+    now = time.monotonic()
+    ctl._step(now-ctl.dt)
+    i = ctl.joints.index("LM_J1_joint")
+    sid = int(s.ids[i])
+    n = ctl.safety.ride_misses+1
+
+    def reject(out, k):
+        if k <= n:
+            start = 8*i
+            out[start+4] = 0x21
+            out[start+7] = hd.checksum(out[start+2:start+7])
+
+    damage_positions(port, reject)
+    for k in range(n):
+        ctl._step(now+k*ctl.dt)
+    assert ctl.st.mode == "hold" and not s.last_retried
+    assert f"LM_J1_joint (ID {sid} packet status 0x21)" in ctl.fault
+    assert s.read_error(i)["packet_status"] == 0x21
+    assert ctl.snapshot()["packet_faults_by_id"] == {sid: {"0x21": n}}
+    assert s.read_state()[1].all() and not s.last_packet_fault
+    assert s.packet_fault_counts()[sid] == {"0x21": n}
+    ctl._record(now)
+    ctl._log_writer.join()
+    ctl.stop()
+    with np.load(next(tmp_path.glob("run_*.npz"))) as data:
+        assert json.loads(data["clock"].item())["reason"] == "feedback_loss"
+        assert json.loads(str(data["counts"]))["packet_faults_by_id"] == {str(sid): {"0x21": n}}
 
 
 @pytest.mark.parametrize("count", [1, 2, 3, 22])
@@ -184,7 +267,7 @@ def test_stop_interrupts_stagger(monkeypatch):
     assert ctl.st.mode == "off" and not thread.is_alive()
 
 
-@pytest.mark.parametrize("reg,value", [(hd.VOLT, 65), (hd.TEMP, 55), (hd.STATUS, 8)])
+@pytest.mark.parametrize("reg,value", [(hd.TEMP, 55), (hd.STATUS, 8), (hd.STATUS, 9), (hd.STATUS, 33)])
 def test_bad_health_prevents_enable_and_trips_in_motion(reg, value):
     port, s, ctl = fast()
     servo = port.servos[s.ids[0]]
@@ -195,7 +278,21 @@ def test_bad_health_prevents_enable_and_trips_in_motion(reg, value):
     assert ctl.torque_on() == "22 servos on"
     ctl.pose("home")
     servo.set(reg, value)
+    # 2026-12-15 (the user: torque off mid-move is not the safest option): one reading never lets go; a fault bit or heat
+    # seen twice holds, and lowers the robot if it stays; 6.5 V at one servo is a dip, ridden through
+    t = time.monotonic()
+    ctl.effort_k = 0
+    ctl._read_effort(t)
+    assert ctl.st.mode == "blend" and servo.get(hd.TORQUE)
+    ctl.effort_k = 0
     ctl._read_effort(time.monotonic())
+    assert ctl.st.mode == "hold" and ctl.fault and servo.get(hd.TORQUE) and ctl.lowering is None
+    ctl.hazards[0] = (t - ctl.safety.hazard_s, 2, ctl.hazards[0][2])
+    ctl.effort_k = 0
+    ctl._read_effort(time.monotonic())
+    assert ctl.lowering is not None and servo.get(hd.TORQUE)
+    ctl._step(t)
+    ctl._step(t + ctl.safety.lower_s + 0.1)
     assert ctl.st.mode == "off" and not servo.get(hd.TORQUE)
 
 
@@ -210,16 +307,18 @@ def test_one_missing_joint_cancels_motion_and_recovery_cannot_restart_it():
     for k in range(ctl.safety.ride_misses):          # a few missed reads are ridden through (the user, 2026-12-14)
         ctl._step(now + k * ctl.dt)
         assert not ctl.fault
+        assert ctl.snapshot()["position_retry"] and ctl.snapshot()["missing"]
     assert ctl.ridden == ctl.safety.ride_misses
     ctl._step(now + ctl.safety.ride_misses * ctl.dt)  # the next one in a row faults
     assert ctl.st.mode == "hold" and ctl.blend is None and ctl.fault
+    assert not ctl.snapshot()["position_retry"]
     port.servos[s.ids[6]] = lost
     prev = ctl.st.target.copy()
     port.writes.clear()                              # (the ridden frames wrote goals)
     ctl._step(now + 4)
     assert np.array_equal(ctl.st.target, prev)
     assert not any(w[1:3] == ("sync_write", hd.GOAL[0]) for w in port.writes)
-    assert "re-arm" in ctl.pose("home")
+    assert "holding; clears" in ctl.pose("home")
     ctl.stop()
     assert ctl.torque_on() == "22 servos on" and not ctl.fault
 
@@ -267,6 +366,32 @@ def test_one_stalled_imu_channel_by_mode(mode, ages):
     for k in range(int(ctl.safety.fault_clear_s / ctl.dt) + 3):
         ctl._step(t + k * ctl.dt)
     assert not ctl.fault and ctl.st.mode == "hold"     # cleared by itself, holding where it stopped
+
+
+@pytest.mark.parametrize("mode", ["blend", "plan"])
+def test_fresh_report_after_the_imu_pause_budget_does_not_resume_a_posture(mode, monkeypatch):
+    _, _, ctl = fast()
+    assert ctl.torque_on() == "22 servos on"
+    now = time.monotonic()
+    target = ctl.st.target.copy()
+    if mode == "blend":
+        assert ctl.pose("down", returning=True) == "to down"
+    else:
+        ctl.st.mode = "plan"
+        ctl.plan = (lambda _: target + .05, 2., now, "getup")
+
+    monkeypatch.setattr(ctl.imu, "ages", lambda: (.12, .12))
+    ctl.last_msg = now
+    ctl._step(now)
+    assert ctl.st.mode == mode and ctl.imu_stale_since == now
+    held = ctl.st.target.copy()
+    resumed_at = now + ctl.safety.imu_pause_s + .02
+    ctl.last_msg = resumed_at
+    monkeypatch.setattr(ctl.imu, "ages", lambda: (.01, .01))
+    ctl._step(resumed_at)
+    assert ctl.st.mode == "hold" and "IMU recovery timeout" in ctl.fault
+    assert ctl.blend is None and ctl.plan is None and ctl.safety.torque_limit == 300
+    np.testing.assert_array_equal(ctl.st.target, held)
 
 
 def test_driver_timestamps_identical_reports_and_ignores_cached_properties(monkeypatch):
@@ -348,13 +473,17 @@ def test_control_loop_guards(fault):
         assert ctl.st.mode == "hold" and not ctl.fault and ctl.counts["late_frames"] == 1
         return
     else:
+        good = ctl.st.target.copy()                  # never written; the servos keep the last good goals
         ctl._write(np.full(22, np.nan))
-        assert ctl.st.mode == "off"
+        assert ctl.st.mode == "hold" and ctl.fault and np.array_equal(ctl.st.target, good)
         return
     ctl._step(now)
     if fault == "health":                           # 2026-12-15: old health data is noted, never torque off
         assert ctl.st.mode == "hold" and any("health data older" in e for e in ctl.st.events)
         return
+    assert ctl.st.mode == "hold" and ctl.lowering is not None       # a jammed joint: let down, not dropped
+    ctl._step(now)
+    ctl._step(now + ctl.safety.lower_s + 0.1)
     assert ctl.st.mode == "off" and not ctl.torque_unknown
 
 
@@ -492,6 +621,54 @@ def test_log_records_feedback_quality(tmp_path):
     ctl.close()
     with np.load(next(tmp_path.glob("run_*.npz"))) as log:
         row = dict(zip(log["columns"], log["frames"][0]))
+        clock = json.loads(log["clock"].item())
     assert row["age_gravity_s"] == 0.013 and row["age_gyro_s"] == 0.008
     assert row["retries"] == 1 and not row["invalid_positions"]
     assert s.retries == {s.ids[0]: 1}
+    assert clock["monotonic_ns"] / 1e9 >= row["t"]
+    assert 0 <= clock["span_ns"] < 10**9
+
+
+def test_motion_log_keeps_previous_trace_when_new_write_fails(tmp_path, monkeypatch):
+    _, _, ctl = fast()
+    final = tmp_path / "run_existing.npz"
+    final.write_bytes(b"first completed trace")
+
+    def interrupt_save(stream, rows, clock):
+        stream.write(b"truncated ZIP data")
+        raise OSError("storage interruption")
+
+    monkeypatch.setattr(ctl, "_write_log", interrupt_save)
+    with pytest.raises(OSError, match="storage interruption"):
+        ctl._save_log(final, [], {})
+    assert final.read_bytes() == b"first completed trace"
+    assert list(tmp_path.iterdir()) == [final]
+
+
+def test_motion_log_retries_the_incident_snapshot_after_interrupted_write(tmp_path, monkeypatch):
+    _, _, ctl = fast()
+    ctl.log_dir = tmp_path
+    assert ctl.torque_on() == "22 servos on"
+    now = time.monotonic()
+    ctl._step(now)
+    ctl._record(now)
+    ctl.trace_pending_reason = "feedback_loss"
+    write = ctl._write_log
+    attempts = []
+
+    def interrupt_first(stream, rows, clock):
+        attempts.append((rows, clock))
+        if len(attempts) == 1:
+            stream.write(b"truncated ZIP data")
+            raise OSError("temporary storage error")
+        write(stream, rows, clock)
+
+    monkeypatch.setattr(ctl, "_write_log", interrupt_first)
+    ctl.flush_log(background=True)
+    ctl._log_writer.join(timeout=2.)
+    assert not ctl._log_writer.is_alive()
+    assert len(attempts) == 2 and attempts[0][0] is attempts[1][0] and attempts[0][1] is attempts[1][1]
+    path, = tmp_path.iterdir()
+    with np.load(path, allow_pickle=False) as trace:
+        assert json.loads(trace["clock"].item())["reason"] == "feedback_loss"
+        np.testing.assert_array_equal(trace["frames"][:, 0], [now])

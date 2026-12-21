@@ -27,6 +27,9 @@ import hd1910 as hd  # noqa: E402
 SYNC_READ, SYNC_WRITE, BROADCAST = 0x82, 0x83, 0xFE
 CPR = hd.COUNTS_PER_RAD
 GROUP_READ_S = 0.010    # all positions in one SYNC READ with torque on (3.8 ms median on the robot; 7 ms until 12-15)
+POSITION_READ_S = 0.012
+RETRY_READ_S = 0.0024
+MIN_RETRY_S = 0.0012    # leave time for the request, reply and nonblocking polling
 BURST_END_S = 0.002     # replies started, then nothing for this long: the burst is over, no use waiting for the rest
 LATE_DRAIN_S = 0.004    # past a deadline, bytes already received are still taken for at most this long
 
@@ -54,6 +57,11 @@ class Servos:
         if len(set(self.ids)) != len(joints) or np.any((self.ids < 0) | (self.ids >= BROADCAST)):
             raise ValueError("servo IDs must be unique unicast addresses")
         self.errors = collections.Counter()
+        self.voltage_flags = collections.Counter()
+        # A checksum-valid error reply is distinct from silence. Keep the
+        # header byte even though its payload must not drive the controller.
+        self.packet_faults = collections.defaultdict(collections.Counter)
+        self.last_packet_fault = {}
         self.late_reads = 0             # complete reads that ended past their deadline (used, not errors)
         self._write_timeouts = collections.deque()
         self.retries = collections.Counter()
@@ -108,20 +116,24 @@ class Servos:
         tail of the read order (IDs 52, 60-62, 40-44; RF_J2-J4)."""
         port = self.bus.port
         by_id = {int(self.ids[i]): i for i in idx}
+        if self.last_packet_fault:
+            for i in idx:
+                self.last_packet_fault.pop(i, None)
         width = 6 + size
         buf, got, rejected = bytearray(), {}, set()
         port.reset_input_buffer()
         self._send(request)
-        last_rx = None
+        last_rx, looks = None, 0
         while True:
             left = deadline - time.monotonic()
+            looks += left < -LATE_DRAIN_S               # far past it (a stall): what is waiting is still read, then no more
             need = max(1, (len(idx) - len(got) - len(rejected)) * width - len(buf))
             if len(buf) >= 4 and request.startswith(buf):
                 need = max(need, len(request) - len(buf))
             if left < port.timeout:
                 # A blocking read could overrun the budget: take only what is waiting, and look again until the deadline.
                 need = min(need, getattr(port, "in_waiting", 0))
-                if not need or left < -LATE_DRAIN_S:
+                if not need or looks > 3:
                     if left > 0 and not (last_rx and time.monotonic() - last_rx > BURST_END_S):
                         time.sleep(min(left, 0.0002))
                         continue
@@ -157,8 +169,15 @@ class Servos:
                     self.errors["checksum"] += 1
                     del buf[0]
                     continue
-                if i in got or i in rejected or buf[4]:
-                    self.errors["status" if buf[4] else "duplicate"] += 1
+                # A voltage flag alone does not invalidate a checksum-verified reply.
+                # A combined error, duplicate or invalid position still fails the read.
+                if buf[4] & 1:
+                    self.voltage_flags[int(buf[2])] += 1
+                if buf[4] & ~1:
+                    self.last_packet_fault[i] = buf[4]
+                    self.packet_faults[buf[2]][buf[4]] += 1
+                if i in got or i in rejected or buf[4] & ~1:
+                    self.errors["status" if buf[4] & ~1 else "duplicate"] += 1
                     rejected.add(i)
                     got.pop(i, None)
                 else:
@@ -184,19 +203,22 @@ class Servos:
         with self.lock:
             self.last_retried = []
             start = time.monotonic()
-            got, rejected = self._group(idx, hd.POS[0], 2, start + (GROUP_READ_S if retries else 0.012))
+            deadline = start + POSITION_READ_S
+            got, rejected = self._group(idx, hd.POS[0], 2, start + GROUP_READ_S if retries else deadline)
             self.sync_read_ok = bool(got)
             missing = [i for i in idx if i not in got and i not in rejected]
             diagnostic = allow_fallback and not got and not rejected
             if diagnostic or (got and len(missing) <= min(retries, 2)):
                 for i in missing:
-                    remaining = start + 0.012 - time.monotonic()
-                    if not diagnostic and remaining < self.bus.port.timeout:
+                    now = time.monotonic()
+                    # _exchange polls available bytes when a blocking read would overrun.
+                    if not diagnostic and deadline - now < MIN_RETRY_S:
                         break
                     sid = int(self.ids[i])
                     self.last_retried.append(sid)
                     self.retries[sid] += 1
-                    b = self._read_block(i, *hd.POS, timeout=0.006 if diagnostic else min(0.0024, remaining))
+                    retry_deadline = None if diagnostic else min(now + RETRY_READ_S, deadline)
+                    b = self._read_block(i, *hd.POS, deadline=retry_deadline)
                     if b is not None:
                         got[i] = b
             for i, b in got.items():
@@ -213,6 +235,12 @@ class Servos:
         with self.lock:
             got = self._sync_read(idx, *hd.TORQUE)
         return [int(self.ids[i]) for i in idx if got.get(i) != bytes([int(enabled)])]
+
+    def torque_on_ids(self):
+        """The servos that answer that their torque is on (silent ones are left out)."""
+        with self.lock:
+            got = self._sync_read(range(len(self.ids)), *hd.TORQUE)
+        return [int(self.ids[i]) for i, b in got.items() if b != bytes([0])]
 
     def read_effort(self, idx) -> dict:
         """{index: decoded registers 56-70} for the servos of idx that answered one SYNC READ (load, current, speed,
@@ -286,11 +314,13 @@ class Servos:
         with self.lock:
             self._sync_write(range(len(self.ids)), hd.TORQUE_LIMIT[0], 2, [int(limit)] * len(self.ids))
 
-    def _read_block(self, i: int, addr: int, size: int, timeout=0.006) -> bytes | None:
+    def _read_block(self, i: int, addr: int, size: int, timeout=0.006, *, deadline=None) -> bytes | None:
         """One READ of `size` bytes from `addr`, waiting only for the answer's exact length (hd1910.Bus.read reads in
         64-byte chunks and so waits out the port's timeout, 2 ms, on every read: 5 reads cost a frame 10+ ms)."""
         request = hd.packet(int(self.ids[i]), hd.READ, [addr, size])
-        got, _ = self._exchange(request, [i], size, time.monotonic() + timeout)
+        if deadline is None:
+            deadline = time.monotonic() + timeout
+        got, _ = self._exchange(request, [i], size, deadline)
         return got.get(i)
 
     def _checked_read(self, i, reg):
@@ -306,13 +336,23 @@ class Servos:
         if i not in got:
             raise hd.ServoError(f"ID {self.ids[i]} invalid acknowledgement at {addr}")
 
+    def packet_fault_counts(self):
+        return {sid: {f"0x{mask:02x}": n for mask, n in counts.copy().items()}
+                for sid, counts in self.packet_faults.copy().items()}
+
+    def read_error(self, i):
+        mask = self.last_packet_fault.get(i)
+        if mask is None:
+            return {"error": "no valid reply"}
+        return {"error": f"ID {self.ids[i]} packet status 0x{mask:02x}", "packet_status": mask}
+
     def health(self, i: int) -> dict:
         """One servo's voltage, temperature, current, load and status, in one read of registers 56-70 (the loop
         reads one servo per frame, in turn). Load: 0.1 % of the maximum, its sign in bit 10 (Feetech's)."""
         with self.lock:
             b = self._read_block(i, hd.POS[0], 15)
-        if b is None:
-            return {"error": "no answer"}
+            if b is None:
+                return self.read_error(i)
         return health_of(decode_block(b))
 
 
@@ -359,10 +399,12 @@ POLL_S = 0.005          # the thread looks for new reports this often when no co
 TURN_S = 0.025          # with a control loop: look anyway if no turn came for this long (the loop stalled, arming)
 IMU_STALL_S = 1.0       # no new report this long: the driver is opened again
 IMU_REOPEN_S = 0.5      # wait before opening it again
+IMU_REENABLE_S = 0.15   # give a successful Set Feature write time to take effect
+IMU_RETRY_S = 0.04      # an I/O failure while reconfiguring can retry after two frames
 
 
 BNO_ADDRESS = 0x4A
-CH_EXECUTABLE, CH_REPORTS = 1, 3            # SHTP channels
+CH_EXECUTABLE, CH_CONTROL, CH_REPORTS = 1, 2, 3            # SHTP channels
 GYRO, GRAVITY = 0x02, 0x06
 REPORT_LEN = {0xFB: 5, 0xFA: 5,             # time base, time rebase
               0x01: 10, 0x02: 10, 0x03: 10, 0x04: 10, 0x05: 14, 0x06: 10, 0x07: 16, 0x08: 12, 0x09: 14}
@@ -376,6 +418,22 @@ class ChipReset(RuntimeError):
     """The IMU restarted by itself: its reports are off until it is opened again."""
 
 
+# Why the chip last restarted, as its Product ID Response says (SparkFun's BNO080 library, resetReason(), read 2026-12-15).
+# The nearest thing to a 3.3 V monitor on this robot: the Pi cannot measure that rail. Never through Adafruit's driver: it
+# restarts the chip itself when it opens it, which overwrites the cause.
+RESET_CAUSES = {0: "not applicable", 1: "power-on reset", 2: "internal reset", 3: "its own watchdog", 4: "its reset pin", 5: "other"}
+
+
+def reset_cause_request(seq):
+    return bytes([6, 0, CH_CONTROL, seq & 255, 0xF9, 0])
+
+
+def feature_command(rid, interval_us, seq):
+    """The BNO085's Set Feature Command (SH-2 reference manual 6.5.4) as one I2C write: report rid every interval_us."""
+    cargo = bytes([0xFD, rid, 0, 0, 0]) + int(interval_us).to_bytes(4, "little") + bytes(8)
+    return bytes([len(cargo) + 4, 0, CH_CONTROL, seq & 255]) + cargo
+
+
 class BnoReports:
     """The newest gyro and gravity reports from the BNO085, read with as few I2C transfers as the protocol allows:
     read(n) does one I2C read of n bytes. After Harambot's RawReports (hardware/harambot_runtime/imu.py, the same chip,
@@ -387,40 +445,119 @@ class BnoReports:
     WIDTH = 4 + 5 + 10 + 10                         # header, time base, both reports
 
     def __init__(self, read):
+        self.stats = collections.Counter()
+        self.stage = ""
+        self.transfers = collections.deque(maxlen=32)
+        self._last_pair = None
+        self._since_drain = 0
         self._read, self._rest, self._parsing = read, b"", False
+        self._pending_reports = {}
         self.values, self.times, self.packets = {}, {GYRO: 0.0, GRAVITY: 0.0}, 0
+        self.reset_cause = None
+        self.product_replies = ()
 
-    def poll(self):
+    def _transfer(self, width):
+        # Keep raw bytes in a bounded ring. Format only on an error, never on a good turn.
+        started = time.monotonic()
+        try:
+            data = bytes(self._read(width))
+        except OSError as err:
+            self.transfers.append((started, time.monotonic()-started, self.stage, width, b"", err.errno))
+            raise
+        self.transfers.append((started, time.monotonic()-started, self.stage, width, data, None))
+        return data
+
+    def failure_trace(self, error):
+        """One record per transfer. The host clock also timestamps the frame and error logs."""
+        return dict(error=type(error).__name__, reads=[
+            dict(start_s=round(t, 6), duration_us=round(d*1e6), stage=stage, requested=n,
+                 received=len(data), head=data[:4].hex(), trailing_ff=len(data)-len(data.rstrip(b"\xff")),
+                 errno=errno)
+            for t, d, stage, n, data, errno in self.transfers])
+
+    def _discard_payload(self):
+        self._rest, self._parsing = b"", False
+        self._pending_reports.clear()
+
+    def poll(self, *, paired=False):
+        # A BNO085 polled with no packet ready can stretch SCL until the next report
+        # (CEVA datasheet §1.2.2). Avoid the speculative header after a complete pair.
+        # The clock rates are only nominally equal. Drain after missed turns, on
+        # errors and periodically to avoid accumulating an old sample per slip.
+        now = time.monotonic()
+        drain = (not paired or self._last_pair is None or now-self._last_pair > .030
+                 or self._since_drain >= 7)
+        if drain:
+            self._since_drain = 0
+        self._last_pair = None
+        self.stats["polls"] += 1
         seen, width = set(), self.WIDTH
+        self.stage = "packet"
         for _ in range(self.MAX_PACKETS):
-            b = bytes(self._read(width))
+            self.stats[self.stage] += 1
+            try:
+                b = self._transfer(width)
+            except OSError:
+                self._discard_payload()
+                raise
             if len(b) < 4:
+                self._discard_payload()
                 raise BadPacket(f"{len(b)} of 4 header bytes")
             length, channel = (b[0] | b[1] << 8) & 0x7FFF, b[2]
             if length in (0, 4):                                # nothing waiting
+                self.stats["empty_"+self.stage] += 1
+                if len(seen) == 2:
+                    self._last_pair = now
                 return
             if length < 4 or length > 2048 or channel > 5:      # (ff ff ff ff: the chip was not driving the line)
-                self._rest, self._parsing = b"", False
+                self._discard_payload()
                 raise BadPacket(f"header {b[:4].hex(' ')}")
             self.packets += 1
             if not b[1] & 0x80 or channel != CH_REPORTS:        # a new packet, not the rest of the last one
-                self._rest, self._parsing = b"", channel == CH_REPORTS
+                self._discard_payload()
+                self._parsing = channel == CH_REPORTS
             cargo = b[4:length]
             if channel == CH_EXECUTABLE and cargo[:1] == b"\x01" and self.values:
-                raise ChipReset("the IMU restarted by itself (a dip of its 3.3 V?)")
+                self.reset_cause = None
+                self.product_replies = ()
+                self.values.clear()
+                self.times[GYRO] = self.times[GRAVITY] = 0.
+                raise ChipReset("the IMU restarted by itself")
+            if channel == CH_CONTROL and cargo[:1] == b"\xf8" and len(cargo) == 16:
+                # CEVA SH-2 §6.3.2: only the system Product ID has a cause.
+                # Subsystem replies carry zero and may arrive in the same poll.
+                self.product_replies = (*self.product_replies[-7:], cargo.hex())
+                if self.reset_cause is None and 1 <= cargo[1] <= 5:
+                    self.reset_cause = cargo[1]
             if self._parsing:
-                seen |= self._parse(self._rest + cargo)
-            width = (4 + length - len(b) if length > len(b) else 4 if len(seen) == 2 else self.WIDTH)
-            width = min(width, 256)
+                self._parse(self._rest + cargo)
+                if length <= len(b) and not self._rest:
+                    # Bytes later in the same payload can expose a corrupt
+                    # earlier report. Publish the timestamps only on completion.
+                    for rid, (value, received_at) in self._pending_reports.items():
+                        self.values[rid], self.times[rid] = value, received_at
+                    seen.update(self._pending_reports)
+                    self._pending_reports.clear()
+            if not drain and len(seen) == 2 and length <= len(b) and not self._rest:
+                self._since_drain += 1
+                self._last_pair = now
+                self.stats["paired_stops"] += 1
+                return
+            if length > len(b):
+                width, self.stage = min(4 + length - len(b), 256), "continuation"
+            elif len(seen) == 2:
+                width, self.stage = 4, "probe"
+            else:
+                width, self.stage = self.WIDTH, "packet"
 
     def _parse(self, stream):
-        seen, i = set(), 0
+        i = 0
         self._rest = b""
         while i < len(stream):
             rid = stream[i]
             n = REPORT_LEN.get(rid)
             if n is None:
-                self._parsing = False
+                self._discard_payload()
                 raise BadPacket(f"report 0x{rid:02x} at byte {i} of {stream[:32].hex(' ')}")
             if i + n > len(stream):
                 self._rest = stream[i:]             # cut off: completed by the rest of the packet
@@ -428,11 +565,10 @@ class BnoReports:
             if rid in (GYRO, GRAVITY):
                 v = np.frombuffer(stream, "<i2", 3, i + 4) / (512.0 if rid == GYRO else 256.0)
                 if (np.abs(v).max() > 36.0) if rid == GYRO else not 8.0 < np.linalg.norm(v) < 11.6:
+                    self._discard_payload()
                     raise BadPacket(f"report 0x{rid:02x} out of range: {v.round(2).tolist()}")
-                self.values[rid], self.times[rid] = v, time.monotonic()
-                seen.add(rid)
+                self._pending_reports[rid] = (v, time.monotonic())
             i += n
-        return seen
 
 
 class DevI2C:
@@ -497,15 +633,22 @@ class Imu:
 
     Track report reception independently. Polling cached properties never refreshes either clock."""
 
-    def __init__(self, R, source=None, report_us=None, *, quiet=None, driver=None):
+    def __init__(self, R, source=None, report_us=None, *, quiet=None, driver=None, paired=True):
         self.R = np.asarray(R, float)
         self.quiet = quiet if quiet is not None else threading.Lock()
         self.driver = driver or os.environ.get("SNAPPY_IMU_DRIVER", "direct")
         if self.driver not in ("direct", "library"):
             raise ValueError(f"unknown IMU driver {self.driver!r}")
         self._slot, self._paced = threading.Event(), False
+        self.last_turn = self.poll_started = self.poll_finished = self.bus_acquired = None
         self.poll_ms = collections.deque(maxlen=500)        # how long each look at the chip took
         self.chip_resets = 0
+        self.distinct_gyro = 0
+        self.restarting = False
+        self.paired = paired
+        self.read_stats = collections.Counter()
+        self.failure_traces = collections.deque(maxlen=12)
+        self.read_stage = ""
         self.report_us = report_us or REPORT_US     # diag.py tries other rates
         self.error_types = collections.Counter()  # bad reads by exception type (2026-12-15 diagnostics)
         self.recent_errors = collections.deque(maxlen=50)   # (time, type, message) of the last bad reads
@@ -517,7 +660,11 @@ class Imu:
         self.error: str | None = None   # set only while the reader has no good data
         self.last_error: str | None = None
         self.bad_reads, self.opens = 0, 0
-        self._i2c = self._raw_bus = None
+        self._i2c = self._raw_bus = self._reenable = None    # _reenable: asks a restarted chip for its reports again
+        self._commands = 0
+        self._product_replies = lambda: ()
+        self._cause = lambda: None
+        self.resets = collections.deque(maxlen=50)      # {"t": clock, "cause": RESET_CAUSES or None until the chip says}
         self.source = source            # a callable () -> (gyro xyz, gravity xyz) in the chip frame, for tests
         self.report_note = ""           # how the reports were enabled (the library may not take an interval)
         self._reports = collections.deque(maxlen=400)
@@ -571,11 +718,39 @@ class Imu:
                 self._raw_bus.deinit()
             self._raw_bus = raw_bus
             chip = BnoReports(lambda n: os.read(raw_bus.fd, n))
-            self.report_note += ", read directly"
+            chip.stats = self.read_stats
+            self.report_note += ", direct" + (" paired at 50 Hz" if self.paired and self.report_us == REPORT_US else " drain")
+
+            self._product_replies = lambda: chip.product_replies
+            self._cause = lambda: chip.reset_cause
+
+            def reenable():
+                with self.quiet:
+                    if chip.reset_cause is None:
+                        self._commands += 1
+                        os.write(raw_bus.fd, reset_cause_request(self._commands))
+                    for rid in (GYRO, GRAVITY):
+                        self._commands += 1
+                        os.write(raw_bus.fd, feature_command(rid, self.report_us, self._commands))
+            self._reenable = reenable
+
+            last_failure = -float("inf")
 
             def read_direct():
-                with self.quiet:
-                    chip.poll()
+                nonlocal last_failure
+                try:
+                    with self.quiet:
+                        self.bus_acquired = time.monotonic()
+                        chip.poll(paired=self.paired and self._paced and self.report_us == REPORT_US)
+                except Exception as exc:
+                    self.read_stage = chip.stage
+                    self.read_stats["error_"+chip.stage] += 1
+                    now = time.monotonic()
+                    # Preserve the onset and the later reset notice. Skip repetitive NACKs.
+                    if now-last_failure > .3 or isinstance(exc, ChipReset):
+                        self.failure_traces.append(chip.failure_trace(exc))
+                    last_failure = now
+                    raise
                 return (chip.values.get(GYRO, np.zeros(3)), chip.values.get(GRAVITY, np.zeros(3)),
                         chip.times[GYRO], chip.times[GRAVITY])
             return read_direct
@@ -602,12 +777,18 @@ class Imu:
                 self.error = f"{type(e).__name__}: {e} (opening again)"
                 self._stop.wait(IMU_REOPEN_S)
                 continue
-            bad, opened = 0, time.monotonic()
+            bad, opened, asked = 0, time.monotonic(), None
+            reset_at = 0.
+            self.restarting = False
             while not self._stop.is_set():
                 try:
                     t0 = time.monotonic()
-                    values = read()
-                    self.poll_ms.append((time.monotonic() - t0) * 1000)
+                    self.poll_started = t0
+                    try:
+                        values = read()
+                    finally:
+                        self.poll_finished = time.monotonic()
+                    self.poll_ms.append((self.poll_finished - t0) * 1000)
                     self._publish(*values)
                     bad = 0
                     self.error = None
@@ -618,12 +799,38 @@ class Imu:
                     self.error_types[type(e).__name__] += 1
                     if isinstance(e, ChipReset):        # its reports are off: no use waiting IMU_STALL_S for one
                         self.chip_resets += 1
-                        self.error = self.last_error
-                        break
-                    self.recent_errors.append((round(time.monotonic(), 3), type(e).__name__, str(e)[:80]))
+                        self.restarting = True
+                        self.resets.append({"t": time.strftime("%H:%M:%S"), "cause": None,
+                                            "detected_s": round(time.monotonic(), 4), "attempts": 0, "write_errors": 0})
+                        if self._reenable is None:
+                            self.error = self.last_error
+                            break
+                        # A sample cached before reset can still be less than 75 ms old.
+                        # Never let it cancel the request to restart both reports.
+                        reset_at = time.monotonic()
+                        asked = reset_at - IMU_REENABLE_S
+                    stage = self.read_stage + ": " if self.read_stage else ""
+                    self.recent_errors.append((round(time.monotonic(), 3), type(e).__name__, stage + str(e)[:80]))
                     if self.source is not None and bad >= 20:      # a test source failing for good: open it again
                         self.error = f"{self.last_error} ({bad} in a row; opening again)"
                         break
+                if self.resets and (replies := self._product_replies()) and self.resets[-1].get("product_ids") != replies:
+                    self.resets[-1]["product_ids"] = replies
+                if self.resets and self.resets[-1]["cause"] is None and (why := self._cause()) is not None:
+                    self.resets[-1]["cause"] = RESET_CAUSES.get(why, f"code {why}")
+                if asked is not None:
+                    if min(self._times) >= reset_at and max(self.ages()) < IMU_REENABLE_S / 2:
+                        asked = None
+                        self.restarting = False
+                        self.resets[-1]["recovered_ms"] = round((max(self._times)-reset_at)*1000, 1)
+                    elif time.monotonic() - asked >= IMU_REENABLE_S:
+                        asked = time.monotonic()
+                        self.resets[-1]["attempts"] += 1
+                        try:
+                            self._reenable()
+                        except OSError:
+                            self.resets[-1]["write_errors"] += 1
+                            asked -= IMU_REENABLE_S - IMU_RETRY_S
                 if self.source is None and time.monotonic() - opened > IMU_STALL_S and max(self.ages()) > IMU_STALL_S:
                     self.error = f"no IMU report for {IMU_STALL_S:.0f} s (opening again)"
                     break
@@ -634,6 +841,7 @@ class Imu:
 
     def turn(self):
         """The control loop's word that the servo bus is quiet now: look for new reports (once a frame)."""
+        self.last_turn = time.monotonic()
         self._paced = True
         self._slot.set()
 
@@ -656,6 +864,7 @@ class Imu:
             else:
                 new = tg > self._times[0]
             if new:
+                self.distinct_gyro += 1
                 if self._reports and tg - self._reports[-1] > 0.05:      # a spell without reports: kept for the page
                     self.gaps.append((round(tg, 3), round(tg - self._reports[-1], 3)))
                 self._reports.append(tg)

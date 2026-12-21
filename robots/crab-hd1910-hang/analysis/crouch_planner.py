@@ -13,6 +13,8 @@ the crouch as placed (kin.placed), a power cut while standing (arms out sideways
 either side of those. The body must be upright, belly down, on a flat floor: the plan is open loop and assumes the
 base lies kin.rest_height (52.5 mm) up. Not covered: the zero pose (legs straight out), on its back, on a stand.
 """
+from functools import partial
+
 import numpy as np
 
 LEGS = ("LR", "RR", "LM", "RM")
@@ -110,7 +112,8 @@ def reach(kin, q, limb, foot, target, free=(1, 2, 3)):
 
 
 def plan_getup(kin, q0, rest_height=None, up1=0.012, toe_lift=0.015, pad_lift=0.02, mid_forward=0.45, step_lift=0.35,
-               t_prop=1.0, t_arm=1.3, t_mid=1.1, t_push=1.5, t_step=0.75, verbose=False):
+               t_prop=1.0, t_arm=1.3, t_mid=1.1, t_push=1.5, t_step=0.75, verbose=False, skip_aligned=False,
+               step_order=LEGS, t_aligned_step=None):
     """The get-up for limbs lying anywhere, the arms included (a power cut leaves them out sideways, in the middle
     legs' way): a list of moves, each a path of joint targets run with a smooth start and stop.
 
@@ -170,6 +173,8 @@ def plan_getup(kin, q0, rest_height=None, up1=0.012, toe_lift=0.015, pad_lift=0.
     for arm in ("LF", "RF"):
         pad = f"{arm}_claw_pad"
         idx = [J(f"{arm}_J{k}_joint") for k in range(5)]
+        if skip_aligned and np.linalg.norm(kin.foot(q,pad)[:2] - kin.foot(home,pad)[:2]) <= .005:
+            continue
         there, qq = home.copy(), home.copy()             # from the standing pose up to this height: always solvable
         for k in range(1, 9):
             there, err = arm_to(there, arm, kin.foot(home, pad)[:2], -((rise - up1) * k / 8 - rise))
@@ -192,6 +197,8 @@ def plan_getup(kin, q0, rest_height=None, up1=0.012, toe_lift=0.015, pad_lift=0.
     for leg in ("LM", "RM"):
         i0 = J(f"{leg}_J0_joint")
         yaw = float(np.clip(-mid_forward if leg[0] == "L" else mid_forward, limits[i0, 0] + 0.03, limits[i0, 1] - 0.03))
+        if skip_aligned and abs(q[i0]-yaw) <= .04:
+            continue
         up = legs_to(q, up1 - toe_lift, legs=(leg,))
         turned = up.copy()
         turned[i0] = yaw
@@ -213,7 +220,11 @@ def plan_getup(kin, q0, rest_height=None, up1=0.012, toe_lift=0.015, pad_lift=0.
     path.append(q)
     moves.append((t_push, path))
     # 5. each leg steps in
-    for leg in LEGS:
+    if t_aligned_step is not None and len(moves) == 2:
+        # The press and rise were enough. With extra placements, retain the
+        # normal step timing to give the displaced supports time to settle.
+        t_step = t_aligned_step
+    for leg in step_order:
         idx = [J(f"{leg}_J{k}_joint") for k in range(3)]
         lift = np.array([0.0, np.sign(home[idx[1]]) * step_lift, 0.0])
         path = [q]
@@ -224,16 +235,23 @@ def plan_getup(kin, q0, rest_height=None, up1=0.012, toe_lift=0.015, pad_lift=0.
         moves.append((t_step, path))
     ends = np.cumsum([m[0] for m in moves])
 
-    def plan(t):
-        k = min(int(np.searchsorted(ends, t, side="right")), len(moves) - 1)
-        T, path = moves[k]
-        u = smooth((t - (ends[k] - T)) / T) * (len(path) - 1)
-        i = min(int(u), len(path) - 2)
-        return np.clip(path[i] + (path[i + 1] - path[i]) * (u - i), limits[:, 0], limits[:, 1])
-    return plan, float(ends[-1])
+    return partial(_sample, ends, moves, limits), float(ends[-1])
+
+
+def _sample(ends, moves, limits, t):
+    k = min(int(np.searchsorted(ends, t, side="right")), len(moves) - 1)
+    T, path = moves[k]
+    u = smooth((t - (ends[k] - T)) / T) * (len(path) - 1)
+    i = min(int(u), len(path) - 2)
+    return np.clip(path[i] + (path[i + 1] - path[i]) * (u - i), limits[:, 0], limits[:, 1])
+
 
 
 def plan_sitdown(kin, **kw):
     """From the standing pose into the crouch as it is placed: that get-up backwards. (plan, seconds)."""
     up, T = plan_getup(kin, kin.placed, **kw)
-    return (lambda t: up(max(T - max(t, 0.0), 0.0))), T
+    return partial(_reverse, up, T), T
+
+
+def _reverse(up, T, t):
+    return up(max(T - max(t, 0.0), 0.0))

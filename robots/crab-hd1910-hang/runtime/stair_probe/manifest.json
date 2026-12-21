@@ -1,0 +1,14 @@
+{
+  "name": "Snappy reach and withdraw",
+  "phase": "bench preparation only",
+  "rate_hz": 50,
+  "frames": 360,
+  "duration_s": 7.2,
+  "limit": 480,
+  "hold": 300,
+  "sha256": {
+    "reach.npy": "3863162eb3b600465035b158403f167f15b5d8acd6dbe60fb3563c42cad2b978",
+    "calibration.json": "066b731963b3b17d36718bac0315d49909c6a0f39377493eae9b767983a3846a",
+    "robot.json": "8972f460fbb2954327d1dcc6e39d5cbf4793881e7bd408a29b794d289a2c1f8d"
+  }
+}
