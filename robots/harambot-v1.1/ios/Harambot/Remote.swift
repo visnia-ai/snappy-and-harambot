@@ -175,6 +175,60 @@ final class Remote {
         release(.joystick)
     }
 
+    // A take can temporarily supply a forward command or a Stand pose. The Pi
+    // validates the speed against its active gait and checks the Stand ID.
+    enum FilmSignal: Equatable {
+        case walk, dash(UUID), look(Int, dip: Bool)
+
+        func fields(state: String, origin: WalkStart?, canWalk: Bool) -> [String: Any]? {
+            switch self {
+            case .walk:
+                guard canWalk, state == "stand" || state == "walk" else { return nil }
+                return ["direction": "forward", "speed": 0.16]
+            case .dash(let id):
+                guard canWalk, origin == .fours(id) else { return nil }
+                return ["direction": "forward", "speed": 0.18]
+            case .look(let id, let dip):
+                guard origin == .stand(id) else { return nil }
+                let pose: [String: Any] = ["stand_id": id, "left": 0, "right": 0,
+                                           "yaw": 0.84, "pitch": dip ? 0.62 : 0.42]
+                return ["speed": 0, "pose": pose]
+            }
+        }
+    }
+
+    private var lastPing: ContinuousClock.Instant?
+    private var filmSignal: (value: FilmSignal, until: ContinuousClock.Instant)?
+    private(set) var filmInterruptions = 0
+    private(set) var acceptedPolicy: String?
+    func supportsFilmSpeed(_ speed: Double) -> Bool {
+        guard walkEnabled, let limits else { return false }
+        return min(limits.maximum, limits.forward ?? limits.maximum) >= speed &&
+            (limits.minimum ?? 0.02) <= speed
+    }
+
+    var filmLinkReady: Bool {
+        guard let lastPing, ContinuousClock.now - lastPing <= .milliseconds(400) else { return false }
+        return foreground && phase == .ready && !benchSupply && ai == nil && !controlling &&
+            !camera.avoidance.enabled && leftArm.distance == 0 && rightArm.distance == 0
+    }
+
+    func holdFilmSignal(_ value: FilmSignal, until: ContinuousClock.Instant) -> Bool {
+        guard filmLinkReady, !pending, filmWalk == nil,
+              value.fields(state: state, origin: walkStart, canWalk: walkEnabled) != nil else { return false }
+        if filmSignal?.value == value { return true }
+        guard until > .now else { return false }
+        filmSignal = (value, until)
+        heartbeat()
+        return filmSignal != nil
+    }
+
+    func clearFilmSignal() {
+        guard filmSignal != nil else { return }
+        filmSignal = nil
+        if phase == .ready { heartbeat() } // neutral speed and, in Stand, a centred head
+    }
+
     var policies: [String] = []
     var selected = ""
     var state = ""
@@ -342,6 +396,11 @@ final class Remote {
             deadline = .now + .seconds(2)
         case "ping":
             guard let stamp = event.tick, connected else { return }
+            if let lastPing, ContinuousClock.now - lastPing > .milliseconds(400) {
+                filmInterruptions += 1
+                filmSignal = nil
+            }
+            lastPing = .now
             tick = stamp
             deadline = .now + .seconds(2)
             heartbeat()
@@ -370,6 +429,7 @@ final class Remote {
                 report(reason.isEmpty ? "Torque release unverified." : "Torque release unverified. \(reason)", error: true)
             }
         case "blocked":
+            filmInterruptions += 1
             if phase == .shutdown { phase = .idle }
             release()
             pending = false
@@ -385,6 +445,7 @@ final class Remote {
             guard motion && phase != .stopping else { return }
             phase = .ready
             state = event.state ?? ""
+            if state == "timing_hold" { filmInterruptions += 1 }
             if state != "fours" { foursID = nil }
             else if foursID == nil { foursID = UUID() }
             saluteFrom = event.salute_from
@@ -399,6 +460,8 @@ final class Remote {
         case "policy" where phase == .ready:
             pending = false
             let accepted = event.accepted == true
+            acceptedPolicy = accepted ? event.policy : nil
+            if !accepted { filmInterruptions += 1 }
             ai?.policyResult(accepted, event.message)
             let name = policyName(event.policy ?? selected)
             report(event.message ?? (accepted ? "\(name) accepted." : "\(name) refused."), error: !accepted)
@@ -476,6 +539,10 @@ final class Remote {
     }
 
     func release(_ control: StickControl? = nil) {
+        if control == nil && filmSignal != nil {
+            filmInterruptions += 1
+            clearFilmSignal()
+        }
         if let control, control.isArm {
             // Flush both positions together. The other thumb may still be moving.
             if armOrigins.removeValue(forKey: control) != nil { heartbeat() }
@@ -502,6 +569,7 @@ final class Remote {
 
     func runPolicy(_ policy: String) {
         guard canRunPolicy(policy) else { return }
+        acceptedPolicy = nil
         pending = true
         report(nil)
         send("policy", ["policy": policy])
@@ -510,6 +578,8 @@ final class Remote {
     func stop() {
         guard motion, phase != .stopping else { return }
         phase = .stopping
+        filmSignal = nil
+        filmInterruptions += 1
         send("stop")
         endAI()
         resetPose()
@@ -584,6 +654,16 @@ final class Remote {
     func heartbeat() {
         let previous = lastMove
         lastMove = .now
+        if let signal = filmSignal {
+            if filmLinkReady, !pending, lastMove < signal.until,
+               let fields = signal.value.fields(state: state, origin: walkStart, canWalk: walkEnabled) {
+                beat(fields)
+                return
+            }
+            // An expired command must never be replayed by a later heartbeat.
+            if lastMove < signal.until { filmInterruptions += 1 }
+            filmSignal = nil
+        }
         if let walk = filmWalk {
             let time = walk.start.duration(to: lastMove).components
             let t = Double(time.seconds) + Double(time.attoseconds) / 1e18
@@ -642,6 +722,10 @@ final class Remote {
     }
 
     private func resetMotion() {
+        filmInterruptions += 1
+        filmSignal = nil
+        acceptedPolicy = nil
+        lastPing = nil
         resetPose()
         foursID = nil
         filmWalk = nil

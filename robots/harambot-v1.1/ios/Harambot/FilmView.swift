@@ -46,7 +46,9 @@ struct FilmView: View {
             if !take.format.isEmpty { PhonePreview(session: take.camera.session) }
             #endif
             if take.showGuide && take.shot.guided && take.issue == nil {
-                if take.shot == .chair {
+                if take.shot == .banana {
+                    BananaGuide(frame: take.bananaFrame)
+                } else if take.shot == .chair {
                     ChairGuide(elapsed: take.guideTime, verticalFOV: take.verticalFOV)
                 } else {
                     FilmGuide(shot: take.shot, elapsed: take.guideTime, verticalFOV: take.verticalFOV)
@@ -90,9 +92,12 @@ struct FilmView: View {
                     if let duration = take.shot.duration, take.busy {
                         ProgressView(value:min(1,take.elapsed/duration)).tint(.gold)
                     }
-                    Text(take.shot.cue(at:take.guideTime,timed:take.motionRequested || take.sequencing))
+                    Text(take.performanceCue ?? take.shot.cue(at:take.guideTime,
+                         timed:take.motionRequested || take.sequencing, bananaFrame:take.bananaFrame))
                         .font(.subheadline.bold()).accessibilityIdentifier("filmCue")
-                    if take.shot == .monkey && !take.busy && take.notice == nil {
+                    if take.shot == .banana {
+                        bananaTiming
+                    } else if take.shot == .monkey && !take.busy && take.notice == nil {
                         Text("1× · 75 cm away · lens 20 cm high").font(.caption.monospacedDigit())
                     } else if take.shot == .combo && !take.busy && take.notice == nil {
                         Text("1× · 1 m away · lens 19 cm high").font(.caption.monospacedDigit())
@@ -108,6 +113,111 @@ struct FilmView: View {
             }
             .padding(10)
         }.clipped().foregroundStyle(.white)
+    }
+
+    @ViewBuilder private var bananaTiming: some View {
+        if take.busy {
+            if let notice = take.notice {
+                Text(notice).font(.caption.bold()).foregroundStyle(Color.gold)
+            } else if take.heldFrame != nil {
+                Text("Holding frame \(take.bananaFrame)").font(.caption)
+            } else {
+                let time = take.guideTime - BananaShot.lead
+                let duration = BananaGuide.duration(take.bananaShot)
+                if time < 0 {
+                    Text("Start in \(Int(ceil(-time)))").font(.caption.bold())
+                } else if time >= duration {
+                    Text("Hold the finish").font(.caption)
+                } else {
+                    ProgressView(value: time / duration).tint(.gold)
+                }
+            }
+        } else {
+            if let notice = take.notice {
+                Text(notice).font(.caption.bold()).foregroundStyle(Color.gold)
+            } else if let frame = take.heldFrame {
+                Text("Frame \(frame) · held for recording").font(.caption.monospacedDigit())
+            } else {
+                Text("1× · \(take.bananaShot.hint)").font(.caption.monospacedDigit())
+            }
+            if take.showGuide && BananaGuide.available {
+                let range = take.bananaShot.frames
+                HStack(spacing: 10) {
+                    Slider(value: Binding(get: { Double(take.bananaFrame) },
+                                          set: { take.holdBanana(Int($0.rounded())) }),
+                           in: Double(range.lowerBound)...Double(range.upperBound - 1), step: 1)
+                        .tint(.live)
+                        .accessibilityLabel("Hold guide frame")
+                        .accessibilityIdentifier("bananaScrub")
+                    Button("Reset") { take.holdBanana(nil) }
+                        .disabled(take.heldFrame == nil).font(.caption.bold())
+                        .accessibilityIdentifier("bananaReset")
+                }
+            }
+        }
+    }
+
+    private var bananaPicker: some View {
+        let shot = take.bananaShot
+        return HStack {
+            Button {
+                if let previous = BananaShot(rawValue: shot.rawValue - 1) { take.selectBanana(previous) }
+            } label: {
+                Image(systemName: "chevron.left").frame(width: 44, height: 44)
+            }.disabled(shot == .edit).accessibilityLabel("Previous shot")
+            Spacer()
+            Menu {
+                ForEach(BananaShot.allCases, id: \.self) { option in
+                    Button(option.label) { take.selectBanana(option) }
+                }
+            } label: {
+                Label(shot.label, systemImage: "chevron.down")
+                    .font(.subheadline.bold()).frame(minHeight: 44)
+            }.accessibilityIdentifier("bananaShot")
+            Spacer()
+            Button {
+                if let next = BananaShot(rawValue: shot.rawValue + 1) { take.selectBanana(next) }
+            } label: {
+                Image(systemName: "chevron.right").frame(width: 44, height: 44)
+            }.disabled(shot == .bites).accessibilityLabel("Next shot")
+        }
+    }
+
+    @ViewBuilder private var bananaControls: some View {
+        if take.busy {
+            if take.performing {
+                Button { take.cancelPerformance() } label: {
+                    Label(take.bananaShot.cameraOnly ? "Cancel timer · keep filming" : "Cancel performance · keep filming",
+                          systemImage: "pause.fill")
+                        .font(.subheadline.bold()).frame(maxWidth: .infinity, minHeight: 44)
+                        .background(.orange.opacity(0.22), in: Capsule())
+                }.foregroundStyle(Color.gold).accessibilityIdentifier("cancelBanana")
+            } else {
+                Text(take.bananaShot.label).font(.subheadline.bold()).frame(minHeight: 44)
+            }
+            if take.bananaShot != .edit {
+                Text(take.phase == .rehearsal ? "Guide only · no recording or motion" :
+                        take.performing ? take.bananaShot.actionHint :
+                        robot.state == "pushup" || robot.state == "pushup_down" ? "Push-ups will finish" : "Camera only")
+                    .font(.footnote).foregroundStyle(Color.muted).frame(minHeight: 50)
+            }
+        } else {
+            bananaPicker
+            if take.bananaShot != .edit {
+                let blocked = take.performanceBlock
+                Button { take.recordPerformance() } label: {
+                    VStack(spacing: 2) {
+                        Label("Record + perform", systemImage: "video.fill").font(.subheadline.bold())
+                        Text(blocked ?? take.bananaShot.actionHint).font(.caption).lineLimit(1).minimumScaleFactor(0.75)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .foregroundStyle(blocked == nil ? Color.black : Color.muted)
+                    .background(blocked == nil ? Color.gold : Color.surface, in: Capsule())
+                }
+                .disabled(blocked != nil)
+                .accessibilityIdentifier("recordBanana")
+            }
+        }
     }
 
     private var walkHint: String {
@@ -131,6 +241,8 @@ struct FilmView: View {
                     Spacer()
                     Button("Keep in app") { take.unsaved = nil; take.notice = nil }
                 }.frame(minHeight:44)
+            } else if take.shot == .banana {
+                bananaControls
             } else if take.motionRequested {
                 Button { take.cancelWalk() } label: {
                     Label("Cancel walk · keep filming",systemImage:"pause.fill")
@@ -184,7 +296,8 @@ struct FilmView: View {
                 Button { take.rehearse() } label: {
                     VStack(spacing:4) { Image(systemName:"play.circle"); Text("Rehearse").font(.caption) }
                         .frame(maxWidth:.infinity,minHeight:58)
-                }.disabled(take.busy || !take.shot.guided || take.issue != nil)
+                }.disabled(take.busy || !take.shot.guided || take.issue != nil ||
+                           (take.shot == .banana && !BananaGuide.available))
                     .accessibilityIdentifier("rehearse")
                 Button {
                     if take.busy { take.stop() } else { take.record() }

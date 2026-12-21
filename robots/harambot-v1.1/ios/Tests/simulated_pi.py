@@ -23,7 +23,8 @@ JOINTS = [dict(name="left_shoulder_roll", lo=-0.6, hi=3.), dict(name="right_shou
 TASKS = {"walk": SimpleNamespace(vx_range=(-0.10, 0.25), vy_range=(-0.08, 0.08), wz_range=(-0.6, 0.6),
                                 phase=0., gait_period=.5, dt=.02),
          "knuckle_walk": SimpleNamespace(vx_range=(-0.08, 0.20), vy_range=(-0.05, 0.05), wz_range=(-0.6, 0.6)),
-         "posture": True, "dance": True, "chest_beat": True, "reverse_somersault": True, "recovery": True}
+         "posture": True, "dance": True, "chest_beat": True, "reverse_somersault": True, "recovery": True,
+         "pushup": True}
 
 
 class Controller:
@@ -39,6 +40,22 @@ class Controller:
 
     def fours(self):
         self.state = "fours"
+
+    def pushup(self):
+        self.state = "pushup" if self.state == "fours" else "pushup_down"
+        self.change_at = time.monotonic() + (8.6 if self.state == "pushup" else 1.0)
+
+    def advance_pushups(self):
+        # Match the Pi's 2 s intro, three 2.2 s repetitions, and automatic rise.
+        if self.state in ("pushup_down", "pushup", "fours_up") and time.monotonic() >= self.change_at:
+            if self.state == "pushup_down":
+                self.state = "pushup"
+                self.change_at = time.monotonic() + 8.6
+            elif self.state == "pushup":
+                self.state = "fours_up"
+                self.change_at = time.monotonic() + 1
+            else:
+                self.stand()
 
     def task_of(self, state):
         return "recovery" if state == "fours_up" else None
@@ -71,6 +88,7 @@ def motion():
             # An upright torso, and the head where the phone's obstacle view asks for it: the camera angle sent back.
             q[3] = session.stand_pose.look * math.radians(30)
             session.update(controller, q, (0., 0., -1.))
+            controller.advance_pushups()
             q = session.stand_pose.apply(controller.state, q, [0.] * len(q), gyro=(0., 0., 0.), gravity=(0., 0., -1.))
             if controller.state == "reverse_somersault":
                 if not roll_end:
@@ -206,6 +224,8 @@ async def serve(folder):
     remote = phone.Remote(secret, standing_policies(TASKS, wave=True), limits)
     walks = []
     poses = []
+    film_events = []
+    suppress_pings_until = 0.
     runs = []  # the runs the phone announced to the simulated Mac
     volts = 7.9
     phone.idle_voltage = lambda: volts
@@ -215,6 +235,11 @@ async def serve(folder):
 
     async def record(writer, message):
         nonlocal control_writer
+        if (isinstance(message, dict) and message.get("type") == "ping"
+                and time.monotonic() < suppress_pings_until):
+            return
+        if isinstance(message, dict) and message.get("type") in ("state", "policy", "velocity", "pose"):
+            film_events.append({"at": time.monotonic(), **message})
         if isinstance(message, dict) and message.get("type") == "hello" and "policies" in message:
             control_writer = writer
         if isinstance(message, dict) and message.get("type") == "velocity":
@@ -229,12 +254,14 @@ async def serve(folder):
     phone.send = record
 
     async def fixture(reader, writer):
-        nonlocal volts
+        nonlocal volts, suppress_pings_until
         try:
             request = await reader.readline()
             if request == b"GET /fixture HTTP/1.1\r\n":
                 walks.clear()
                 poses.clear()
+                film_events.clear()
+                suppress_pings_until = 0.
                 volts = 7.9
                 SCENE.unlink(missing_ok=True)
                 content = code
@@ -254,6 +281,11 @@ async def serve(folder):
                 content = b"OK"
             elif request == b"GET /walks HTTP/1.1\r\n":
                 content = json.dumps(walks).encode()
+            elif request == b"GET /film-events HTTP/1.1\r\n":
+                content = json.dumps(film_events).encode()
+            elif request == b"GET /film-gap HTTP/1.1\r\n":
+                suppress_pings_until = time.monotonic() + 0.85
+                content = b"OK"
             elif request == b"GET /poses HTTP/1.1\r\n":
                 content = json.dumps(poses).encode()
             else:

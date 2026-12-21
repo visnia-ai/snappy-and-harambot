@@ -30,6 +30,28 @@ Choose **Backward somersault** for the roll that finishes standing. Keep the 1×
 
 **Record** starts the camera only. When already in Stand on battery with the arms centered and the backward roll available, the separate **Run backward somersault** button appears during recording. Tap it once when ready. The guide moves when the Pi reports the roll. It cannot track the real robot or predict the exact landing. Stop the movie manually after the finish. Stopping the movie does not cancel the roll. The **Torque off** control remains available.
 
+### Banana
+
+Choose **Film → Banana**. Use the arrows below the preview or tap the shot name to pick one of seven shots. The square marks the crop for X. Match Harambot to mint, the eyes and exposed fruit to white, and the banana skin to gold. The camera still saves the full portrait video without any guides.
+
+**Rehearse** plays the selected guide after two seconds. Individual shots follow the original simulation time, so you can film the dash and three dips before speeding them up in the edit. Select **Full edit** for all seven cuts at the storyboard's 11.4-second pace.
+
+The red **Record** button and **Rehearse** never start robot motion. Drag the slider to hold a frame for manual recording, useful for lining up the whole banana, each bite and the empty peel. **Reset** and **Rehearse** clear the hold.
+
+**Record + perform** takes one shot. The iPhone waits for confirmed recording, counts down two seconds and performs the selected action. It stops recording automatically after a short final hold. For robot shots, enable motion yourself first, use battery power, center both arms, turn off the obstacle view and choose Walk. The button explains any unmet condition. Full edit is a framing reference only.
+
+| Shot | What happens |
+| --- | --- |
+| 1 · Walk and turn | From Stand, walk at a requested 16 cm/s for 2.64 s. After the Pi confirms a new Stand, turn the head about 50° left and hold. |
+| 2 · The look | From Stand, turn left. The close-up guide starts partway through the turn. |
+| 3 · Banana | Timed camera only. Move the phone closer. |
+| 4 · Eyes | From Stand, look left, then dip the head. |
+| 5 · Banana detail | Timed camera only. Keep the stalk on the right. |
+| 6 · Drop and dash | Start in Stand facing the target. After the Pi confirms All fours, wait 1.2 s, request 18 cm/s forward for 4.8 s and release. Harambot stays on all fours. |
+| 7 · Three bites | From All fours or Stand, request Push-ups once. The guide follows the start of the three repetitions. Allow room for the Pi’s automatic rise. Film the fruit swaps separately. |
+
+Both walks are timed. They do not detect the fruit, obstacles or drops. Clear the path and leave room for drift. **Cancel performance** keeps the camera running. Canceling, stopping or interrupting the take releases the drive or head pose and discards unsent moves. A descent, push-up sequence or rise already accepted by the Pi can still finish. **Torque off** remains separate.
+
 ### Monkey walk
 
 **Film → Monkey walk** overlays 145 simulated silhouettes in the live preview only. Start at 1× about 75 cm away with the lens 20 cm high, looking diagonally at the front of Harambot. Match the eyes and knuckles. Track back at the start, then arc gently toward a head-on view. **Rehearse** plays the guide without recording or moving Harambot.

@@ -4,13 +4,14 @@ import SwiftUI
 enum FilmShot: String, CaseIterable {
     case portal = "Portal walk"
     case monkey = "Monkey walk"
+    case banana = "Banana"
     case chair = "Overhead chair"
     case combo = "Salute + backward roll"
     case backward = "Backward somersault"
     case plate = "Empty background"
     case free = "Free take"
 
-    var guided: Bool { walkDuration != nil || self == .backward || self == .combo }
+    var guided: Bool { walkDuration != nil || self == .backward || self == .combo || self == .banana }
     var walkDuration: Double? {
         switch self {
         case .monkey: MonkeyTiming.duration
@@ -29,12 +30,13 @@ enum FilmShot: String, CaseIterable {
         case .portal: 9
         case .chair: 21
         case .plate: 5
-        case .backward, .combo, .free: nil
+        case .backward, .combo, .banana, .free: nil
         }
     }
 
-    func cue(at t: Double, timed: Bool) -> String {
+    func cue(at t: Double, timed: Bool, bananaFrame: Int) -> String {
         switch self {
+        case .banana: return BananaShot.cue(frame: bananaFrame)
         case .monkey:
             if t < PortalTiming.lead {
                 return timed ? "Hold · walk in \(Int(ceil(PortalTiming.lead-t)))" : "Line up the eyes and knuckles"
@@ -80,7 +82,13 @@ final class FilmTake {
     enum Phase { case idle, rehearsal, starting, recording, finishing }
     let camera = FilmCamera()
     private(set) var phase: Phase = .idle
-    var shot = FilmShot.portal
+    private(set) var shot = FilmShot.portal
+    private(set) var bananaShot = BananaShot.walk
+    private(set) var heldFrame: Int?
+    var bananaFrame: Int {
+        guard shot == .banana else { return 0 }
+        return heldFrame ?? BananaGuide.frame(bananaShot, elapsed: guideTime)
+    }
     var walk = false
     var showGuide = true
     var format = ""
@@ -90,8 +98,54 @@ final class FilmTake {
         guard !busy else { return }
         cancelWalk()
         shot = next
+        heldFrame = nil
         if next.guided { showGuide = true }
         notice = nil
+    }
+
+    func selectBanana(_ next: BananaShot) {
+        guard !busy else { return }
+        select(.banana)
+        bananaShot = next
+    }
+
+    func holdBanana(_ frame: Int?) {
+        guard !busy, shot == .banana else { return }
+        heldFrame = frame.flatMap { bananaShot.frames.contains($0) ? $0 : nil }
+        showGuide = true
+        notice = nil
+    }
+
+    private var performance: BananaPerformance?
+    var performing: Bool { performance != nil }
+    private(set) var performanceCue: String?
+
+    var performanceBlock: String? {
+        guard let robot, visible, robot.foreground, !busy, shot == .banana, issue == nil,
+              !format.isEmpty, unsaved == nil, BananaGuide.available else { return "Camera unavailable" }
+        if heldFrame != nil { return "Reset the held frame to perform" }
+        return BananaPerformance.unavailable(bananaShot, robot: robot)
+    }
+
+    func recordPerformance() {
+        guard let robot, performanceBlock == nil else { return }
+        walk = false
+        showGuide = true
+        performance = BananaPerformance(shot: bananaShot, robot: robot)
+        record()
+    }
+
+    private func endPerformance() {
+        guard performing else { return }
+        performance = nil
+        performanceCue = nil
+        robot?.clearFilmSignal()
+    }
+
+    func cancelPerformance() {
+        guard performing else { return }
+        endPerformance()
+        notice = "Performance canceled · camera only"
     }
 
     var issue: String?
@@ -240,6 +294,7 @@ final class FilmTake {
     func rehearse() {
         guard !busy, shot.guided else { return }
         showGuide = true
+        heldFrame = nil
         walk = false
         notice = nil
         phase = .rehearsal
@@ -313,6 +368,29 @@ final class FilmTake {
         #endif
         let delta = start.duration(to: .now).components
         elapsed = Double(delta.seconds) + Double(delta.attoseconds) / 1e18
+        if shot == .banana {
+            if phase == .recording, let performance {
+                switch performance.advance(robot, elapsed: elapsed, start: start) {
+                case .playing(let time, let cue):
+                    guideTime = time
+                    performanceCue = cue
+                case .done: stop()
+                case .canceled:
+                    #if DEBUG
+                    print("Film interrupted", bananaShot, elapsed, robot.state, robot.filmLinkReady,
+                          robot.filmInterruptions, robot.pending, robot.acceptedPolicy ?? "-")
+                    #endif
+                    cancelPerformance()
+                }
+                return
+            }
+            // Manual Record and Rehearse never issue robot commands.
+            guideTime = elapsed
+            if phase == .rehearsal && elapsed >= BananaShot.lead + BananaGuide.duration(bananaShot) + 1 {
+                stop()
+            }
+            return
+        }
         if shot == .combo {
             if phase == .rehearsal || !sequencing {
                 guideTime = elapsed
@@ -386,6 +464,7 @@ final class FilmTake {
     }
 
     func stop() {
+        endPerformance()
         resetRoll()
         cancelWalk()
         waiting?.cancel()
@@ -407,6 +486,7 @@ final class FilmTake {
 
     private func finished(_ url: URL, _ problem: String?) async {
         guard file?.lastPathComponent == url.lastPathComponent else { return }
+        endPerformance()
         resetRoll()
         cancelWalk()
         clock?.cancel()

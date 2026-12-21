@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harambot · The Banana</title>
+<style>
+  :root {color-scheme:light dark}
+  * {box-sizing:border-box}
+  body {margin:0;color:var(--foreground,CanvasText);font:14px/1.4 var(--font-sans,system-ui)}
+  main {max-width:980px;margin:0 auto}
+  .layout {display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+  video {display:block;width:100%;aspect-ratio:1;border-radius:var(--radius,10px);background:#12171b;object-fit:contain}
+  button {font:inherit;color:inherit;cursor:pointer;background:transparent;border:none}
+  button:hover,button[aria-pressed=true] {background:var(--secondary,color-mix(in srgb, currentColor 8%, transparent))}
+  button:focus-visible {outline:2px solid var(--ring,currentColor);outline-offset:1px}
+  .tools {display:flex;align-items:center;gap:4px;padding-top:8px;font-size:12px}
+  .tools button {border:1px solid var(--border,color-mix(in srgb, currentColor 15%, transparent));border-radius:8px;min-height:34px;padding:4px 10px}
+  output,small,.count {font:12px/1.4 var(--font-mono,monospace);font-variant-numeric:tabular-nums}
+  output {margin-left:auto;font-size:11px}
+  nav {display:grid;gap:3px}
+  nav button {display:grid;width:100%;align-items:center;grid-template-columns:43px 1fr auto;gap:10px;text-align:left;border-radius:9px;padding:4px 9px 4px 4px}
+  nav img {width:43px;height:43px;border-radius:6px;object-fit:cover}
+  nav b {display:block;font-weight:600;line-height:1.2}
+  small,.count,output {color:var(--muted-foreground,GrayText)}
+  small {font-size:11px}
+  .count {letter-spacing:-.3px;font-size:11px}
+  #cue {margin:10px 0 0;padding-top:10px;border-top:1px solid var(--border,color-mix(in srgb, currentColor 20%, transparent));min-height:4.2em}
+  #cue strong {font-weight:600}
+  @media(max-width:570px){
+    .layout {grid-template-columns:1fr;gap:10px}
+    nav {grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+    nav button {grid-template-columns:1fr;gap:3px;text-align:center;padding:3px}
+    nav img {width:100%;height:auto;aspect-ratio:1}
+    nav .count,nav b {display:none}
+    nav small {font-size:10px}
+    #cue {margin-top:8px}
+  }
+</style>
+</head>
+<body>
+<main>
+<div class="layout">
+  <div>
+    <video id="film" controls playsinline preload="auto" poster="%%POSTER%%" src="%%MOVIE%%" aria-label="Harambot and the banana, 11.4 second simulation"></video>
+    <div class="tools">
+      <button id="all">Play all</button>
+      <button id="repeat" aria-pressed="false">Loop shot</button>
+      <button id="back" aria-label="Previous frame">−1</button>
+      <button id="next" aria-label="Next frame">+1</button>
+      <output id="stamp"></output>
+    </div>
+  </div>
+  <nav aria-label="Jump to shot"></nav>
+</div>
+<p id="cue"></p>
+</main>
+<script>
+const shots=%%SHOTS%%;
+const player=document.getElementById('film');
+const byId=id=>document.getElementById(id);
+const repeat=byId('repeat');
+const fps=30,total=342;
+let active=-1, loop=-1;
+const buttons=shots.map(({name,time,duration,thumb,start},i)=>{
+  const button=document.createElement('button');
+  button.innerHTML='<img alt="" src="'+thumb+'"><span><b>'+name+'</b><small>'+time+'s</small></span><span class="count">'+duration+' s</span>';
+  button.setAttribute('aria-label',name+', '+time+' seconds');
+  button.onclick=()=>{
+    if(loop>=0) loop=i;
+    player.pause();
+    seek(start);
+    if(loop>=0) player.play();
+  };
+  document.querySelector('nav').appendChild(button);
+  return button;
+});
+function show(frame) {
+  const idx=shots.findLastIndex(s=>s.start<=frame);
+  byId('stamp').textContent=(frame/fps).toFixed(2)+'s · '+String(frame).padStart(3,'0');
+  if(idx===active||idx<0) return;
+  active=idx;
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)));
+  const s=shots[idx];
+  byId('cue').innerHTML='<strong>'+s.name+' · '+s.camera+'</strong><br>'+s.note;
+}
+function seek(frame) {
+  frame=Math.max(0,Math.min(total-1,frame));
+  player.currentTime=(frame+.1)/fps;
+  show(frame);
+}
+function looping(index) {
+  loop=index;
+  repeat.setAttribute('aria-pressed',String(index>=0));
+}
+function current() {return Math.min(total-1,Math.floor(player.currentTime*fps+.001))}
+function step(dir) {player.pause();looping(-1);seek(current()+dir)}
+byId('next').onclick=()=>step(1);
+byId('back').onclick=()=>step(-1);
+byId('all').onclick=()=>{looping(-1);seek(0);player.play()};
+repeat.onclick=()=>{
+  if(loop>=0) {looping(-1);return}
+  looping(active);seek(shots[active].start);player.play();
+};
+player.onended=()=>{if(loop>=0) {seek(shots[loop].start);player.play()}};
+function follow() {
+  const n=current();
+  if(loop>=0&&!player.paused&&!player.seeking&&(n>=(shots[loop+1]?.start??total)||n<shots[loop].start)) {
+    seek(shots[loop].start);
+  } else show(n);
+  requestAnimationFrame(follow);
+}
+show(0);follow();
+</script>
+</body>
+</html>

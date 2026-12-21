@@ -115,7 +115,7 @@ struct FilmGuide: View {
         case .combo: (Self.combo, RollTiming.index(at: elapsed, combined: true))
         case .backward: (Self.roll, RollTiming.index(at: elapsed))
         case .portal: (Self.portal, PortalTiming.index(at: elapsed))
-        case .chair, .plate, .free: ([], 0)
+        case .chair, .banana, .plate, .free: ([], 0)
         }
     }
 
