@@ -88,7 +88,9 @@ final class FilmTake {
     private(set) var elapsed = 0.0
     private(set) var motion: FilmMotion?
     private var robot: Remote?
-    private(set) var savedCount = 0
+    var currentRecording: String? { file?.lastPathComponent }
+    private var lastSaved: String?
+    func saved(_ id: String?) -> Bool { id != nil && lastSaved == id }
     private var file: URL?
     private var visible = false
     private var clock: Task<Void, Never>?
@@ -415,26 +417,35 @@ final class FilmTake {
 
     private func finished(_ url: URL, _ problem: String?) async {
         refreshMovies()
-        guard file == url else { return }
+        guard let requested = file, requested.lastPathComponent == url.lastPathComponent else { return }
         finalization?.cancel()
         clear()
         phase = .finishing
         defer { phase = .idle; file = nil }
+        // Verify this capture's UUID under our own directory. AVFoundation
+        // and a directory enumeration can spell a sandbox URL differently.
+        let stored = directory.appendingPathComponent(requested.lastPathComponent)
+        let info = try? stored.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        let exists = info?.isRegularFile == true && (info?.fileSize ?? 0) > 0
+        if exists && !movies.contains(where: { $0.lastPathComponent == stored.lastPathComponent }) {
+            movies.insert(stored,at:0)
+        }
         if problem != nil {
             FilmDiagnostics.record("camera ended with recording error")
-            notice = movies.contains(url) ? "Recording interrupted · file kept in Takes" :
+            notice = exists ? "Recording interrupted · file kept in Takes" :
                 "Recording interrupted before a file was created"
             return
         }
-        FilmDiagnostics.record("camera file finalized")
-        guard movies.contains(url) else {
+        guard exists else {
+            FilmDiagnostics.record("camera file missing or empty")
             notice = "Camera ended before a file was created"
             return
         }
-        savedCount += 1
+        lastSaved = stored.lastPathComponent
+        FilmDiagnostics.record("camera file verified · " + stored.lastPathComponent)
         notice = "Take kept in app"
         // Finalization releases the shutter. A Photos import runs independently on an existing grant.
-        if FilmCamera.canAutoImport { Task { await self.importMovie(url) } }
+        if FilmCamera.canAutoImport { Task { await self.importMovie(stored) } }
     }
 
     private func refreshMovies() {
@@ -455,8 +466,13 @@ final class FilmTake {
 
     func importedMovie(_ url: URL) -> Bool { imported.contains(url.lastPathComponent) }
 
+    var canExport: Bool {
+        guard !busy, !dj.powered || dj.raceStand else { return false }
+        guard let robot, robot.owns else { return true }
+        return robot.canRun && robot.state?.handover == nil && robot.freshForSteeringCue
+    }
     func save(_ url: URL) async {
-        guard !busy, movies.contains(url), !importedMovie(url), robot?.owns != true, !dj.powered else { return }
+        guard canExport, movies.contains(url), !importedMovie(url) else { return }
         await importMovie(url)
     }
 
@@ -477,7 +493,7 @@ final class FilmTake {
 
     func close() {
         visible = false
-        if dj.powered { if dj.connected { dj.suspend() } }
+        if dj.powered { dj.suspend() }
         else { dj.disconnect() }
         stop()
         camera.stop(shutdown: true)

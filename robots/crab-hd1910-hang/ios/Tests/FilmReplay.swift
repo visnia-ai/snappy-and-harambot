@@ -25,7 +25,9 @@ final class FilmCamera {
         guard let url = pending else { return }
         pending = nil
         recording = false
-        if !dropFinishCallback { onFinish?(url, finishProblem) }
+        // Model the differing filesystem aliases used by camera and library.
+        let reported = url.deletingLastPathComponent().appendingPathComponent(".").appendingPathComponent(url.lastPathComponent)
+        if !dropFinishCallback { onFinish?(reported, finishProblem) }
     }
 
     func shutdown() async { stop() }
@@ -63,7 +65,7 @@ final class MockDJ: DJTransport {
     }
 
     func hello(running: Bool, version: Int = 3) throws {
-        try reply(["type": "hello", "running": running, "arm_reach": true, "dj_version": version, "tick": 100])
+        try reply(["type": "hello", "running": running, "arm_reach": true, "dj_version": version, "race_walk": true, "tick": 100])
     }
 
     func stand(_ id: Int, stage: String) throws {
@@ -77,6 +79,30 @@ struct FilmReplay {
     @MainActor static func main() async throws {
         let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         let hold = URL(fileURLWithPath: CommandLine.arguments[2])
+        let offer: [Double] = [-0.451,0.5446,-1.7043,0.2424,0.6949,-2.4943,-1.0048,-0.8866,0.1549,-1.2977,-0.1703,
+                               0.4357,-0.5384,1.7012,-0.2439,-0.7026,2.5035,1.5064,-3.1416,1.2057,-1.195,0.5967]
+        var held = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath:CommandLine.arguments[2]))) as! [String:Any]
+        held["mode"] = "hold"
+        held["race_throw"] = true
+        held["gravity"] = [0.0233,-0.0393,-0.999]
+        held["stair_stage"] = "ready"
+        held["neutral_pose"] = NSNull()
+        held["policy"] = NSNull()
+        held["handover"] = NSNull()
+        held["q"] = offer
+        func parked() throws -> Bool {
+            try JSONDecoder().decode(Snapshot.self,from:JSONSerialization.data(withJSONObject:held)).parkedRaceOffer
+        }
+        let wasParked = try parked()
+        precondition(wasParked)
+        held["q"] = Array(offer.dropLast()) + [0.27]
+        let wasLoaded = try parked()
+        precondition(!wasLoaded)
+        held["q"] = offer
+        held["stair_stage"] = "placed"
+        let onStairs = try parked()
+        precondition(!onStairs)
+        print("PASS interrupted open offer recognized without treating a grip or stair placement as an empty offer")
         try testPerformances(hold)
         let store = "FilmReplay.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: store)!
@@ -93,14 +119,39 @@ struct FilmReplay {
         try wire.hello(running: true)
         try wire.reply(["type":"state","state":"stand","stand_id":44,"can_walk":true])
         try wire.reply(["type":"dj","stage":"stand","stand_id":44])
-        precondition(dj.raceStand)
+        precondition(dj.raceStand && dj.raceSupported)
+        dj.raceDrive(0.124)
+        let oldLink = dj.generation
+        wire.drop()
+        let sentBeforeReconnect = wire.outgoing.count
+        try await Task.sleep(for:.milliseconds(800))
+        precondition(dj.connected && !dj.raceStand && dj.generation != oldLink)
+        try wire.hello(running:true)
+        try wire.reply(["type":"state","state":"stand","stand_id":44,"can_walk":true])
+        try wire.reply(["type":"dj","stage":"stand","stand_id":44])
+        precondition(dj.raceStand && wire.outgoing.dropFirst(sentBeforeReconnect).allSatisfy {
+            $0["type"] as? String == "heartbeat" && $0["direction"] == nil
+        })
+        try robot.replayHold(hold)
+        print("PASS Harambot automatic neutral reconnect without replay")
+        let walkStart = wire.outgoing.count
+        dj.raceDrive(0.124)
+        dj.raceDrive(0)
         dj.raceDrive(-0.075)
+        precondition(wire.outgoing.last?["direction"] as? String == "backward")
+        try wire.reply(["type":"state","state":"stand","can_walk":true])
+        precondition(dj.raceStarting && !dj.raceStand && !dj.raceWalk)
+        try wire.reply(["type":"ping","tick":101])
         precondition(wire.outgoing.last?["direction"] as? String == "backward")
         try wire.reply(["type":"state","state":"walk","can_walk":true])
         try wire.reply(["type":"ping","tick":102])
         precondition(dj.raceWalk && wire.outgoing.last?["speed"] as? Double == 0.075)
         dj.raceDrive(0)
         precondition(wire.outgoing.last?["direction"] == nil)
+        if let file = ProcessInfo.processInfo.environment["RACE_WIRE_OUTPUT"] {
+            let packets = Array(wire.outgoing.dropFirst(walkStart))
+            try JSONSerialization.data(withJSONObject: packets).write(to: URL(fileURLWithPath:file))
+        }
         print("PASS race walk replies, backward heartbeat and zero without a DJ cue")
         try wire.stand(45, stage: "ready")
         precondition(dj.ready && dj.framingSeconds == 45 && dj.canExtend)
@@ -135,9 +186,11 @@ struct FilmReplay {
         print("PASS saved DJ connection and explicit Stop work during recording with Snappy offline")
 
         take.camera.finishProblem = "Interrupted capture"
+        let failedID = take.currentRecording
         take.stop()
         await finalization(take)
         precondition(take.canRecord && take.movies.count == 1)
+        precondition(!take.saved(failedID) && !take.saved(nil))
         let first = take.movies[0]
         precondition(FileManager.default.fileExists(atPath: first.path))
         try robot.replayHold(hold, pose: nil)
@@ -149,10 +202,13 @@ struct FilmReplay {
         try wire.stand(46, stage: "ready")
         take.camera.finishProblem = nil
         try run(take, robot, hold)
+        let expectedID = take.currentRecording
         precondition(take.live && take.motion?.stage == .running)
         take.stop()
         await finalization(take)
         precondition(take.movies.count == 2 && take.movies.contains(first))
+        precondition(take.saved(expectedID) && !take.saved(failedID))
+        print("PASS handoff accepts only the completed movie across directory aliases")
         print("PASS ending the interrupted take preserves the movie and permits a second duet in the same Film session")
 
         let reopened = FilmTake(dj: dj, directory: directory, defaults: defaults)

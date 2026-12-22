@@ -2,6 +2,10 @@
 
 Native SwiftUI remote for Snappy v1. It connects directly to the existing Pi runtime at `ws://snappy.local:8080/ws`. The prototype page stays available. Film uses the iPhone camera. The Pi needs no camera for filming. Phone shutdown uses optional pairing in the existing server.
 
+## Build 34 · paired race shots
+
+Choose **Film → Race · Snappy + Harambot** for the [paired race](Race.md). Both continuous camera angles switch to Traction after the throw and return to claws-down Hold. Shots 17, 19, 20 and 21 use the same sprint. The app checks for the matching Snappy runtime before recording a run that needs it. Ordinary Walk and the other shots keep their existing controls. The [solo straight](Race.md#3-m-straight) remains a separate option.
+
 ## Build 25 · one stair
 
 From level claws-down Hold, open the policy list → **Stairs**. The first test requires independent fall support, clear space and a square approach to the open 20 cm tread. There is no failed-pivot recovery. The Pi estimates loading from joint tracking error and attitude. It cannot verify height, contact or landing.
@@ -34,7 +38,7 @@ The Pi sends up to 16 timestamped body-rate samples per snapshot in the optional
 
 With the matching Pi runtime, tap the policy title beside Run. Choose **Policies** or **Crab Rave**, then tap a name. Choosing a row only selects it. Hold ends a running move before changing policies. The live connection and Stop remain visible in the list when armed. Flips and individual choreography clips run directly from a claws-down Hold. Follow [the test sequence](../docs/test_batch_2026-12-16.md) for the rehearsal order.
 
-**Drive limits.** The policy list shows the configured ceiling for each choice. Selected limit shows what the Pi will request once the policy is active. Live limit follows the current controller request, including entry, Hold and return. Neither value measures mechanical torque. Walk speed only scales the joystick command. The new local configuration sets active learned policies to 100%, ordinary transitions to 60%, Crab Rave scripts to 51% and Hold to 30%. A phone update alone cannot change these settings on the Pi.
+**Drive limits.** The policy list shows the configured ceiling for each choice. Run drive cap shows what the Pi will request once the policy is active. The mode-specific drive cap follows the current controller request, including entry, Hold and return. Neither value measures mechanical torque. Max stick input sets the largest command the stick can send. It starts at 50% on a fresh launch. For full forward input set 100% and push straight to the rim. Target reports the Pi’s requested motion, not measured travel. The new local configuration sets active learned policies to 100%, ordinary transitions to 60%, Crab Rave scripts to 51% and Hold to 30%. A phone update alone cannot change these settings on the Pi.
 
 ## Install
 
@@ -127,7 +131,7 @@ Choose a compatible installed policy on the dashboard. Film never arms Snappy. F
 
 - The app starts as a passive monitor. Tap the animated visor for a map of all 22 joints. Amber marks missing feedback, a status error or uncertain torque. The header shows the lowest reported servo voltage when available. Tap Wi-Fi while disarmed for temperatures, retry and miss counts, IMU freshness, available routines and transition duration.
 - Close other controllers including the browser page. Keep the physical cutoff accessible and support the body. Slide to enable torque. Wait for Hold. The Pi checks the actual servo and IMU state. The slider does not start a get-up.
-- Posture offers Get up and Sit down on the floor, and Stand and Zero with the body supported. The Pi chooses the available planner. The Build 8 configuration requests 60% during planned moves. Watch Live limit during transitions.
+- Posture offers Get up and Sit down on the floor, and Stand and Zero with the body supported. The Pi chooses the available planner. The Build 8 configuration requests 60% during planned moves. Watch the drive cap during transitions.
 - Select Walk, Smooth swing, Wide dance or Salute, then Run. Hold before switching. The move picker follows the active policy’s move list.
 - During Walk, drag vertically for forward and reverse, horizontally to turn, or hold a side chevron to sidestep. Speed defaults to 50% of trained command scale. Release sends zero. On the installed Pi the walk settles for one second and holds the last targets. The revised controller on the Mac blends back to neutral. Hold exits the policy and keeps torque on.
 - **Hold** ends the move and keeps torque on. **Lower** tells the Pi to hold, ramp torque down over about three seconds and release. **Stop** requests immediate torque release and can drop a standing robot. Support Snappy before release. Wait for confirmed **Torque off**. The same release options are available in Film.

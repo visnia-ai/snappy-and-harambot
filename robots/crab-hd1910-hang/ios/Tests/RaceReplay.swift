@@ -9,12 +9,12 @@ struct RaceReplay {
                 var f = Race.Feedback(settled:cut.loaded,hand:cut.loaded ? "carry" : nil)
                 var throwsSeen = 0, walks = 0, offers = 0, withdrawals = 0
                 var walkEnd = -1.0, returnAt = -1.0, readyAt = -1.0
-                var moved = false
+                var moved = false, sprint = false
                 for tick in 0...550 {
                     let t = Double(tick)*0.04
                     if t >= readyAt && readyAt >= 0 { f.hand = "ready"; readyAt = -1 }
                     if t >= walkEnd && walkEnd >= 0 {
-                        f.snappyWalking = false; walkEnd = -1; returnAt = t+1.6
+                        f.snappyWalking = false; f.snappySprinting = false; walkEnd = -1; returnAt = t+1.6
                     }
                     if t >= returnAt && returnAt >= 0 {
                         f.returned = true; f.hand = nil; returnAt = -1
@@ -29,11 +29,22 @@ struct RaceReplay {
                     let action = race.tick(t,f)
                     moved = moved || race.partnerSpeed != 0 || race.look != 0
                     switch action {
-                    case .walk(let seconds):
+                    case .walk(let seconds), .sprint(let seconds):
+                        let fast = [17,19,20,21].contains(number)
+                        precondition(action == (fast ? .sprint(cut.seconds) : .walk(cut.seconds)))
                         walks += 1
                         f.snappyWalking = true
+                        f.snappySprinting = fast
+                        var mismatch = race, wrong = f
+                        wrong.snappySprinting.toggle()
+                        precondition(mismatch.tick(t+0.04,wrong) == .stop)
                         walkEnd = t+seconds
-                    case .steer: moved = true
+                    case .steer(let drive):
+                        moved = true
+                        let full = [17,19,20,21].contains(number)
+                        let expected = full ? 1 : cut == .portrait ? 0.3 : cut.loaded ? 0.55 : speed
+                        precondition(drive == Drive(fwd: expected, side: 0, turn: 0))
+                        sprint = sprint || full
                     case .offer:
                         moved = true; offers += 1; readyAt = t+3.4; f.returned = false
                     case .withdraw:
@@ -51,6 +62,7 @@ struct RaceReplay {
                 precondition(throwsSeen == ((13...14).contains(number) ? 1 : 0))
                 precondition(offers == ((8...11).contains(number) ? 1 : 0) && offers == withdrawals)
                 precondition(walks == (cut.seconds > 0 ? 1 : 0))
+                precondition(sprint == [17,19,20,21].contains(number))
                 if number == 12 { precondition(f.hand == "carry") }
             }
         }
@@ -110,9 +122,11 @@ struct RaceReplay {
                         precondition(step() == .wait && r.partnerSpeed > 0)
                         f.standing = false
                         f.walking = true
+                        let began = t
                         for i in 0..<Int(r.opening/0.04) {
                             let a = step()
-                            if i > 5 { precondition(a == .steer(speed)) }
+                            let expected = t-began < (speed == 0.45 ? 1.12 : 2.78) ? speed : 0.4
+                            if i > 5 { precondition(a == .steer(Drive(fwd: expected))) }
                         }
                         f.snappyWalking = false
                         precondition(step() == .release && r.partnerSpeed == 0)
@@ -137,7 +151,7 @@ struct RaceReplay {
                     f.filming = true
                     for _ in 0..<62 { step() }
                     var ticks = 0
-                    while r.phase == .carry { if step() == .steer(0.55) { ticks += 1 } }
+                    while r.phase == .carry { if step() == .steer(Drive(fwd: 0.55)) { ticks += 1 } }
                     precondition((49...51).contains(ticks))
                     f.settled = false
                     precondition(step() == .wait)
@@ -146,13 +160,16 @@ struct RaceReplay {
                     f.hand = "throwing"
                     step()
                     f = Race.Feedback(returned:true)
-                    precondition(step() == .walk(r.duration))
-                    f = Race.Feedback(snappyWalking:true)
+                    precondition(step() == .sprint(r.duration))
+                    var wrong = r
+                    precondition(wrong.tick(t+0.04,Race.Feedback(snappyWalking:true)) == .stop)
+                    f = Race.Feedback(snappyWalking:true,snappySprinting:true)
                     var forward = 0.0, reverse = 0.0
                     for i in 0..<Int(r.duration/0.04) {
-                        precondition(step() == .steer(1))
+                        let action = step()
+                        precondition(action == (i < 11 ? .wait : .steer(Drive(fwd: 1, side: 0, turn: 0))))
                         if i < 50 { precondition(r.partnerSpeed < 0) }
-                        if (57...105).contains(i) { precondition(r.partnerSpeed == 0) }
+                        if (57...74).contains(i) { precondition(r.partnerSpeed == 0) }
                         f.walking = r.partnerSpeed != 0
                         f.standing = !f.walking
                         forward += max(0,r.partnerSpeed)*0.04
@@ -160,15 +177,17 @@ struct RaceReplay {
                     }
                     // Command integrals only. The fitted walk covers 16 cm with a 0.216 m reverse request.
                     precondition(abs(reverse+0.102*2.12)<0.006)
-                    precondition(abs(forward+1.64-0.16-Double(length)+0.4)<0.02)
                     f.snappyWalking = false
+                    f.snappySprinting = false
                     precondition(step() == .release)
                     f.returned = true
                     while r.phase == .finish {
+                        forward += max(0,r.partnerSpeed)*0.04
                         f.walking = r.partnerSpeed != 0
                         f.standing = !f.walking
                         step()
                     }
+                    precondition(abs(forward - (length == 2 ? 0.1*5.2 : 0.2*8.6)) < 0.02)
                     precondition(r.phase == .done && r.partnerSpeed == 0)
                 }
             }

@@ -88,14 +88,14 @@ async def film_fixture(request):
             if elapsed >= duration + .5:
                 # The roll lands. The backflip's landing check fails.
                 started = None
-                state.update(mode="hold",policy=None,gravity=[0,0,-1],
+                state.update(mode="hold",policy=None,gravity=[0,0,-1],torque_limit=300,
                              neutral_pose=None if routine == flip else "down",
                              note="landing feedback lost" if routine == flip else "done, returned down")
             elif elapsed >= duration:
                 state.update(mode="blend",policy=None,gravity=[0,0,-1],
                              note="returning down" if routine == dance else "recovering landing")
             elif elapsed >= 0:
-                state.update(mode="policy",neutral_pose=None,note=routine,
+                state.update(mode="policy",neutral_pose=None,note=routine,torque_limit=1000,
                              gravity=[0,0,1] if routine != dance and 1 < elapsed < 1.4 else [0,0,-1])
         state["frames"] += 1
         await ws.send_json({"state": state})

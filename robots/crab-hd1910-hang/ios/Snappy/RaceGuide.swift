@@ -23,8 +23,10 @@ import SwiftUI
     var enlarged = false
     var metres = 2
     var opening = 12.5
-    var shot = 20
+    var shot = 100
     var started: Date?
+    // Recorded takes use the first real forward cue. Preview uses the nominal clock.
+    private var sprintAt: Double?
     var live = false
     var revealA = false
     var loading = false
@@ -38,12 +40,25 @@ import SwiftUI
         if shot % 2 == 1 { return "High angle · keep both lanes in the square" }
         return second ? "Track from Snappy’s side · pan to the tape" : "Start facing both · arc to Snappy’s side"
     }
-    func reset() { started = nil; live = false }
+    func reset() { started = nil; live = false; sprintAt = nil }
+    func sprintBegan() {
+        guard live, let started, sprintAt == nil else { return }
+        sprintAt = Date().timeIntervalSince(started)
+    }
     func select(_ id:Int) {
         reset(); shot = id; hidden = false; enlarged = false
     }
     func guideTime(_ t:Double) -> Double {
         if insert {
+            if cut.fast {
+                let travel = cut.seconds - Race.centre
+                if live {
+                    // Video only has no controller cue. Keep its nominal lead-in.
+                    guard let launch = locked ? sprintAt : 2.4+Race.centre else { return 0 }
+                    return min(1,max(0,t-launch)/travel)
+                }
+                return min(1,t.truncatingRemainder(dividingBy:travel+0.6)/travel)
+            }
             if loading && cut == .reveal { return 11.0 / 24.0 }
             if live && cut == .reveal {
                 let split = 11.0 / 24.0
@@ -59,13 +74,17 @@ import SwiftUI
             if t < opening+2.4 { return 2.4+(t-2.4)*6/opening }
             return 8.4+t-opening-2.4
         }
-        let sprint = metres == 2 ? 6.4 : 14.2
-        if t < 8.6 { return t }
-        if t < 13.2 { return t }
-        if t < 8.6+sprint { return 13.2+(t-13.2)*12.7/(sprint-4.6) }
-        return 25.9+t-8.6-sprint
+        let travel = Race.sprintSeconds(metres) - Race.centre
+        guard let start = live ? sprintAt : 8.6 else { return min(t,8.6) }
+        let elapsed = t-start
+        // The master guide was rendered at 8.6 s for launch, 13.2 for
+        // overtaking and 25.9 at the line. Snappy now passes in about 1.6 s.
+        if elapsed < 0 { return min(t,8.6) }
+        if elapsed < 1.6 { return 8.6+elapsed*4.6/1.6 }
+        if elapsed < travel { return 13.2+(elapsed-1.6)*12.7/(travel-1.6) }
+        return 25.9+elapsed-travel
     }
-    func begin() { live = true; started = Date() }
+    func begin() { live = true; started = Date(); sprintAt = nil }
 }
 
 struct RaceGuide: View {
@@ -131,17 +150,9 @@ struct RaceReference: View {
                 }
                 Spacer()
                 if interactive {
-                    VStack(alignment:.trailing) {
-                        Menu("22 takes") {
-                            ForEach(Self.labels.indices,id:\.self) { i in
-                                Button(String(format:"%02d  ",i+1)+Self.labels[i]) {
-                                    guide.select(100+i)
-                                    guide.enlarged = false
-                                }
-                            }
-                        }
-                        Button("Finish gap") { spacing = true }
-                    }.font(.caption.bold()).padding(10).background(.black.opacity(0.72),in:RoundedRectangle(cornerRadius:10))
+                    Button("Finish gap") { spacing = true }
+                        .font(.subheadline.bold()).padding(.horizontal,12).frame(minHeight:44)
+                        .background(.black.opacity(0.72),in:RoundedRectangle(cornerRadius:10))
                 }
             }
             Spacer()
@@ -156,4 +167,103 @@ struct RaceReference: View {
     static let labels = ["Grid","The crab","The monkey","Launch","In the lead","The box","Eyes forward",
         "Approach","Pickup","The draw","Banana!","The reveal","The lead","Look back","Bounce",
         "Distracted","Overtaken","Double take","The chase","Run in","Photo finish","Winner"]
+}
+
+
+// From the kit's race.npz front tracks at each cut, rounded to cm.
+// A negative starting offset is shown as lining up behind the tape.
+struct RaceMark {
+    let crab: Int, monkey: Int, camera: String
+    init(_ s: Int, _ h: Int, _ c: String) { crab = s; monkey = h; camera = c }
+    var positions: String {
+        if crab == 0 && monkey == 0 { return "Both behind start line" }
+        return "Snappy \(crab) cm · Harambot \(monkey) cm"
+    }
+    static let shots: [RaceMark] = [
+        .init(0,0,"Front wide · 58 cm high"),
+        .init(0,0,"Front close on Snappy · 19 cm high"),
+        .init(0,0,"Front close on Harambot · 27 cm high"),
+        .init(0,0,"Front wide · 57 cm high"),
+        .init(24,38,"Snappy’s side · 55 cm high"),
+        .init(48,64,"High diagonal · 166 cm high"),
+        .init(84,103,"Front diagonal · 33 cm high"),
+        .init(98,119,"Snappy’s side · 35 cm high"),
+        .init(113,129,"Low diagonal · 26 cm high"),
+        .init(114,132,"Claw close-up · 33 cm high"),
+        .init(120,137,"Claw close-up · 24 cm high"),
+        .init(120,137,"Lock on claw · 41 cm high"),
+        .init(131,158,"Wide diagonal · 88 cm high"),
+        .init(130,170,"Wide diagonal · 84 cm high"),
+        .init(127,176,"Separate landing insert · 48 cm high"),
+        .init(132,167,"Front diagonal · 35 cm high"),
+        .init(149,160,"High diagonal · 164 cm high"),
+        .init(176,160,"Low reaction · 22 cm high"),
+        .init(185,164,"Side tracking · 104 cm high"),
+        .init(188,158,"High diagonal · 156 cm high"),
+        .init(193,162,"Overhead · centre the finish line"),
+        .init(207,175,"Past finish · 34 cm high")
+    ]
+}
+
+struct RaceShotList: View {
+    let current: Int
+    let straight: () -> Void
+    let choose: (Int) -> Void
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { reader in
+                List {
+                    Button {
+                        dismiss()
+                        straight()
+                    } label: {
+                        VStack(alignment:.leading,spacing:4) {
+                            Text(PartyShot.straight.rawValue).font(.headline)
+                            Text("From the line · no prop · open Timed take").font(.subheadline)
+                        }.frame(maxWidth:.infinity,alignment:.leading).padding(.vertical,6)
+                    }.accessibilityIdentifier("raceStraight")
+                    Section {
+                        ForEach(RaceMark.shots.indices,id: \.self) { i in
+                            let mark = RaceMark.shots[i]
+                            row(100+i, String(format:"%02d  ",i+1) + RaceReference.labels[i],
+                                mark.positions, mark.camera + (Race.Cut(shot:i+1).fast ? " · Traction sprint" : ""))
+                        }
+                    } header: {
+                        Text("22 shots · 2 m course")
+                    }
+                    Section("Optional · two-part runs outside the 22 shots") {
+                        ForEach(20...23,id: \.self) { id in
+                            row(id, id < 22 ? "Start + offer" : "Throw + finish",
+                                id < 22 ? "Both behind start line" : "Loaded Carry → throw → Traction sprint",
+                                id.isMultiple(of:2) ? "Track" : "High")
+                        }
+                    }
+                }
+                .listStyle(.plain)
+                .accessibilityIdentifier("raceList")
+                .onAppear { if current >= 100 { reader.scrollTo(current,anchor:.center) } }
+            }
+            .safeAreaInset(edge:.top,spacing:0) {
+                Text("Measure each robot’s front edge from the start line. Keep lanes 60 cm apart. Camera heights are approximate.")
+                    .font(.footnote).frame(maxWidth:.infinity,alignment:.leading).padding(14).background(.bar)
+            }
+            .navigationTitle("Race shots")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+    private func row(_ id: Int,_ title: String,_ marks: String,_ camera: String) -> some View {
+        Button { choose(id); dismiss() } label: {
+            HStack {
+                VStack(alignment:.leading,spacing:4) {
+                    Text(title).font(.headline)
+                    Text(marks).font(.subheadline)
+                    Text(camera).font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if id == current { Image(systemName:"checkmark.circle.fill").foregroundStyle(Color.coral) }
+            }.padding(.vertical,6).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("raceRow\(id)").id(id)
+    }
 }

@@ -1,6 +1,8 @@
 import Foundation
 
 enum Routine: String, CaseIterable, Identifiable {
+    // Film requests this versioned package explicitly. It never replaces manual Walk.
+    static let raceID = "race-traction-v1"
     case walk = "crab-hang3-walk-stride13-7v4-s0"
     case raisedWalk = "walk-claws-up-bench1"
     case grasp = "crab-hang3-grasp-block-drive-7v4-s0"
@@ -71,6 +73,8 @@ enum Routine: String, CaseIterable, Identifiable {
 struct Drive: Equatable {
     var fwd = 0.0, side = 0.0, turn = 0.0
     static let neutral = Drive()
+    // Both filmed passes and the timed straight use the walker's own heading correction.
+    static let raceSprint = Drive(fwd: 1)
     static func pad(x: Double, y: Double, speed: Double) -> Drive {
         let d = hypot(x,y)
         guard d.isFinite, d > 0.1 else { return .neutral }
@@ -197,6 +201,8 @@ struct Snapshot: Decodable {
     let stair_probe: Bool?
     let stair_film: Bool?
     let race_throw: Bool?
+    let race_sprint: String?
+    var hasRaceSprint: Bool { race_sprint == Routine.raceID && policies.contains(Routine.raceID) }
     let stair_stage: String?
     let stair_token: String?
     let power: SupplyStatus?
@@ -239,6 +245,7 @@ struct Snapshot: Decodable {
     var routines: [Routine] { Routine.available(in: policies) }
     var walking: Bool {
         mode == "policy" && (policy == Routine.walk.rawValue || policy == Routine.raisedWalk.rawValue ||
+            (policy == Routine.raceID && hasRaceSprint) ||
             (policy.flatMap(Routine.init(rawValue:))?.handover == true &&
                 handover?.owner == true && handover?.carrying == true))
     }
@@ -253,6 +260,22 @@ struct Snapshot: Decodable {
         if !controllable { return "—" }
         let value = min(torque_limit, power?.torque_cap ?? torque_limit)
         return String(format:"%g%%",Double(value)/10)
+    }
+    var driveCaption: String {
+        if released { return "Drive off" }
+        let context = switch mode {
+        case "hold": "Hold"
+        case "blend", "plan": "Transition"
+        case "policy" where walking: "Walk"
+        case "policy": "Policy"
+        default: "Live"
+        }
+        return "\(context) drive cap \(liveLimit)"
+    }
+
+    var walkTarget: String? {
+        guard walking, let c = command_si, c.count == 3, c.allSatisfy({ $0.isFinite }) else { return nil }
+        return String(format:"Target · forward %.1f  side %.1f cm/s  turn %.2f rad/s",100*c[0],100*c[1],c[2])
     }
     var controllable: Bool { ["hold","blend","plan","policy"].contains(mode) }
     // Voltage notifications are informational in every mode, including Film.
@@ -296,6 +319,27 @@ struct Snapshot: Decodable {
 }
 
 extension Snapshot {
+    // Hold cancels the handover and removes its actions. Recognize only the
+    // stationary, open, right-hand offer observed on the race controller.
+    // The operator must still check that the claw is empty.
+    var parkedRaceOffer: Bool {
+        guard recognized, mode == "hold", policy == nil, handover == nil, neutral_pose == nil,
+              race_throw == true, (stair_stage == nil || stair_stage == "ready"), warning == nil, !imuWaiting,
+              let gravity, gravity.count == 3, gravity[2] < -0.98,
+              let q, q.count == 22 else { return false }
+        let expected = ["LM":[-0.448,0.535,-1.707], "LR":[0.247,0.696,-2.485],
+                        "LF":[-1.008,-0.874,0.147,-1.296,-0.173],
+                        "RM":[0.440,-0.529,1.704], "RR":[-0.247,-0.700,2.493],
+                        "RF":[1.506,-3.140,1.215,-1.193,0.597]]
+        let angles = Dictionary(uniqueKeysWithValues: zip(joints,q))
+        return expected.allSatisfy { limb, goal in
+            goal.enumerated().allSatisfy { i, angle in
+                guard let actual = angles["\(limb)_J\(i)_joint"] else { return false }
+                return abs(actual-angle) < (i == 4 ? 0.07 : 0.13)
+            }
+        }
+    }
+
     var filmFault: Bool {
         warning != nil
     }

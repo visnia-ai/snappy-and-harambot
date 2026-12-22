@@ -11,6 +11,7 @@ enum PartyShot: String, CaseIterable {
     case stunts = "Take One"
     case solo = "Cue the music"
     case prop = "Knife entrance"
+    case straight = "3 m straight · Snappy only"
     var performance: Bool { self == .stunts || self == .solo || self == .prop }
     var routines: [Routine] { self == .stunts ? [.walk,.roll,.walk,.backflip] : [policy] }
     case entrance = "01 · Cold open"
@@ -29,7 +30,7 @@ enum PartyShot: String, CaseIterable {
         case .stunts: return .walk
         case .solo: return .wideDance
         case .hello: return .salute
-        case .through,.route: return .walk
+        case .straight,.through,.route: return .walk
         case .swing: return .smoothSwing
         case .dance: return .wideDance
         case .trick: return .backflip
@@ -37,19 +38,23 @@ enum PartyShot: String, CaseIterable {
         case .bye: return .bow
         }
     }
-    var seconds: Int {
+    var seconds: Double {
         switch self { case .stunts: return 27
+        case .straight: return 10.84
         case .solo: return 6
         case .prop,.route: return 7
         case .swing,.dance: return 8
         case .hello: return 4
         default: return 5 }
     }
+    // The manual timer uses whole seconds. A preset sends its exact duration to the Pi.
+    var timerSeconds: Int { Int(seconds.rounded(.up)) }
     var loaded: Bool { policy == .carryStride }
     var drives: Bool { policy == .walk || loaded }
     var summary: String {
         switch self {
         case .stunts: return "Walk → roll → turn back → backflip"
+        case .straight: return "Traction sprint · timed · leave room past the line"
         case .solo: return "Wide dance · 6 s then return to Hold"
         case .prop: return "Carry forward · 5.2 s then stop with grip"
         case .entrance: return "Automatic · Snappy’s right 2.5 s"
@@ -60,7 +65,9 @@ enum PartyShot: String, CaseIterable {
         }
     }
     func input(_ t: Double) -> Drive {
-        guard t >= 0.5 && t < Double(seconds) else { return .neutral }
+        // Start from confirmed Walk. Allow for the phone's 80 ms command interval.
+        if self == .straight { return t >= 0.42 && t < seconds ? .raceSprint : .neutral }
+        guard t >= 0.5 && t < seconds else { return .neutral }
         switch self {
         case .prop where t < 5.7: return Drive(fwd:0.55)
         case .stunts where t < 3.45: return Drive(fwd:0.7)
@@ -95,7 +102,7 @@ struct FilmPlan {
         shot = s
         mode = .timed
         lead = 3
-        action = s.seconds
+        action = s.timerSeconds
         tail = 2
     }
     var mode: TakeMode = .free
@@ -109,7 +116,7 @@ struct FilmPlan {
     func actionSeconds(for routine: Routine?) -> Double {
         if routine?.flip == true { return Double(flipVideoSeconds) }
         if shot == .solo { return 9.6 } // includes both posture changes in rehearsal
-        return routine?.scriptSeconds ?? Double(action)
+        return routine?.scriptSeconds ?? shot?.seconds ?? Double(action)
     }
 
     func duration(for routine: Routine?) -> Double? {
@@ -152,9 +159,10 @@ extension Remote {
         return v.allSatisfy { $0.isFinite && abs($0) < 0.0001 }
     }
     func shotHint(_ plan: FilmPlan) -> String? {
+        if plan.shot == .straight && state?.hasRaceSprint != true { return "Install the Traction sprint on Snappy" }
         if plan.shot?.drives == true && !freshForSteeringCue { return "Waiting for fresh steering feedback" }
         if let shot = plan.shot, shot.performance {
-            guard selected == shot.policy, plan.action == shot.seconds, plan.mode == .timed,
+            guard selected == shot.policy, plan.action == shot.timerSeconds, plan.mode == .timed,
                   let state, shot.routines.allSatisfy(state.routines.contains) else {
                 return "Select this performance again with the matching policies installed"
             }
@@ -214,6 +222,8 @@ private final class FilmLeg {
     private let returnPose: String?
     private let confirmedDrive: Int?
     private let lead, duration: Double
+    private var policyID: String { shot == .straight ? Routine.raceID : routine.id }
+    private var playbackID: String { shot == .straight ? Routine.raceID : routine.playbackID }
     private var lastTime = 0.0
     private var changed = 0.0
     private var requestFrame = 0
@@ -223,7 +233,7 @@ private final class FilmLeg {
         guard plan.mode != .plate, plan.shot != .stunts, robot.shotHint(plan) == nil, let selected = robot.selected else { return nil }
         shot = plan.shot
         if let shot {
-            guard plan.mode == .timed, selected == shot.policy, plan.action == shot.seconds,
+            guard plan.mode == .timed, selected == shot.policy, plan.action == shot.timerSeconds,
                   shot.loaded || (robot.state?.timed_return == true && robot.state?.neutral_pose == "down"),
                   robot.drive == .neutral else { return nil }
         }
@@ -317,16 +327,16 @@ private final class FilmLeg {
                 stage = .starting
                 changed = t
                 if routine.script || routine.flip { robot.run(routine,confirmed:routine) }
-                else { robot.run(routine,duration:duration) }
+                else { robot.run(routine,duration:duration,sprint:shot == .straight) }
             }
         case .starting:
             // A staged posture transition can take 9.3 s. Don't start the action clock
             // until both the reply and fresh telemetry identify our requested policy.
             guard age < 13, robot.holdID == origin,
-                  robot.pending == "policy" || (robot.pending.isEmpty && robot.message == "policy: to policy:" + routine.id)
+                  robot.pending == "policy" || (robot.pending.isEmpty && robot.message == "policy: to policy:" + policyID)
             else { cancel(robot); return }
             if state.mode == "hold" && !sawBlend && age < 2 { return }
-            guard state.policy == routine.playbackID else { cancel(robot); return }
+            guard state.policy == playbackID else { cancel(robot); return }
             if state.mode == "blend" { sawBlend = true; return }
             guard state.mode == "policy" else { cancel(robot); return }
             if robot.ready && state.frames > requestFrame {
@@ -341,7 +351,7 @@ private final class FilmLeg {
                 } else if robot.canRun && robot.holdID != origin && state.note == "done, returned " + pose {
                     stage = .done
                 } else if (!routine.flip && age > duration + 2.5) || !robot.ready || state.mode != "policy" ||
-                            state.policy != routine.playbackID || robot.holdID != origin {
+                            state.policy != playbackID || robot.holdID != origin {
                     cancel(robot)
                 }
                 if let value = automatic ?? shot.flatMap({ $0.drives ? $0.input(age) : nil }) {
@@ -356,7 +366,7 @@ private final class FilmLeg {
                 }
                 return
             }
-            guard robot.ready, state.mode == "policy", state.policy == routine.playbackID,
+            guard robot.ready, state.mode == "policy", state.policy == playbackID,
                   robot.holdID == origin else { cancel(robot); return }
             if age >= duration {
                 stage = .holding

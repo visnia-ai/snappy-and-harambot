@@ -8,11 +8,11 @@ cat Snappy/Remote.swift > "$tmp/Remote.swift"
 cat >> "$tmp/Remote.swift" <<'SWIFT'
 
 extension Remote {
-    func replayFrame(_ data: [String:Any], accept: Routine?) throws {
+    func replayFrame(_ data: [String:Any], accept: Routine?, acceptedID: String? = nil) throws {
         if let accept {
             precondition(pending == "policy")
             pending = ""
-            message = "policy: to policy:" + accept.id
+            message = "policy: to policy:" + (acceptedID ?? accept.id)
         }
         update(try JSONDecoder().decode(Snapshot.self, from: JSONSerialization.data(withJSONObject: data)))
     }

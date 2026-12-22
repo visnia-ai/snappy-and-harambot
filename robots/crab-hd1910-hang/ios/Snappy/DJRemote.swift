@@ -19,7 +19,7 @@ final class DJRemote {
         let tick, stand_id: Int?
         let state, message, stage, reason: String?
         let dj_version, ready_seconds: Int?
-        let can_walk: Bool?
+        let can_walk, race_walk: Bool?
         let running, torque_off, arm_reach, extended: Bool?
     }
 
@@ -33,6 +33,10 @@ final class DJRemote {
     private var stand: Int?
     private var stamp: Int?
     private var lastPing = 0.0
+    private var retry: Task<Void,Never>?
+    private var attempts = 0
+    private(set) var raceSupported = false
+    private(set) var generation = 0
     private var version = 0
     private var running = false
     private var watch: Task<Void, Never>?
@@ -134,19 +138,23 @@ final class DJRemote {
         }
         #endif
         guard !connected, !powered || savedPairing == nil || pairing == savedPairing else { return }
+        retry?.cancel()
+        retry = nil
+        generation += 1
+        let epoch = generation
         self.pairing = pairing
         enabled = true
         status = "Connecting to Harambot…"
         FilmDiagnostics.record("harambot connecting")
-        link = makeLink(pairing, { [weak self] data in self?.receive(data, pairing) },
-                        { [weak self] message in self?.fail(message) })
+        link = makeLink(pairing, { [weak self] data in if self?.generation == epoch { self?.receive(data, pairing) } },
+                        { [weak self] message in if self?.generation == epoch { self?.fail(message,retryable:message != DJLink.untrusted) } })
         let start = now
         watch = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
                 guard !Task.isCancelled, let self else { return }
-                if self.stamp == nil ? self.now-start > 4 : self.now-self.lastPing > 0.35 {
-                    self.fail("Lost Harambot link.")
+                if self.stamp == nil ? self.now-start > 6 : self.now-self.lastPing > 0.85 {
+                    self.fail("Lost Harambot link.", retryable:true)
                     return
                 }
                 if let deadline = self.stopDeadline, self.now >= deadline {
@@ -169,6 +177,7 @@ final class DJRemote {
             stamp = t
             lastPing = now
             version = v
+            raceSupported = r.race_walk == true
             self.running = running
             setTorque(.unknown)
             status = v == 2 ? "Update DJ service · Stop available for active Stand" :
@@ -195,6 +204,15 @@ final class DJRemote {
         case "ready", "state":
             guard !stopping, stamp != nil, running else { return }
             walkAllowed = r.can_walk == true
+            // During acceleration Harambot revokes the Stand ID before Walk begins.
+            // Keep the existing drive alive, without authorizing a new launch.
+            if r.state == "stand", r.stand_id == nil, walkAllowed, raceSpeed != 0,
+               now < raceUntil, stage == "stand" || stage == "accelerating" {
+                stand = nil
+                stage = "accelerating"
+                status = "Harambot starting Walk"
+                return
+            }
             if r.state == "walk", walkAllowed {
                 stage = "walk"
                 stand = nil
@@ -242,9 +260,16 @@ final class DJRemote {
             }
             if next != "playing" && next != "ready" { performing = false }
         case "ping":
-            guard let t = r.tick, let previous = stamp, t > previous, now-lastPing < 0.35 else {
-                fail("Stale DJ link."); return
+            guard let t = r.tick, let previous = stamp, t > previous, now-lastPing < 0.85 else {
+                fail("Stale DJ link.",retryable:true); return
             }
+            if now-lastPing >= 0.35 {
+                FilmDiagnostics.record("harambot ping gap ms " + String(Int((now-lastPing)*1000)))
+                raceUntil = 0
+                raceSpeed = 0
+                raceLook = 0
+            }
+            attempts = 0
             stamp = t
             lastPing = now
             if !performing { neutral() }
@@ -260,6 +285,7 @@ final class DJRemote {
     private var raceSpeed = 0.0
     private var walkAllowed = false
     var raceStand: Bool { current && stage == "stand" && walkAllowed }
+    var raceStarting: Bool { running && fresh && !stopping && stage == "accelerating" && walkAllowed && raceSpeed != 0 && now < raceUntil }
     var raceWalk: Bool { running && fresh && !stopping && stage == "walk" && walkAllowed }
     private var raceLook = 0.0
     func raceDrive(_ speed: Double, look: Double = 0) {
@@ -270,7 +296,7 @@ final class DJRemote {
         if changed { neutral() }
     }
     private func neutral() {
-        if let stamp, raceSpeed != 0, now < raceUntil, raceStand || raceWalk {
+        if let stamp, raceSpeed != 0, now < raceUntil, raceStand || raceWalk || raceStarting {
             link?.send(["type":"heartbeat", "tick":stamp, "direction":raceSpeed < 0 ? "backward" : "forward", "speed":abs(raceSpeed), "look":raceLook])
         } else {
             raceSpeed = 0
@@ -313,12 +339,27 @@ final class DJRemote {
         performing = false
     }
 
-    private func fail(_ message: String) {
+    private func fail(_ message: String, retryable: Bool = false) {
         closeLink()
         status = message + (powered ? " Torque unverified · reconnect." : "")
-        FilmDiagnostics.record("harambot link lost")
+        let cause = message == DJLink.connectionClosed ? "peer closed" :
+            message == "Lost Harambot link." ? "heartbeat timeout" : retryable ? "transport" : "session"
+        FilmDiagnostics.record("harambot link lost · " + cause)
+        guard retryable, enabled, attempts < 3, let pair = pairing, pair == loadPairing() else { return }
+        attempts += 1
+        status = "Reconnecting Harambot · " + String(attempts) + "/3"
+        retry = Task { [weak self] in
+            try? await Task.sleep(for:.milliseconds(650))
+            guard !Task.isCancelled, let self, self.enabled, !self.connected else { return }
+            self.connect(pair)
+        }
     }
     func suspend() { fail("Reconnect DJ after interruption.") }
+    func resumeNeutral() {
+        guard enabled, !connected, let pair = pairing, pair == loadPairing() else { return }
+        attempts = 0
+        connect(pair)
+    }
     func disconnect() {
         guard !powered else { return }
         closeLink()
@@ -327,6 +368,10 @@ final class DJRemote {
         FilmDiagnostics.record("harambot disconnected")
     }
     private func closeLink() {
+        retry?.cancel()
+        retry = nil
+        generation += 1
+        raceSupported = false
         raceSpeed = 0
         walkAllowed = false
         raceLook = 0

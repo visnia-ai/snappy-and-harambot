@@ -50,6 +50,7 @@ struct FilmView: View {
                 FilmDiagnostics.record(robot.online ? "snappy link online" : "snappy link offline")
             }
             .onChange(of: robot.state?.mode, initial: true) {
+                FilmDiagnostics.record("snappy mode " + (robot.state?.mode ?? "offline"))
                 FilmDiagnostics.record("snappy Hold " + (robot.state?.mode == "hold" ? "present" : "absent"))
             }
             .onChange(of: robot.owns, initial: true) {
@@ -66,7 +67,10 @@ struct FilmView: View {
             .onChange(of: phase) {
                 if phase != .active {
                     take.stop()
-                    if take.dj.connected { take.dj.suspend() }
+                    if take.dj.enabled { take.dj.suspend() }
+                } else if raceMode {
+                    take.dj.resumeNeutral()
+                    if take.issue != nil && !take.busy { Task { await take.prepareCamera() } }
                 }
             }
     }
@@ -88,7 +92,7 @@ struct FilmView: View {
                         !take.format.isEmpty && take.plan.mode != .plate {
                         if let shot = take.plan.shot, shot.performance {
                             PerformanceGuide(shot:shot)
-                        } else {
+                        } else if take.plan.shot != .straight {
                             V7Guide(framing: $framing)
                         }
                     }
@@ -103,7 +107,13 @@ struct FilmView: View {
                 }
             }
             if raceMode {
-                RacePanel(robot:robot, take:take, guide:framingRace, library:{ showTakes = true }, setup:{ djSheet = true }, back:{ raceMode = false })
+                RacePanel(robot:robot, take:take, guide:framingRace, library:{ showTakes = true }, setup:{ djSheet = true },
+                          straight: {
+                              robot.selected = .walk
+                              take.plan.choose(.straight)
+                              take.notice = nil
+                              raceMode = false
+                          }, back:{ raceMode = false })
                     .padding()
             } else {
                 controls.padding(.horizontal,16).padding(.vertical,8)
@@ -269,6 +279,8 @@ struct FilmView: View {
                 if take.plan.mode == .timed {
                     Stepper("Video only · \(take.plan.flipVideoSeconds) s",value:$take.plan.flipVideoSeconds,in:1...60)
                 }
+            } else if take.plan.shot == .straight {
+                Text(String(format:"Walk · %.2f s", PartyShot.straight.seconds))
             } else if let seconds = robot.selected?.scriptSeconds {
                 Text(String(format:"Choreography · %.2f s",seconds))
             } else {
@@ -335,7 +347,8 @@ struct FilmView: View {
                     if let s = take.plan.shot { Text(s.summary).font(.footnote.bold()) }
                     Text("1× · " + take.format).font(.caption.bold())
                     if take.plan.mode == .timed {
-                        let length = robot.selected?.scriptSeconds.map { String(format:"%.2f",$0) } ?? "\(take.plan.action)"
+                        let seconds = take.plan.actionSeconds(for:robot.selected)
+                        let length = seconds == seconds.rounded() ? String(Int(seconds)) : String(format:"%.2f",seconds)
                         let action = robot.selected?.flip == true ? "Flip + landing" : "\(length) s action"
                         Text("\(take.plan.lead) s lead  ·  \(action)  ·  \(take.plan.tail) s tail")
                             .font(.subheadline.monospacedDigit())
@@ -446,9 +459,10 @@ struct FilmView: View {
                                 Button("Save to Photos") { Task { await take.save(url) } }
                             }
                         }.buttonStyle(.borderless)
-                            .disabled(take.busy || robot.owns || take.dj.powered)
+                            .disabled(!take.canExport)
                     }
                 }
+                if !take.canExport { Text("Finish recording and leave Snappy in Hold and Harambot in Stand to share.") }
                 if let notice = take.notice { Text(notice).font(.footnote) }
                 if FileManager.default.fileExists(atPath: FilmDiagnostics.url.path) {
                     ShareLink(item: FilmDiagnostics.url) {

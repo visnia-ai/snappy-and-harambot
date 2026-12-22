@@ -59,7 +59,7 @@ struct Details: View {
                 if let s = robot.state {
                     Section("Feedback") {
                         Text(s.warning ?? s.note)
-                        Text("Live limit \(s.liveLimit) · \(s.overruns) late frames")
+                        Text("\(s.driveCaption) · \(s.overruns) late frames")
                         if let t = s.maximumServoTemperature, let v = s.minimumServoVoltage {
                             Text("Hottest servo \(t) °C · servo minimum \(v, specifier: "%.1f") V")
                         }

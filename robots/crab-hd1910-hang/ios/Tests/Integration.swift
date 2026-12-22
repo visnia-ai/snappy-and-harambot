@@ -15,6 +15,7 @@ import Foundation
         precondition(Drive.pad(x:0.03,y:0,speed:1) == .neutral)
         precondition(Drive.pad(x:1,y:0,speed:0.5).turn == -0.5)
         precondition(Drive.pad(x:0,y:-1,speed:0.5).fwd == 0.5)
+        precondition(Drive.pad(x:0,y:-1,speed:1).fwd == 1)
         let diagonal = ArmInput.pad(x:3,y:-4)
         precondition(ArmInput.pad(x:0.14,y:-0.98).axes == [0,0.98,0,0])
         precondition(ArmInput.pad(x:0,y:1).axes == [0,-1,0,0])
@@ -94,6 +95,10 @@ import Foundation
         }
         precondition(remote.powerTraceFile == nil)
         precondition(remote.canHold && remote.canLower && !remote.canRun && !remote.canArm)
+        precondition(remote.canReclaim)
+        remote.reclaimHold()
+        precondition(!remote.owns && remote.pending == "hold")
+        try await wait("reclaim after acknowledged Hold and fresh telemetry") { remote.canRun && remote.owns }
         remote.lower()
         try await wait("Pi confirms lowering") { remote.state?.lowering == true }
         precondition(!remote.canArm && !remote.canLower && !remote.canHold && remote.canStop)
@@ -190,11 +195,13 @@ import Foundation
         precondition(remote.runPercent(.carryStride) == 100 && remote.runPercent(.rave) == 51)
         try await wait("claws-up walk enables steering") { remote.steering && remote.state?.policy == Routine.raisedWalk.id }
         precondition(remote.state?.liveLimit == "100%")
+        precondition(remote.state?.driveCaption == "Walk drive cap 100%")
         remote.steer(Drive(side:0.25))
         try await wait("claws-up sidestep received") { remote.state?.note == "raised sidestep" }
         remote.hold()
         try await wait("raised Hold cancels steering") { remote.canRun && !remote.steering && remote.drive == .neutral }
         precondition(remote.state?.liveLimit == "30%")
+        precondition(remote.state?.driveCaption == "Hold drive cap 30%" && remote.state?.walkTarget == nil)
         for r in Routine.allCases where !r.script { precondition(remote.runPercent(r) == 100) }
         remote.selected = .roll
         precondition(remote.canConfirmRun && remote.filmHint == nil)
@@ -284,7 +291,7 @@ import Foundation
         remote.aim(.still)
         try await wait("arm release preserves walking") { remote.state?.note == "arm stopped" }
         remote.release()
-        precondition(PartyShot.allCases.count == 13)
+        precondition(PartyShot.allCases.count == 14)
         precondition(PartyShot.allCases.filter(\.loaded) == [.prop,.entrance,.cake])
         precondition(PartyShot.route.input(2) == Drive(side:-0.5))
         precondition(PartyShot.route.input(3.5) == .neutral)

@@ -32,6 +32,7 @@ final class Remote: ObservableObject {
         let frame: Int
         let boot: String?
         var acknowledged = false
+        var reclaim = false
     }
     private var telemetryHold: TelemetryHold?
     // A take cannot start on a different Hold after a fault or reconnect.
@@ -82,6 +83,27 @@ final class Remote: ObservableObject {
     var steering: Bool { ready && owns && state?.walking == true }
     var carrying: Bool { steering && state?.handover?.carrying == true }
     var canOffer: Bool { canRun && state?.neutral_pose != nil }
+    var raceManualReady: Bool {
+        guard let s = state else { return false }
+        return ready && owns && freshForSteeringCue && drive == .neutral && armInput == .still &&
+            s.missing.isEmpty && !s.imuWaiting && !s.lowering && s.shutdown_pending != true
+    }
+    func raceOffer() {
+        guard raceManualReady, canOffer, let s = state, s.neutral_pose == "down",
+              s.handover == nil, s.routines.contains(.carryStride) else { return }
+        selected = .carryStride
+        run(.carryStride)
+    }
+    func raceClawsDown() {
+        guard raceManualReady, let s = state else { return }
+        if let h = s.handover {
+            guard s.mode == "policy", h.owner, ["ready","open"].contains(h.phase),
+                  h.actions.contains("finish") else { return }
+            handover("finish")
+        } else if canRun && (s.neutral_pose == "up" || s.parkedRaceOffer) {
+            posture("home")
+        }
+    }
     func runPercent(_ routine: Routine) -> Int? {
         if routine == .roll { return state?.roll_percent }
         if routine == .backflip { return state?.backflip_percent }
@@ -179,7 +201,7 @@ final class Remote: ObservableObject {
         owns = false
         drive = .neutral
         sending = false
-        nextTry = now+2
+        nextTry = now + (recognized && loss != nil ? 0.6 : 2)
         guard let trace = powerTrace.finish(loss, now: now, lastFrame: lastFrame) else { return }
         powerTraceWriter.async { [weak self, archive = powerTraceArchive] in
             let entries = try? archive.save(trace)
@@ -347,13 +369,33 @@ final class Remote: ObservableObject {
         confirmTelemetryHold()
     }
 
+    var canReclaim: Bool {
+        guard let s = state else { return false }
+        return !owns && ready && canHold && s.mode == "hold" && s.leftOn.isEmpty &&
+            s.torque_unknown.isEmpty && !s.imuWaiting && s.missing.isEmpty && s.shutdown_pending != true
+    }
+
+    func reclaimHold() {
+        guard canReclaim, let state else { return }
+        drive = .neutral
+        armInput = .still
+        telemetryHold = .init(frame:state.frames,boot:state.power?.boot_id,reclaim:true)
+        request("hold")
+    }
+
     private func confirmTelemetryHold() {
-        guard let recovery = telemetryHold, recovery.acknowledged, online, owns,
+        guard let recovery = telemetryHold, recovery.acknowledged, online, owns || recovery.reclaim,
               let state, state.frames > recovery.frame, state.mode == "hold",
               !state.lowering, state.leftOn.isEmpty, state.torque_unknown.isEmpty else { return }
         telemetryHold = nil
         pending = ""
-        message = "Hold confirmed after telemetry stalled."
+        if recovery.reclaim {
+            guard canReclaim else { return }
+            owns = true
+            message = "Snappy control restored · holding"
+        } else {
+            message = "Hold confirmed after telemetry stalled."
+        }
     }
 
     private func send(_ fields: [String:Any], pulse: Bool = false) {
@@ -412,12 +454,18 @@ final class Remote: ObservableObject {
     func run() {
         if let selected, !selected.confirmedRun { run(selected,duration:timedTrial ? 8 : nil) }
     }
-    func run(_ r: Routine, duration:Double? = nil, confirmed:Routine? = nil) {
+    func run(_ r: Routine, duration:Double? = nil, confirmed:Routine? = nil, sprint:Bool = false) {
         guard canRun, state?.routines.contains(r) == true else { return }
+        if sprint {
+            guard r == .walk, let duration, (1.0...10.84).contains(duration),
+                  state?.hasRaceSprint == true, state?.timed_return == true, state?.neutral_pose == "down",
+                  freshForSteeringCue, owns, drive == .neutral else { return }
+        }
         if r.confirmedRun && (confirmed != r || !canConfirmRun || duration != nil || selected != r) { return }
         if r.handover && (!canOffer || duration != nil) { return }
         release()
         var fields: [String:Any] = ["name":r.id,"seconds":seconds,"open_loop":r.script]
+        if sprint { fields["name"] = Routine.raceID; fields["confirm_race"] = true }
         if r == .roll { fields["confirm_roll"] = true }
         if r == .backflip { fields["confirm_backflip"] = true }
         if r == .recover { fields["confirm_recovery"] = true }
@@ -465,10 +513,11 @@ final class Remote: ObservableObject {
         if carrying { packet["arm"] = armInput.axes }
         return packet
     }
-    func raceThrow() {
+    func raceThrow(followedBySprint: Bool) {
         guard carryStill, state?.race_throw == true,
               state?.handover?.actions.contains("drop_return") == true else { return }
-        request("grasp",["action":"race_throw","confirmed":true])
+        if followedBySprint && state?.hasRaceSprint != true { return }
+        request("grasp",["action":followedBySprint ? "race_throw_sprint" : "race_throw","confirmed":true])
     }
     func handover(_ action:String) {
         guard ready, let h = state?.handover, h.actions.contains(action),

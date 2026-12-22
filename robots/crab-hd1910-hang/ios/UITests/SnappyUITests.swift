@@ -60,6 +60,31 @@ final class SnappyUITests: XCTestCase {
         #endif
     }
 
+    // Each flip needs a fresh standing pose. The servo fixture cannot simulate a landing.
+    func testSingleTapFlips() throws {
+        #if targetEnvironment(simulator)
+        for title in ["Backflip","Barrel roll"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-simulatedPi","-filmFixture"]
+            app.launch()
+            let slider = app.buttons["armSlider"]
+            XCTAssertTrue(slider.waitForExistence(timeout:10))
+            slider.coordinate(withNormalizedOffset:CGVector(dx:0.08,dy:0.5))
+                .press(forDuration:0.1,thenDragTo:slider.coordinate(withNormalizedOffset:CGVector(dx:0.96,dy:0.5)))
+            XCTAssertTrue(app.buttons["stop"].waitForExistence(timeout:4))
+            app.buttons["choosePolicy"].tap()
+            XCTAssertTrue(app.buttons[title].waitForExistence(timeout:3))
+            app.buttons[title].tap()
+            XCTAssertTrue(app.staticTexts["Run drive cap 100%"].waitForExistence(timeout:3))
+            app.buttons["runPolicy"].tap()
+            XCTAssertFalse(app.alerts.firstMatch.exists)
+            XCTAssertTrue(app.staticTexts["Policy drive cap 100%"].waitForExistence(timeout:4))
+            app.buttons["stop"].tap()
+            app.terminate()
+        }
+        #endif
+    }
+
     func testBatchMenu() throws {
         #if targetEnvironment(simulator)
         let app = XCUIApplication()
@@ -101,14 +126,26 @@ final class SnappyUITests: XCTestCase {
                 try tap(title)
             }
             let percent = title == "Crab Rave · full" ? 51 : 100
-            XCTAssertTrue(app.staticTexts["Selected limit \(percent)%"].waitForExistence(timeout:4))
-            try tap("runPolicy")
-            XCTAssertFalse(app.alerts.firstMatch.exists)
+            XCTAssertTrue(app.staticTexts["Run drive cap \(percent)%"].waitForExistence(timeout:4))
+            XCTAssertTrue(app.buttons["runPolicy"].isEnabled)
         }
         try tap("choosePolicy")
         try tap("Carry · long step")
-        XCTAssertTrue(app.staticTexts["Selected limit 100%"].waitForExistence(timeout:3))
+        XCTAssertTrue(app.staticTexts["Run drive cap 100%"].waitForExistence(timeout:3))
         XCTAssertTrue(app.buttons["graspOffer"].waitForExistence(timeout:3))
+        try tap("choosePolicy")
+        try tap("Walk")
+        XCTAssertTrue(app.staticTexts["Max stick input"].waitForExistence(timeout:3))
+        XCTAssertTrue(app.staticTexts["Hold drive cap 30%"].waitForExistence(timeout:3))
+        try tap("runPolicy")
+        XCTAssertTrue(app.staticTexts["Walk drive cap 100%"].waitForExistence(timeout:5))
+        try tap("hold")
+        XCTAssertTrue(app.staticTexts["Hold drive cap 30%"].waitForExistence(timeout:4))
+        try tap("choosePolicy")
+        try tap("Crab Rave")
+        try tap("Crab Rave · full")
+        try tap("runPolicy")
+        XCTAssertFalse(app.alerts.firstMatch.exists)
         try tap("stop")
         XCTAssertTrue(slider.waitForExistence(timeout:4))
         #else

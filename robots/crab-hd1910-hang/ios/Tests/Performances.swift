@@ -1,6 +1,51 @@
 import Foundation
 
 extension FilmReplay {
+    @MainActor static func testStraight(_ hold: URL, plan: FilmPlan) throws {
+        let source = try JSONSerialization.jsonObject(with: Data(contentsOf:hold)) as! [String:Any]
+        for cancel in [false,true] {
+            let robot = Remote()
+            try robot.replayHold(hold)
+            var frame = source
+            frame["policies"] = [Routine.walk.id]
+            frame["frames"] = 100
+            try robot.replayFrame(frame,accept:nil)
+            robot.selected = .walk
+            precondition(FilmMotion(robot,plan:plan) == nil)
+            frame["policies"] = [Routine.walk.id,Routine.raceID]
+            frame["race_sprint"] = Routine.raceID
+            frame["frames"] = 101
+            try robot.replayFrame(frame,accept:nil)
+            guard let motion = FilmMotion(robot,plan:plan) else { fatalError("Straight refused") }
+            // 40 ms Film ticks. The policy clock starts after the blend.
+            var requested = 0
+            for i in 0...385 {
+                frame["frames"] = 102 + i*2
+                if i == 76 {
+                    frame["mode"] = "blend"
+                    frame["policy"] = Routine.raceID
+                    frame["neutral_pose"] = nil
+                }
+                if i == 84 { frame["mode"] = "policy" }
+                if i == 355 { frame["mode"] = "blend"; frame["note"] = "returning down" }
+                if i == 385 {
+                    frame["mode"] = "hold"
+                    frame["neutral_pose"] = "down"
+                    frame["note"] = "done, returned down"
+                    frame["policy"] = nil
+                }
+                try robot.replayFrame(frame,accept:i == 76 ? .walk : nil,acceptedID:Routine.raceID)
+                motion.advance(robot,at:Double(i)/25,recording:!cancel || i != 130)
+                if robot.pending == "policy" { requested += 1 }
+                let active = (95..<355).contains(i) && !(cancel && i >= 130)
+                precondition(robot.drive == (active ? Drive(fwd:1) : .neutral), "Drive at tick \(i)")
+                if cancel && i >= 130 { precondition(motion.stage == .interrupted) }
+            }
+            precondition(requested == 1 && motion.stage == (cancel ? .interrupted : .done))
+        }
+        print("PASS timed straight from Hold through Walk and return, camera interruption without restart")
+    }
+
     @MainActor static func testPerformances(_ hold: URL) throws {
         var heading = FilmHeading()
         precondition(heading.update([[0,0,0,0]]))
@@ -11,6 +56,19 @@ extension FilmReplay {
         let robot = Remote()
         try robot.replayHold(hold)
         var plan = FilmPlan()
+        plan.choose(.straight)
+        precondition(plan.mode == .timed && plan.shot?.policy == .walk)
+        precondition(plan.actionSeconds(for: .walk) == 10.84)
+        precondition(plan.duration(for:.walk) == 15.84)
+        for frame in 0...550 {
+            let drive = PartyShot.straight.input(Double(frame) / 50)
+            let expected = (21..<542).contains(frame) ? 1.0 : 0.0
+            precondition(drive.packet["fwd"] as? Double == expected)
+            precondition(drive.packet["side"] as? Double == 0)
+            precondition(drive.packet["turn"] as? Double == 0)
+        }
+        print("PASS 3 m straight, timed Walk, neutral entry and exit, 521 straight command frames")
+        try testStraight(hold, plan:plan)
         plan.choose(.stunts)
         precondition(StuntApproval(robot) == nil && FilmMotion(robot,plan:plan) == nil)
         precondition(PartyShot.prop.input(0.5) == Drive(fwd:0.55) && PartyShot.prop.input(5.7) == .neutral)

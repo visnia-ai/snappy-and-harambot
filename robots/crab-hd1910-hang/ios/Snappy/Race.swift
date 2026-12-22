@@ -7,11 +7,12 @@ struct Race {
         case sprint = "Sprint", finish = "Finishing", done = "Finished", abort = "Stopped"
     }
     enum Action: Equatable {
-        case withdraw, film, wait, walk(Double), steer(Double), offer, lift, release, toss, stop, finish
+        case withdraw, film, wait, walk(Double), sprint(Double), steer(Drive), offer, lift, release, toss, stop, finish
     }
     struct Feedback {
         var healthy = true, standing = true, walking = false, returned = false
         var snappyWalking = false, settled = false, gripWarning = false
+        var snappySprinting = false
         var hand: String?
         var filming = true
     }
@@ -38,6 +39,8 @@ struct Race {
             }
         }
         var loaded: Bool { self == .reveal || self == .toss }
+        var fast: Bool { self == .pass || self == .chase || self == .finish }
+        var needsSprint: Bool { self == .master || fast }
         var setup: String {
             switch self {
             case .master: return ""
@@ -51,17 +54,20 @@ struct Race {
             case .reveal: return "12A empty → load off camera → 12B Carry · no throw"
             case .toss: return "Loaded Carry · clear landing area · throw then Hold"
             case .retreat: return "Snappy still · clear 30 cm behind Harambot"
-            case .pass: return "Harambot 20 cm ahead · Snappy passes in 3 s"
+            case .pass: return "Traction pass · Harambot stays in Stand"
             case .reaction: return "Both standing · Harambot looks down then up"
-            case .chase: return "Snappy ahead · both run for 4 s"
-            case .finish: return "Start Snappy 25 cm and Harambot 55 cm short of tape"
+            case .chase: return "Traction chase · both run · allow space past tape"
+            case .finish: return "Traction finish · leave space past the line"
             }
         }
         var seconds: Double {
             switch self {
             case .portrait: return 1.6
-            case .launch,.pass,.finish: return 3
-            case .lead,.chase: return 4
+            case .launch: return 3
+            case .lead: return 4
+            case .pass: return 2.10
+            case .chase: return 2.72
+            case .finish: return 1.76
             case .approach: return 2.5
             default: return 0
             }
@@ -93,7 +99,7 @@ struct Race {
                 if cut == .reveal && !preload { return enter(.ready,t,.offer) }
                 guard f.settled && f.hand == "carry" else { break }
                 return enter(.carry,t)
-            default: return enter(.slow,t,.walk(cut.seconds))
+            default: return enter(.slow,t,cut.fast ? .sprint(cut.seconds) : .walk(cut.seconds))
             }
         case .slow:
             if cut == .retreat {
@@ -107,20 +113,16 @@ struct Race {
                 if openingAt == nil {
                     guard f.standing else { break }
                     openingAt = t
-                    if [.launch,.lead,.chase].contains(cut) {
+                    if [.launch,.lead,.chase,.finish].contains(cut) {
                         partnerStart = t
-                        partnerSpeed = cut == .chase ? 0.12 : openingSpeed
+                        partnerSpeed = cut.fast ? 0.12 : openingSpeed
                     }
                 }
                 let walkAge = t - (openingAt ?? t)
-                if cut == .finish && partnerStart == nil && walkAge >= 1.6 {
-                    guard f.standing else { break }
-                    partnerStart = t
-                    partnerSpeed = 0.12
-                }
-                if cut == .pass { look = walkAge < 2.4 ? 0.42 : 0 }
+                if cut == .pass { look = walkAge < 1.6 ? 0.42 : 0 }
                 if cut == .launch && walkAge < 0.2 { return .wait }
-                return .steer(cut == .portrait ? 0.3 : [.pass,.chase,.finish].contains(cut) ? 1 : speed)
+                if cut.fast { return walkAge >= Self.centre ? .steer(.raceSprint) : .wait }
+                return .steer(Drive(fwd: cut == .portrait ? 0.3 : speed))
             }
             if let began = openingAt {
                 guard t-began >= cut.seconds-0.4,
@@ -132,7 +134,7 @@ struct Race {
             if age < 3 { return .wait }
         case .finish:
             if partnerStart != nil {
-                if age < 3 { return .wait }
+                if t - (partnerStart ?? t) < 3.6 { return .wait }
                 partnerStart = nil
                 partnerSpeed = 0
                 brakedAt = t
@@ -151,7 +153,7 @@ struct Race {
         case .carry:
             guard f.hand == "carry" else { break }
             if age >= (cut == .reveal ? 1.2 : 2.2) { return enter(.settle,t,.release) }
-            return age >= 0.2 ? .steer(0.55) : .wait
+            return age >= 0.2 ? .steer(Drive(fwd: 0.55)) : .wait
         case .settle:
             guard f.hand == "carry" else { break }
             if f.settled && age > 0.6 {
@@ -176,13 +178,25 @@ struct Race {
     // 52 cm. Here both lanes use elapsed time, not measured distance.
     let metres: Int
     private var speedIndex: Int { min(4,max(0,Int((speed*20).rounded())-6)) }
-    var opening: Double { [16.4,14.2,12.5,11.6,10.8][speedIndex] }
-    private var openingSpeed: Double { [1.415,1.48,1.55,1.57,1.61][speedIndex] / opening }
+    // At the extremes the opening walk can yaw across the lane before the
+    // sprint establishes its heading. Keep the requested launch, then use
+    // the straighter 40% approach to the prop mark in the continuous run.
+    var opening: Double { [13.2,12.8,12.5,12.5,12.08][speedIndex] }
+    private func openingDrive(_ elapsed: Double) -> Drive {
+        let approachAt = speedIndex == 3 ? 1.12 : 2.78
+        return Drive(fwd: elapsed < approachAt ? speed : 0.4)
+    }
+    private var openingSpeed: Double {
+        if cut == .master { return 1.55 / opening }
+        return [1.415/16.4,1.48/14.2,1.55/12.5,1.57/11.6,1.61/10.8][speedIndex]
+    }
     private(set) var look = 0.0
-    private var leadDistance: Double { 1.64 }
-    var passPause: Double { metres == 2 ? 5.2 : 4.6 }
-    var sprintSide: Double { side }
-    private var side = 0.0
+    // Both recorded master runs include the approach and throw. About
+    // 1.13 m is already covered by the time the claws return to Hold.
+    static let centre = 0.42
+    static func sprintSeconds(_ metres: Int) -> Double { metres == 2 ? 4.00 : 7.24 }
+    static let passPause = 3.04
+    var pursuit: Double { metres == 2 ? 5.2 : 8.6 }
     private var sprintStart: Double?
     private var openingAt: Double?
     private var brakedAt: Double?
@@ -191,7 +205,8 @@ struct Race {
     private var partnerStart: Double?
     private var partnerSeen = false
     private(set) var partnerSpeed = 0.0
-    var duration: Double { metres == 2 ? 6.4 : 14.2 }
+    var duration: Double { Self.sprintSeconds(metres) }
+    var sprintExpected: Bool { phase == .sprint || (phase == .slow && cut.fast) }
     init(speed: Double, metres: Int = 2, loaded: Bool = false, cut: Cut = .master) {
         self.cut = cut
         preload = loaded
@@ -212,6 +227,9 @@ struct Race {
         guard f.healthy, t >= last, t-last < 0.32, (0.3...0.5).contains(speed),
               f.standing || f.walking, !f.gripWarning else { return enter(.abort,t,.stop) }
         last = t
+        if f.snappyWalking && f.snappySprinting != sprintExpected {
+            return enter(.abort,t,.stop)
+        }
         let age = t - since
         if !f.standing && ![.slow,.sprint,.offer,.finish].contains(phase) {
             return enter(.abort,t,.stop)
@@ -243,7 +261,8 @@ struct Race {
                     partnerStart = nil
                     partnerSpeed = 0
                 }
-                return t - (openingAt ?? t) >= 0.20 ? .steer(speed) : .wait
+                let elapsed = t - (openingAt ?? t)
+                return elapsed >= 0.20 ? .steer(openingDrive(elapsed)) : .wait
             }
             if let began = openingAt {
                 guard t-began >= opening-0.6 && partnerSeen else { break }
@@ -265,7 +284,7 @@ struct Race {
                 partnerSpeed = -0.102
             }
             let elapsed = t - (sprintStart ?? t)
-            look = elapsed < passPause - 0.55 ? 0.42 : 0
+            look = elapsed < Self.passPause - 0.55 ? 0.42 : 0
             if elapsed > duration + 2 { break }
             if elapsed >= 2.12 && !retreatFinished {
                 guard partnerSeen else { break }
@@ -273,19 +292,18 @@ struct Race {
                 partnerSpeed = 0
                 retreatFinished = true
             }
-            side = elapsed < 1.76 ? 0.40 : 0
-            if elapsed >= passPause && partnerStart == nil {
+            if elapsed >= Self.passPause && partnerStart == nil {
                 guard f.standing else { break }
                 partnerStart = t
                 partnerSeen = false
-                // Leave about 33 cm of clear lane at Snappy's crossing.
-                partnerSpeed = (Double(metres) - leadDistance + 0.16 - 0.40) / (duration - passPause)
+                // Harambot finishes on its own clock after Snappy has braked.
+                partnerSpeed = metres == 2 ? 0.10 : 0.20
             }
-            if f.snappyWalking { return .steer(1) }
+            if f.snappyWalking { return elapsed >= Self.centre ? .steer(.raceSprint) : .wait }
             guard elapsed >= duration - 0.6 && partnerSeen else { break }
             return enter(.finish,t,.release)
         case .finish:
-            if age >= 0.40 / max(0.02,partnerSpeed) && brakedAt == nil {
+            if let started = partnerStart, t-started >= pursuit {
                 partnerSpeed = 0
                 partnerStart = nil
                 brakedAt = t
@@ -324,7 +342,7 @@ struct Race {
         case .carry:
             guard f.hand == "carry" else { break }
             if age >= 2.2 { return enter(.settle,t,.release) }
-            return age >= 0.2 ? .steer(0.55) : .wait
+            return age >= 0.2 ? .steer(Drive(fwd: 0.55)) : .wait
         case .settle:
             if f.settled { return enter(.toss,t,.toss) }
             if age < 4 { return .wait }
@@ -333,7 +351,7 @@ struct Race {
             if age < 1 { return .wait }
         case .down:
             if age > 0.85 { look = 0.42 }
-            if f.returned && f.standing { return enter(.sprint,t,.walk(duration)) }
+            if f.returned && f.standing { return enter(.sprint,t,.sprint(duration)) }
             if age < 6 { return .wait }
         case .done, .abort: break
         }

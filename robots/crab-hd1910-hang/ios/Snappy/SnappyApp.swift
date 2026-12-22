@@ -50,11 +50,11 @@ private struct Dashboard: View {
                 header
                 if robot.online, let s {
                     HStack(spacing:6) {
-                        Label("Live limit \(s.liveLimit)", systemImage:"gauge.with.dots.needle.67percent")
+                        Label(s.driveCaption, systemImage:"gauge.with.dots.needle.67percent")
                             .foregroundStyle(Color.live).accessibilityIdentifier("liveLimit")
                         Spacer(minLength:0)
                         if let selected = robot.selected, let pct = robot.runPercent(selected) {
-                            Text("Selected limit \(pct)%").accessibilityIdentifier("selectedLimit")
+                            Text("Run drive cap \(pct)%").accessibilityIdentifier("selectedLimit")
                         }
                     }.font(.caption.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
                 }
@@ -76,7 +76,7 @@ private struct Dashboard: View {
                     }.frame(height:44).disabled(!robot.owns || !robot.ready)
                 } else {
                     HStack {
-                        Text("Walk speed").foregroundStyle(Color.muted)
+                        Text("Max stick input").foregroundStyle(Color.muted)
                         Slider(value:$robot.speed,in:0.1...1,step:0.1)
                             .disabled(robot.drive != .neutral)
                         Text("\(Int((robot.speed*100).rounded()))%").monospacedDigit().frame(width:44)
@@ -317,8 +317,8 @@ private struct Dashboard: View {
             return "One \(r.title.lowercased()) at \(robot.runPercent(r) ?? 0)% drive. Clear the floor on all sides."
         }
         if robot.timedTrial && robot.canRun { return "Runs for eight seconds and returns to this stance." }
-        if s.walking, let c = s.command_si, c.count == 3, robot.drive != .neutral {
-            return String(format:"Forward %.2f   Side %.2f m/s   Turn %.2f rad/s",c[0],c[1],c[2])
+        if robot.drive != .neutral, let target = s.walkTarget {
+            return target
         }
         if s.walking { return "Drag to walk and turn. Hold a chevron to sidestep." }
         return s.note.isEmpty ? "Choose a posture or run a policy. Support before stopping." : s.note
