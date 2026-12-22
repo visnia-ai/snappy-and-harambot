@@ -9,7 +9,15 @@ final class FilmCamera {
     var finishProblem: String?
     var dropFinishCallback = false
     var pending: URL?
-    static let canAutoImport = false
+    static var canAutoImport = false
+    static var needsPhotoPrompt = false
+    static var imports: [String] = []
+    static var failSave = false
+    static func requestPhotos() async {
+        guard needsPhotoPrompt else { return }
+        canAutoImport = true
+        needsPhotoPrompt = false
+    }
 
     func prepareForFilm(powered: Bool) async throws -> String { "Mock camera" }
 
@@ -31,7 +39,11 @@ final class FilmCamera {
     }
 
     func shutdown() async { stop() }
-    static func save(_ url: URL) async throws { throw CocoaError(.fileWriteUnknown) }
+    static func save(_ url: URL) async throws {
+        guard canAutoImport && !failSave else { throw CocoaError(.fileWriteUnknown) }
+        try await Task.sleep(for: .milliseconds(5))
+        imports.append(url.lastPathComponent)
+    }
 }
 
 @MainActor
@@ -208,18 +220,43 @@ struct FilmReplay {
         await finalization(take)
         precondition(take.movies.count == 2 && take.movies.contains(first))
         precondition(take.saved(expectedID) && !take.saved(failedID))
+        precondition(FilmCamera.imports.isEmpty && take.photos.pending == [expectedID!])
+        precondition(take.unsavedToday.count == 2)
+        FilmCamera.needsPhotoPrompt = true
+        FilmCamera.failSave = true
+        await take.save(take.unsavedToday)
+        await drain(take)
+        precondition(take.photos.failed.count == 2 && take.photos.imported.isEmpty)
+        FilmCamera.failSave = false
+        await take.save(take.unsavedToday)
+        await take.save([first])
+        await drain(take)
+        precondition(take.photos.failed.isEmpty && take.unsavedToday.isEmpty)
+        precondition(FilmCamera.imports.count == 2 && Set(FilmCamera.imports) == Set(take.movies.map(\.lastPathComponent)))
+        precondition(take.movies.allSatisfy { FileManager.default.fileExists(atPath:$0.path) })
+        print("PASS Photos permission, retained originals, batch retry and deduplication while DJ is connected")
         print("PASS handoff accepts only the completed movie across directory aliases")
         print("PASS ending the interrupted take preserves the movie and permits a second duet in the same Film session")
 
         let reopened = FilmTake(dj: dj, directory: directory, defaults: defaults)
         await reopened.open(robot)
         precondition(reopened.canRecord && reopened.movies.count == 2)
+        precondition(reopened.unsavedToday.isEmpty && reopened.photos.pending.isEmpty)
+        reopened.record(label:"02 The crab")
+        let auto = reopened.currentRecording!
+        reopened.stop()
+        await finalization(reopened)
+        await drain(reopened)
+        precondition(auto.hasPrefix("Snappy-02-The-crab-") && reopened.saved(auto))
+        precondition(FilmCamera.imports.count == 3 && FilmCamera.imports.last == auto)
+        print("PASS new labelled takes auto-import, prior imports survive reopening")
         reopened.camera.dropFinishCallback = true
         reopened.record()
         reopened.stop()
         precondition(reopened.phase == .finishing)
         await finalization(reopened, timeout: .seconds(14))
-        precondition(reopened.movies.count == 3 && reopened.issue != nil)
+        precondition(reopened.movies.count == 4 && reopened.issue != nil)
+        precondition(FilmCamera.imports.count == 3)
         await reopened.prepareCamera()
         precondition(reopened.canRecord)
         print("PASS a missing camera completion leaves the file in Takes and offers camera retry")
@@ -244,6 +281,14 @@ struct FilmReplay {
         try robot.replayPolicy(hold)
         take.replayTime(2.06)
         precondition(take.motion?.stage == .running)
+    }
+
+    @MainActor static func drain(_ take: FilmTake) async {
+        for _ in 0..<100 {
+            if take.photos.exporting.isEmpty { return }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        preconditionFailure("Photo import did not finish")
     }
 
     @MainActor static func finalization(_ take: FilmTake, timeout: Duration = .seconds(1)) async {

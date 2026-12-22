@@ -68,8 +68,9 @@ struct FilmView: View {
                 if phase != .active {
                     take.stop()
                     if take.dj.enabled { take.dj.suspend() }
-                } else if raceMode {
-                    take.dj.resumeNeutral()
+                } else {
+                    take.photos.resume(take.movies)
+                    if raceMode { take.dj.resumeNeutral() }
                     if take.issue != nil && !take.busy { Task { await take.prepareCamera() } }
                 }
             }
@@ -438,11 +439,36 @@ struct FilmView: View {
     private var takeLibrary: some View {
         NavigationStack {
             List {
+                Section("Photos") {
+                    if take.photos.allowed {
+                        Label("New takes save automatically", systemImage: "checkmark.circle")
+                    } else if take.photos.canAsk {
+                        Button("Allow automatic saving to Photos") {
+                            Task {
+                                await take.photos.request()
+                                take.photos.resume(take.movies)
+                            }
+                        }.disabled(take.busy)
+                    } else {
+                        Text("Photos access is off. Your originals are in Takes and can still be shared.")
+                        Link("Allow adding photos in Settings", destination: URL(string:UIApplication.openSettingsURLString)!)
+                    }
+                    let today = take.unsavedToday
+                    if !today.isEmpty && (take.photos.allowed || take.photos.canAsk) {
+                        Button("Save today’s takes to Photos (\(today.count))") {
+                            Task { await take.save(today) }
+                        }.disabled(take.busy).accessibilityIdentifier("saveToday")
+                    }
+                    if take.busy { Text("Finish the current take to share or save.") }
+                }
                 if take.movies.isEmpty {
                     Text("No takes in this app yet.")
                 }
                 ForEach(take.movies, id: \.self) { url in
                     VStack(alignment: .leading, spacing: 10) {
+                        let name = url.lastPathComponent
+                        let title = url.deletingPathExtension().lastPathComponent.dropFirst(7).dropLast(37)
+                        if !title.isEmpty { Text(title.replacingOccurrences(of: "-", with: " ")).font(.headline) }
                         if let created = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate {
                             Text(created.formatted(date: .abbreviated, time: .standard))
                         } else {
@@ -450,20 +476,26 @@ struct FilmView: View {
                         }
                         HStack {
                             ShareLink(item: url) { Label("Share take", systemImage: "square.and.arrow.up") }
+                                .accessibilityIdentifier("shareTake")
                             Spacer()
-                            if take.exporting.contains(url) {
+                            if take.photos.exporting.contains(name) {
                                 ProgressView().accessibilityLabel("Saving to Photos")
                             } else if take.importedMovie(url) {
-                                Text("In Photos").foregroundStyle(.secondary)
+                                Text("Saved to Photos").foregroundStyle(.secondary)
+                            } else if !take.photos.allowed && !take.photos.canAsk {
+                                Link("Photos settings", destination: URL(string:UIApplication.openSettingsURLString)!)
                             } else {
-                                Button("Save to Photos") { Task { await take.save(url) } }
+                                Button(take.photos.failed.contains(name) ? "Retry Photos save" : "Save to Photos") {
+                                    Task { await take.save([url]) }
+                                }.accessibilityIdentifier("saveTake")
                             }
                         }.buttonStyle(.borderless)
-                            .disabled(!take.canExport)
+                            .disabled(take.busy)
+                        if take.photos.failed.contains(name) {
+                            Text("Photos could not save this take. The original is here.").font(.footnote)
+                        }
                     }
                 }
-                if !take.canExport { Text("Finish recording and leave Snappy in Hold and Harambot in Stand to share.") }
-                if let notice = take.notice { Text(notice).font(.footnote) }
                 if FileManager.default.fileExists(atPath: FilmDiagnostics.url.path) {
                     ShareLink(item: FilmDiagnostics.url) {
                         Label("Share Film diagnostics", systemImage: "doc.text")
@@ -471,6 +503,7 @@ struct FilmView: View {
                 }
             }
             .navigationTitle("Takes")
+            .onAppear { take.photos.refresh() }
             .toolbar { Button("Done") { showTakes = false } }
         }
     }

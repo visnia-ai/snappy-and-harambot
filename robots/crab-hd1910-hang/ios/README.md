@@ -2,7 +2,7 @@
 
 Native SwiftUI remote for Snappy v1. It connects directly to the existing Pi runtime at `ws://snappy.local:8080/ws`. The prototype page stays available. Film uses the iPhone camera. The Pi needs no camera for filming. Phone shutdown uses optional pairing in the existing server.
 
-## Build 34 · paired race shots
+## Build 35 · paired race shots and Photos
 
 Choose **Film → Race · Snappy + Harambot** for the [paired race](Race.md). Both continuous camera angles switch to Traction after the throw and return to claws-down Hold. Shots 17, 19, 20 and 21 use the same sprint. The app checks for the matching Snappy runtime before recording a run that needs it. Ordinary Walk and the other shots keep their existing controls. The [solo straight](Race.md#3-m-straight) remains a separate option.
 
@@ -98,7 +98,11 @@ In build 12, **Rehearse** and **Video only** in Timed use the selected script's 
 - **Timed** includes a lead-in, an action interval and a tail. Tap the timer to adjust them. **Rehearse** plays the countdown without starting video or sending policy requests.
 - **Plate** records five seconds of empty background for editing.
 
-The red shutter records video only. **End take** finalizes interrupted recordings so you can retry in the same Film session. **Takes** lists local movies, including copies imported into Photos. Open it to share a take or tap **Save to Photos**. Film imports new takes automatically if Photos access is already granted. Grant first-time Photos access from the library with both robots powered off. **Share Film diagnostics** exports timestamped camera, link, Hold and cue status. If the run button is disabled, Film displays the blocking condition below it.
+The red shutter records video only. **End take** finalizes interrupted recordings so you can retry in the same Film session. On first opening Film with both robots disarmed, allow Snappy to add videos to Photos. New completed takes save automatically. Each original stays in the app even if Photos fails.
+
+Open **Takes** or **Race → Saved**. Use **Save today’s takes to Photos** for earlier recordings or **Save to Photos** on one movie. A successful import is remembered across launches. Share works independently of Photos permission and robot ownership. Finish the current take before sharing. Switching to another app can interrupt control.
+
+**Share Film diagnostics** exports timestamped camera, link, Hold and cue status. If the run button is disabled, Film displays the blocking condition below it.
 
 ### Seven with Harambot
 

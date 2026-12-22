@@ -1,12 +1,84 @@
 import Foundation
 import Observation
 
+/// One queue across Film presentations. A Photos import can outlive the camera
+/// screen. Only a confirmed PhotoKit transaction counts as an imported take.
+@Observable @MainActor
+final class TakePhotos {
+    static let shared = TakePhotos(defaults: .standard)
+    private let defaults: UserDefaults
+    private(set) var allowed = FilmCamera.canAutoImport
+    private(set) var canAsk = FilmCamera.needsPhotoPrompt
+    private(set) var imported: Set<String>
+    private(set) var pending: Set<String>
+    private(set) var exporting: Set<String> = []
+    private(set) var failed: Set<String> = []
+    private var requesting = false
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+        let saved = Set(defaults.stringArray(forKey: "SnappyFilmImported") ?? [])
+        imported = saved
+        pending = Set(defaults.stringArray(forKey: "SnappyFilmPending") ?? []).subtracting(saved)
+    }
+
+    func refresh() {
+        allowed = FilmCamera.canAutoImport
+        canAsk = FilmCamera.needsPhotoPrompt
+    }
+
+    func request() async {
+        refresh()
+        guard canAsk, !requesting else { return }
+        requesting = true
+        await FilmCamera.requestPhotos()
+        requesting = false
+        refresh()
+    }
+
+    func enqueue(_ urls: [URL]) {
+        let files = urls.filter { !imported.contains($0.lastPathComponent) }
+        pending.formUnion(files.map(\.lastPathComponent))
+        defaults.set(Array(pending), forKey: "SnappyFilmPending")
+        resume(files)
+    }
+
+    func resume(_ movies: [URL]) {
+        refresh()
+        guard allowed else { return }
+        let batch = movies.filter {
+            let name = $0.lastPathComponent
+            return pending.contains(name) && exporting.insert(name).inserted
+        }
+        guard !batch.isEmpty else { return }
+        Task {
+            for url in batch {
+                let name = url.lastPathComponent
+                defer { exporting.remove(name) }
+                do {
+                    try await FilmCamera.save(url)
+                    imported.insert(name)
+                    defaults.set(Array(imported), forKey: "SnappyFilmImported")
+                    pending.remove(name)
+                    defaults.set(Array(pending), forKey: "SnappyFilmPending")
+                    failed.remove(name)
+                    FilmDiagnostics.record("camera exported to Photos · " + name)
+                } catch {
+                    failed.insert(name)
+                    refresh()
+                    FilmDiagnostics.record("camera Photos export failed · " + name)
+                }
+            }
+        }
+    }
+}
+
 @Observable @MainActor
 final class FilmTake {
     enum Phase { case idle, rehearsal, starting, recording, finishing }
     let dj: DJRemote
     private let directory: URL
-    private let defaults: UserDefaults
+    let photos: TakePhotos
     private var duet = false
     private var djSession: Int?
     let camera = FilmCamera()
@@ -82,8 +154,6 @@ final class FilmTake {
     private(set) var movies: [URL] = []
     private(set) var needsEnd = false
     private(set) var preparingCamera = false
-    private var imported: [String] = []
-    private(set) var exporting: Set<URL> = []
     private(set) var format = ""
     private(set) var elapsed = 0.0
     private(set) var motion: FilmMotion?
@@ -143,8 +213,7 @@ final class FilmTake {
     init(dj: DJRemote? = nil, directory: URL = .documentsDirectory, defaults: UserDefaults = .standard) {
         self.dj = dj ?? DJRemote()
         self.directory = directory
-        self.defaults = defaults
-        self.imported = defaults.stringArray(forKey: "SnappyFilmImported") ?? []
+        photos = defaults === UserDefaults.standard ? .shared : TakePhotos(defaults: defaults)
     }
     var live: Bool { phase == .recording }
     var timerDuration: Double? { plan.duration(for: timedRoutine) }
@@ -181,6 +250,13 @@ final class FilmTake {
             guard let self else { return }
             Task { await self.finished(url, problem) }
         }
+        // Never pop a permission dialog mid-run. Saved takes can also request
+        // add-only access explicitly, without disconnecting either robot.
+        #if !targetEnvironment(simulator)
+        if !robot.owns && !dj.powered && !busy { await photos.request() }
+        #endif
+        photos.resume(movies)
+        guard visible, !Task.isCancelled else { return }
         await prepareCamera()
     }
 
@@ -212,7 +288,7 @@ final class FilmTake {
         beginClock()
     }
 
-    func record(withPolicy: Bool = false, approval: StuntApproval? = nil) {
+    func record(withPolicy: Bool = false, approval: StuntApproval? = nil, label: String? = nil) {
         guard canRecord, visible, let robot, robot.active else { return }
         if stairs {
             guard withPolicy, plan.mode == .timed, policyRefusal == nil else { return }
@@ -239,7 +315,10 @@ final class FilmTake {
         motionStart = 0
         notice = nil
         phase = .starting
-        let url = directory.appendingPathComponent("Snappy-\(UUID().uuidString).mov")
+        let title = label ?? (stairs ? "Stairs" : plan.shot?.rawValue ??
+            (withPolicy ? robot.selected?.title : nil) ?? plan.mode.rawValue)
+        let slug = title.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: "-")
+        let url = directory.appendingPathComponent("Snappy-\(slug)-\(UUID().uuidString).mov")
         file = url
         #if targetEnvironment(simulator)
         started(url)
@@ -443,9 +522,8 @@ final class FilmTake {
         }
         lastSaved = stored.lastPathComponent
         FilmDiagnostics.record("camera file verified · " + stored.lastPathComponent)
-        notice = "Take kept in app"
-        // Finalization releases the shutter. A Photos import runs independently on an existing grant.
-        if FilmCamera.canAutoImport { Task { await self.importMovie(stored) } }
+        photos.enqueue([stored])
+        notice = photos.allowed ? "Take saved · copying to Photos" : "Take saved · allow Photos in Takes"
     }
 
     private func refreshMovies() {
@@ -461,34 +539,25 @@ final class FilmTake {
             if $0.created == $1.created { return $0.url.lastPathComponent < $1.url.lastPathComponent }
             return $0.created > $1.created
         }.map(\.url)
-        imported = imported.filter { name in movies.contains { $0.lastPathComponent == name } }
     }
 
-    func importedMovie(_ url: URL) -> Bool { imported.contains(url.lastPathComponent) }
+    func importedMovie(_ url: URL) -> Bool { photos.imported.contains(url.lastPathComponent) }
 
-    var canExport: Bool {
-        guard !busy, !dj.powered || dj.raceStand else { return false }
-        guard let robot, robot.owns else { return true }
-        return robot.canRun && robot.state?.handover == nil && robot.freshForSteeringCue
-    }
-    func save(_ url: URL) async {
-        guard canExport, movies.contains(url), !importedMovie(url) else { return }
-        await importMovie(url)
-    }
-
-    private func importMovie(_ url: URL) async {
-        guard !importedMovie(url), exporting.insert(url).inserted else { return }
-        defer { exporting.remove(url) }
-        do {
-            try await FilmCamera.save(url)
-            imported.append(url.lastPathComponent)
-            defaults.set(imported, forKey: "SnappyFilmImported")
-            if !busy { notice = "Saved to Photos · copy in Takes" }
-            FilmDiagnostics.record("camera exported to Photos")
-        } catch {
-            if !busy { notice = "Take kept in app · Photos export failed" }
-            FilmDiagnostics.record("camera Photos export failed")
+    var unsavedToday: [URL] {
+        movies.filter { url in
+            guard !importedMovie(url), !photos.exporting.contains(url.lastPathComponent),
+                  let created = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate else { return false }
+            return Calendar.current.isDateInToday(created)
         }
+    }
+    func save(_ urls: [URL]) async {
+        guard !busy else { return }
+        let names = Set(urls.map(\.lastPathComponent))
+        let files = movies.filter { names.contains($0.lastPathComponent) && !importedMovie($0) }
+        guard !files.isEmpty else { return }
+        await photos.request()
+        photos.enqueue(files)
+        photos.resume(movies)
     }
 
     func close() {

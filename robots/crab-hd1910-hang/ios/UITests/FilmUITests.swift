@@ -1,6 +1,38 @@
 import XCTest
 
 final class FilmUITests: XCTestCase {
+    func testSavedTake() throws {
+        #if targetEnvironment(simulator)
+        // Seed a short Snappy-Export-test-<uuid>.mov in simulator Documents
+        // and grant add-only Photos access on the simulator before this test.
+        let app = XCUIApplication()
+        app.launchArguments = ["-simulatedPi"]
+        app.launch()
+        XCTAssertTrue(app.buttons["film"].waitForExistence(timeout: 10))
+        app.buttons["film"].tap()
+        XCTAssertTrue(app.buttons["Race · Snappy + Harambot"].waitForExistence(timeout: 8))
+        app.buttons["Race · Snappy + Harambot"].tap()
+        XCTAssertTrue(app.buttons["Saved"].waitForExistence(timeout: 6))
+        app.buttons["Saved"].tap()
+        guard app.staticTexts["Export test"].waitForExistence(timeout: 4) else {
+            throw XCTSkip("Seed the synthetic movie in the simulator first")
+        }
+        let share = app.buttons["shareTake"].firstMatch
+        let save = app.buttons["saveTake"].firstMatch
+        XCTAssertTrue(share.isEnabled && share.isHittable)
+        XCTAssertTrue(save.isEnabled && save.isHittable)
+        XCTAssertTrue(app.buttons["saveToday"].isEnabled)
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Saved to Photos"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(share.isEnabled)
+        share.tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 5)
+                      || app.staticTexts["Save Video"].firstMatch.exists || app.buttons["Copy"].firstMatch.exists)
+        #else
+        throw XCTSkip("Simulator only")
+        #endif
+    }
+
     func testCakeCarry() throws {
         #if targetEnvironment(simulator)
         // Run with simulated_pi.py --batch pointing to just the long-step Carry export.

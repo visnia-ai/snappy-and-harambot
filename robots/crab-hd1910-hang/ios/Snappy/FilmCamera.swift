@@ -210,11 +210,24 @@ final class FilmCamera: NSObject, AVCaptureFileOutputRecordingDelegate, @uncheck
         return access == .authorized || access == .limited
     }
 
+    static var needsPhotoPrompt: Bool {
+        PHPhotoLibrary.authorizationStatus(for: .addOnly) == .notDetermined
+    }
+
+    static func requestPhotos() async {
+        if needsPhotoPrompt { _ = await PHPhotoLibrary.requestAuthorization(for: .addOnly) }
+    }
+
     static func save(_ url: URL) async throws {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited else { throw CocoaError(.fileWriteNoPermission) }
+        // A system prompt here could interrupt a linked take or a handoff.
+        guard canAutoImport else { throw CocoaError(.fileWriteNoPermission) }
         try await PHPhotoLibrary.shared().performChanges {
-            PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: url, options: nil)
+            let asset = PHAssetCreationRequest.forAsset()
+            asset.creationDate = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate
+            let options = PHAssetResourceCreationOptions()
+            options.originalFilename = url.lastPathComponent
+            options.shouldMoveFile = false
+            asset.addResource(with: .video, fileURL: url, options: options)
         }
     }
 }

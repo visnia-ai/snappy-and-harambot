@@ -173,7 +173,7 @@ struct RacePanel: View {
                     if let refusal { Text(refusal).font(.footnote).foregroundStyle(.orange) }
                     HStack {
                         if guide.insert {
-                            Button("Video only") { guide.reset(); take.record() }
+                            Button("Video only") { guide.reset(); take.record(label: guide.label + " Video only") }
                                 .buttonStyle(.bordered).disabled(!take.canRecord)
                         }
                         if guide.cut != .still {
@@ -254,7 +254,8 @@ struct RacePanel: View {
         status = "Starting camera"
         guide.reset()
         guide.enlarged = false
-        take.record()
+        let label = cut == .reveal ? (loaded ? "12B The reveal" : "12A The reveal") : guide.label
+        take.record(label: label)
         let firstRecording = take.currentRecording
         job = Task { @MainActor in
             var race = Race(speed:speed/100, metres:guide.metres, loaded:loaded, cut:cut)
@@ -359,7 +360,7 @@ struct RacePanel: View {
                         guide.revealA = false
                         guide.loading = false
                         secondStarted = true
-                        take.record()
+                        take.record(label: cut == .reveal ? "12B The reveal" : "2 Throw and finish")
                     case .walk(let seconds): robot.selected = .walk; robot.run(.walk,duration:seconds)
                     case .sprint(let seconds):
                         guard down, robot.freshForSteeringCue, robot.drive == .neutral else {
