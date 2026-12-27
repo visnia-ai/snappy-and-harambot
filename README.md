@@ -1,6 +1,9 @@
 # Snappy & Harambot
 
-![Snappy the red crab and Harambot the waving yellow monkey, two robots you can create at home](docs/images/snappy-and-harambot.png)
+<p align="center">
+  <img src="docs/images/snappy-stand.gif" width="49%" alt="Snappy, the red crab robot, crouches and tips up to stand on its two front claws">
+  <img src="docs/images/harambot-somersault.gif" width="49%" alt="Harambot, the yellow monkey robot, does a backward somersault and gets back on its feet">
+</p>
 
 <p align="center">
   <a href="https://discord.gg/69EqKTVeNf"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40" alt="Join our Discord"></a>
@@ -8,12 +11,6 @@
 
 Small, cute robots you can 3d print & build at home: Snappy, a crab that waves its claws and blinks at you, and Harambot, a
 wide-eyed monkey that walks, dances and does somersaults.
-
-<p align="center">
-  <a href="https://x.com/pierrebarreau05/status/2133629398301503555"><img src="docs/images/harambot-video.jpg" width="360" alt="Video on X: Harambot, a 3D-printed robot monkey, steps out of a glowing portal under the words “Then I got a real body.”"></a>
-  <br>
-  <a href="https://x.com/pierrebarreau05/status/2133629398301503555">▶ Watch Harambot in action on X (43 s)</a>
-</p>
 
 ## Contents
 
