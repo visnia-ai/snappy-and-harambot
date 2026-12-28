@@ -37,11 +37,9 @@ checks/) that is never edited by hand and never committed.
 
 ## Setup and commands
 
-Needs uv, Git LFS (part models, `.gitattributes`) and, for Studio's web app, Node 20+. Without the LFS files the
-`.step`/`.stl` models are small text pointers and the CAD fails to load them.
+Needs uv and, for Studio's web app, Node 20+.
 
 ```bash
-git lfs install && git lfs pull           # once per checkout, before building any CAD
 uv sync --group dev                       # once per checkout; .venv at the root
 .venv/bin/python -m pytest                # checker, gym and Studio tests
 ```
@@ -105,7 +103,7 @@ Don't use `uv run` inside a subfolder: the environment lives at the root. Studio
   in the frame of the maker's file, writing to the design's `vendor/drawn/`; say which sizes are measured or
   estimated. The same goes for datasheets, drawings and photos: record the URL, not the file. Check any model against
   the maker's drawing, and record where it came from, its licence and the search (the design's MODEL_SOURCES; check
-  10). Committed STEP files and other large binaries go in Git LFS (`.gitattributes`).
+  10). Committed STEP files are ordinary git files, not Git LFS: keep each to a few MB.
 - **Shared parts sheet**: `parts/PARTS.md` lists the bought parts the robots share or choose between (chosen items,
   numbers, prices to Luxembourg, model files, what each choice means for the CAD). Read it before choosing or
   modelling a bought part; update it, dated, when you choose one.

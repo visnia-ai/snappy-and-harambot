@@ -785,7 +785,7 @@ paths to makers' files named further down this file are of their time. No design
 **Pi from a STEP (same day).** The Pi 3 A+ is now a third-party STEP rather than boxes drawn from RP-008330:
 `Raspberry_Pi_3_Model_A_plus.stp`, from GrabCAD, by "Brandon", 2021, 54 solids (`PI3A_STEP`, `MODEL_SOURCES`).
 The user supplied it as `raspberry-pi-model-3-a-1.snapshot.1.zip`; its STL was not used. GrabCAD's terms on
-redistributing the file are not checked, so confirm before committing it (LFS tracks `*.stp`).
+redistributing the file are not checked, so confirm before committing it.
 - **Frame:** turned into the board frame by (x, y, z) -> (y, 56 - x, z). The holes and connectors agree with RP-008330.
 - **Header:** the 2x20 header's pins are cut at its 2.5 mm base, where the bonnet's socket starts. The microSD card
   is still drawn, 2.5 mm past the left edge.
